@@ -37,7 +37,8 @@ documentación y en archivos estáticos (favicon, caché del service worker,
 `web/bun.lock`, `static/manifest.json`). Se quitan **en la base**, no aquí, en
 [Overrid3CL/boilerplate-saas-workos#13](https://github.com/Overrid3CL/boilerplate-saas-workos/pull/13),
 para que la base y Opencarrito queden iguales y este repositorio público nunca
-reciba esos nombres.
+reciba esos nombres. El mismo pull request borra cuatro funciones sin uso que
+hacían fallar `make lint` en la base.
 
 Este change no limpia nada: la tarea 1.2 comprueba que el clon ya trae esa
 limpieza (la caché del service worker se llama `boilerplate-static-v1`). Si no

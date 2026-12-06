@@ -92,6 +92,9 @@ que no use quedan libres para correcciones de ese mismo dominio.
    openspec validate <id-del-change> --strict
    ```
 
+   `openspec` es el CLI de OpenSpec. Sin instalarlo:
+   `bunx @fission-ai/openspec@2.3.0 validate <id-del-change> --strict`.
+
    Los changes que tocan `packages/` agregan además `bun run --filter '*' test`
    y `bun run --filter '*' build` desde la raíz.
 4. CI en verde en el pull request.
