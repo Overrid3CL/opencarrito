@@ -1,0 +1,53 @@
+name: Change de OpenSpec
+description: Encarga la implementación de un change de openspec/changes/.
+title: "<id-del-change>"
+labels: ["change"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Un issue = un change = una rama = un pull request.
+        **No copies aquí el contenido del change.** La especificación vive en
+        `openspec/changes/<id>/` y es la única fuente de verdad.
+  - type: input
+    id: change
+    attributes:
+      label: Id del change
+      description: Nombre exacto del directorio en `openspec/changes/`.
+      placeholder: f1a-01-tienda
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Depende de
+      description: Ids de los changes que deben estar mezclados en `main` antes de empezar (ver `docs/ejecucion.md`).
+      placeholder: f0-02-login-dev, f0-04-primitivas-comercio
+  - type: checkboxes
+    id: ready
+    attributes:
+      label: Antes de asignar
+      options:
+        - label: Todas las dependencias están mezcladas en `main`.
+          required: true
+        - label: "`openspec validate <id> --strict` pasa en `main`."
+          required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Instrucción para el agente
+      description: Cambia solo el id.
+      value: |
+        Implementa el change openspec/changes/<id>/ de este repositorio.
+        Antes de escribir código lee AGENTS.md completo y los archivos del change en
+        este orden: proposal.md, design.md, specs/, tasks.md.
+        Sigue las tareas en orden, marca cada casilla al terminarla y abre un pull
+        request con la plantilla del repositorio cuando pasen las verificaciones de
+        la sección «Listo». Si algo no está definido, detente y pregunta en este issue.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notas del arquitecto
+      description: Aclaraciones posteriores a la escritura del change. Si cambian el diseño, van también a `design.md`.

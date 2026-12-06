@@ -1,0 +1,683 @@
+openapi: 3.1.0
+info:
+  title: Opencarrito — API pública
+  version: 0.1.0
+  summary: Contrato congelado de F1a entre el widget y el servidor.
+  description: |
+    Esta API la consume el widget desde el navegador del comprador.
+
+    - Todos los montos son enteros en pesos chilenos (CLP), sin decimales.
+    - El cliente nunca envía precios: el servidor los toma del catálogo.
+    - Los errores usan un único sobre: `{"error": {"code", "message", ...}}`.
+    - `code` es estable y está en inglés. `message` es para personas y está en español.
+
+    Decisiones relacionadas: ADR-0005, ADR-0006, ADR-0007 y ADR-0009.
+
+    Este archivo no se modifica dentro de un change sin aprobación del arquitecto.
+  license:
+    name: MIT
+    identifier: MIT
+
+servers:
+  - url: "{apiUrl}"
+    variables:
+      apiUrl:
+        default: http://localhost:8080
+
+tags:
+  - name: Configuración
+  - name: Pedidos
+  - name: Pagos
+  - name: Pasarelas
+
+paths:
+  /api/public/v1/config:
+    get:
+      tags: [Configuración]
+      operationId: getConfig
+      summary: Configuración pública de la tienda
+      description: Lo que el widget necesita para dibujar el checkout. Change `f1a-01-tienda`.
+      security:
+        - publishableKey: []
+      responses:
+        "200":
+          description: Configuración de la tienda para el modo de la clave.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Config"
+        "401":
+          $ref: "#/components/responses/InvalidKey"
+        "403":
+          $ref: "#/components/responses/OriginNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /api/public/v1/orders:
+    post:
+      tags: [Pedidos]
+      operationId: createOrder
+      summary: Crea un pedido a partir del carrito
+      description: |
+        Valida el carrito contra el catálogo, calcula los totales y crea el pedido
+        en estado `pending_payment`. Change `f1a-03-pedidos`.
+
+        Si `expected_total` no coincide con el total calculado, responde
+        `409 total_changed` con el detalle correcto y **no** crea el pedido.
+      security:
+        - publishableKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+            example:
+              items:
+                - id: polera-negra
+                  quantity: 2
+              customer:
+                email: ana@example.com
+                name: Ana Rojas
+                phone: "+56912345678"
+              shipping:
+                method: delivery
+                address:
+                  line1: Av. Siempre Viva 742
+                  line2: Depto 12
+                  comuna: Ñuñoa
+                  region: RM
+              expected_total: 29970
+      responses:
+        "201":
+          description: Pedido creado. `token` solo se entrega en esta respuesta.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedOrder"
+        "401":
+          $ref: "#/components/responses/InvalidKey"
+        "403":
+          $ref: "#/components/responses/OriginNotAllowed"
+        "409":
+          description: El total calculado difiere de `expected_total`. No se creó el pedido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotalChangedError"
+        "422":
+          description: |
+            Datos inválidos. `code` es uno de:
+            - `validation_failed`: algún campo es inválido; ver `fields`.
+            - `cart_invalid`: algún producto no se puede vender; ver `items`.
+            - `shipping_method_unavailable`: la tienda no ofrece ese método.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Error"
+                  - $ref: "#/components/schemas/CartInvalidError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /api/public/v1/orders/{token}:
+    get:
+      tags: [Pedidos]
+      operationId: getOrder
+      summary: Estado de un pedido
+      description: |
+        El widget lo consulta al volver de la pasarela. Se autoriza con el token
+        del pedido; además exige la clave publicable de la misma tienda y modo.
+      security:
+        - publishableKey: []
+      parameters:
+        - $ref: "#/components/parameters/OrderToken"
+      responses:
+        "200":
+          description: El pedido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "401":
+          $ref: "#/components/responses/InvalidKey"
+        "403":
+          $ref: "#/components/responses/OriginNotAllowed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /api/public/v1/orders/{token}/payments:
+    post:
+      tags: [Pagos]
+      operationId: createPayment
+      summary: Inicia el pago de un pedido
+      description: |
+        Crea el cobro en la pasarela y devuelve la URL a la que el widget debe
+        redirigir al comprador. Change `f1a-04-pagos`.
+
+        Es idempotente mientras haya un pago abierto: repetir la llamada con la
+        misma pasarela devuelve el mismo `redirect_url` con `200`.
+      security:
+        - publishableKey: []
+      parameters:
+        - $ref: "#/components/parameters/OrderToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentRequest"
+      responses:
+        "200":
+          description: Ya había un pago abierto con esta pasarela; se devuelve el mismo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentSession"
+        "201":
+          description: Pago creado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentSession"
+        "401":
+          $ref: "#/components/responses/InvalidKey"
+        "403":
+          $ref: "#/components/responses/OriginNotAllowed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: |
+            `code` es uno de:
+            - `order_not_payable`: el pedido no está `pending_payment` o venció.
+            - `payment_in_progress`: hay un pago abierto con otra pasarela.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: |
+            `code` es uno de:
+            - `validation_failed`
+            - `gateway_unavailable`: la pasarela no existe o no está habilitada en este modo.
+            - `return_url_not_allowed`: el host de `return_url` no es un dominio permitido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "502":
+          description: La pasarela rechazó o no respondió la creación del cobro (`gateway_error`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/public/v1/orders/{token}/payments/{payment_id}/return:
+    parameters:
+      - $ref: "#/components/parameters/OrderToken"
+      - $ref: "#/components/parameters/PaymentId"
+    get:
+      tags: [Pagos]
+      operationId: paymentReturnGet
+      summary: Retorno del navegador desde la pasarela
+      description: |
+        No lo llama el widget: la pasarela envía aquí al navegador del comprador.
+        El servidor reconcilia el pago y redirige a la `return_url` del pago
+        agregando `opencarrito_order={token}` a la query.
+
+        No lleva clave publicable: se autoriza con el token de la ruta.
+      security: []
+      responses:
+        "303":
+          $ref: "#/components/responses/ReturnRedirect"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Pagos]
+      operationId: paymentReturnPost
+      summary: Retorno del navegador desde la pasarela (POST)
+      description: Igual que el GET. Algunas pasarelas devuelven al comprador con un POST.
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "303":
+          $ref: "#/components/responses/ReturnRedirect"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/hooks/{gateway}/{payment_id}:
+    post:
+      tags: [Pasarelas]
+      operationId: gatewayWebhook
+      summary: Notificación de una pasarela
+      description: |
+        La llama la pasarela, no el widget. El cuerpo no se interpreta como
+        fuente de verdad: la llamada solo dispara la reconciliación del pago
+        indicado en la ruta (ADR-0007).
+      security: []
+      parameters:
+        - name: gateway
+          in: path
+          required: true
+          schema:
+            type: string
+            examples: [flow, fake]
+        - $ref: "#/components/parameters/PaymentId"
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: 'Notificación recibida. El cuerpo de la respuesta es `{"received": true}`.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [received]
+                properties:
+                  received:
+                    type: boolean
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+components:
+  securitySchemes:
+    publishableKey:
+      type: apiKey
+      in: header
+      name: X-Opencarrito-Key
+      description: |
+        Clave publicable de la tienda: `pk_test_…` o `pk_live_…`. No es secreta.
+        Identifica la tienda y el modo.
+
+  parameters:
+    OrderToken:
+      name: token
+      in: path
+      required: true
+      description: Token del pedido, entregado al crearlo. 43 caracteres base64url.
+      schema:
+        type: string
+        minLength: 43
+        maxLength: 43
+    PaymentId:
+      name: payment_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    InvalidKey:
+      description: Falta la clave publicable o no es válida (`missing_key`, `invalid_key`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    OriginNotAllowed:
+      description: El origen de la petición no es un dominio permitido de la tienda (`origin_not_allowed`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: No existe (`not_found`). La respuesta es idéntica para cualquier token o id desconocido.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimited:
+      description: Demasiadas peticiones (`rate_limited`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ReturnRedirect:
+      description: Redirección a la `return_url` del pago con `opencarrito_order={token}`.
+      headers:
+        Location:
+          required: true
+          schema:
+            type: string
+            format: uri
+
+  schemas:
+    Money:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Monto en pesos chilenos, entero, sin decimales.
+
+    Region:
+      type: string
+      description: Código de región de Chile (ISO 3166-2:CL sin el prefijo `CL-`).
+      enum: [AP, TA, AN, AT, CO, VS, RM, LI, ML, NB, BI, AR, LR, LL, AI, MA]
+
+    Config:
+      type: object
+      required: [store, livemode, currency, shipping, gateways]
+      properties:
+        store:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+        livemode:
+          type: boolean
+        currency:
+          type: string
+          enum: [CLP]
+        shipping:
+          type: object
+          required: [delivery, pickup]
+          properties:
+            delivery:
+              type: object
+              required: [enabled, cost]
+              properties:
+                enabled:
+                  type: boolean
+                cost:
+                  $ref: "#/components/schemas/Money"
+            pickup:
+              type: object
+              required: [enabled, instructions]
+              properties:
+                enabled:
+                  type: boolean
+                instructions:
+                  type: string
+        gateways:
+          type: array
+          description: Pasarelas habilitadas en este modo, en el orden en que se muestran.
+          items:
+            type: object
+            required: [id, label]
+            properties:
+              id:
+                type: string
+                examples: [flow]
+              label:
+                type: string
+                examples: [Flow]
+
+    CreateOrderRequest:
+      type: object
+      required: [items, customer, shipping, expected_total]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: No se admite el mismo `id` dos veces.
+          items:
+            type: object
+            required: [id, quantity]
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                minLength: 1
+                maxLength: 100
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 999
+        customer:
+          type: object
+          required: [email, name]
+          additionalProperties: false
+          properties:
+            email:
+              type: string
+              format: email
+              maxLength: 254
+            name:
+              type: string
+              minLength: 1
+              maxLength: 120
+            phone:
+              type: string
+              maxLength: 20
+            rut:
+              type: string
+              description: Opcional. Si viene, debe ser un RUT válido. Se guarda normalizado (`12345678-5`).
+              maxLength: 12
+        shipping:
+          type: object
+          required: [method]
+          additionalProperties: false
+          properties:
+            method:
+              type: string
+              enum: [delivery, pickup]
+            address:
+              description: Obligatoria cuando `method` es `delivery`.
+              type: object
+              required: [line1, comuna, region]
+              additionalProperties: false
+              properties:
+                line1:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                line2:
+                  type: string
+                  maxLength: 200
+                comuna:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                region:
+                  $ref: "#/components/schemas/Region"
+        expected_total:
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          description: Total que el widget le mostró al comprador.
+
+    OrderItem:
+      type: object
+      required: [id, name, unit_price, quantity, total]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        unit_price:
+          $ref: "#/components/schemas/Money"
+        quantity:
+          type: integer
+        total:
+          $ref: "#/components/schemas/Money"
+        image_url:
+          type: string
+        url:
+          type: string
+
+    OrderTotals:
+      type: object
+      required: [currency, subtotal, shipping_total, total, tax_included]
+      properties:
+        currency:
+          type: string
+          enum: [CLP]
+        subtotal:
+          $ref: "#/components/schemas/Money"
+        shipping_total:
+          $ref: "#/components/schemas/Money"
+        total:
+          $ref: "#/components/schemas/Money"
+        tax_included:
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          description: IVA contenido en `total`. Informativo.
+
+    Order:
+      allOf:
+        - $ref: "#/components/schemas/OrderTotals"
+        - type: object
+          required: [number, status, livemode, items, shipping_method, created_at, expires_at]
+          properties:
+            number:
+              type: integer
+              format: int64
+              description: Número correlativo por tienda y modo.
+            status:
+              type: string
+              enum: [pending_payment, paid, expired, cancelled]
+            livemode:
+              type: boolean
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/OrderItem"
+            shipping_method:
+              type: string
+              enum: [delivery, pickup]
+            last_payment_status:
+              type: string
+              description: Estado del intento de pago más reciente, si existe.
+              enum: [created, pending, paid, failed, cancelled, expired]
+            created_at:
+              type: string
+              format: date-time
+            expires_at:
+              type: string
+              format: date-time
+            paid_at:
+              type: string
+              format: date-time
+
+    CreatedOrder:
+      allOf:
+        - $ref: "#/components/schemas/Order"
+        - type: object
+          required: [token]
+          properties:
+            token:
+              type: string
+              description: Solo se entrega aquí. El widget lo guarda para consultar y pagar.
+
+    CreatePaymentRequest:
+      type: object
+      required: [gateway, return_url]
+      additionalProperties: false
+      properties:
+        gateway:
+          type: string
+          examples: [flow]
+        return_url:
+          type: string
+          format: uri
+          maxLength: 2000
+          description: Página del sitio del comerciante a la que vuelve el comprador. Su host debe ser un dominio permitido.
+
+    PaymentSession:
+      type: object
+      required: [payment_id, redirect_url]
+      properties:
+        payment_id:
+          type: string
+          format: uuid
+        redirect_url:
+          type: string
+          format: uri
+
+    ErrorBody:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        fields:
+          type: object
+          description: Solo en `validation_failed`. Clave = ruta del campo (`customer.email`).
+          additionalProperties:
+            type: string
+        request_id:
+          type: string
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorBody"
+
+    CartInvalidError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorBody"
+            - type: object
+              required: [items]
+              properties:
+                code:
+                  type: string
+                  enum: [cart_invalid]
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, code]
+                    properties:
+                      id:
+                        type: string
+                      code:
+                        type: string
+                        enum: [not_found, duplicated, max_quantity_exceeded]
+                      max_quantity:
+                        type: integer
+                        description: Solo con `max_quantity_exceeded`.
+
+    TotalChangedError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorBody"
+            - type: object
+              required: [preview]
+              properties:
+                code:
+                  type: string
+                  enum: [total_changed]
+                preview:
+                  description: Lo que el pedido costaría con los precios actuales.
+                  allOf:
+                    - $ref: "#/components/schemas/OrderTotals"
+                    - type: object
+                      required: [items]
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: "#/components/schemas/OrderItem"

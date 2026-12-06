@@ -1,0 +1,39 @@
+# Opencarrito
+
+Carrito de compras de código abierto para Chile. Se agrega a cualquier sitio con
+un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
+
+> **Estado: en diseño.** Todavía no hay código ejecutable. Este repositorio
+> contiene la especificación con la que se va a construir.
+
+```html
+<button class="opencarrito-add-item"
+        data-item-id="polera-negra"
+        data-item-name="Polera negra"
+        data-item-price="12990">
+  Agregar al carrito
+</button>
+```
+
+## Qué va a hacer
+
+- Carrito y checkout que viven en tu sitio (Astro, HTML plano o lo que uses).
+- Cobro en pesos chilenos con pasarelas locales. La primera es Flow.
+- Precios validados en el servidor contra un catálogo que tu sitio publica al compilar.
+- Panel para ver pedidos y configurar la tienda.
+- Autoalojable. Licencia MIT.
+
+## Documentos
+
+| Documento | Para qué |
+|---|---|
+| [docs/PRD.md](docs/PRD.md) | Qué se construye, para quién y qué queda fuera |
+| [docs/adr/](docs/adr/README.md) | Decisiones de arquitectura y sus razones |
+| [docs/ejecucion.md](docs/ejecucion.md) | Orden de trabajo, dependencias y reparto |
+| [docs/contracts/](docs/contracts/) | Contratos congelados de la API |
+| [openspec/changes/](openspec/changes/) | Un change por unidad de trabajo |
+| [AGENTS.md](AGENTS.md) | Reglas para quien escribe código, humano o agente |
+
+## Licencia
+
+[MIT](LICENSE).

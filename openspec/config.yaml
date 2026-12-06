@@ -1,0 +1,44 @@
+schema: spec-driven
+
+context: |
+  Opencarrito: carrito de compras para Chile. Go + chi + PostgreSQL, panel Inertia + React,
+  widget TypeScript + Preact. Repositorio público con licencia MIT.
+
+  Antes de escribir o implementar un change lee AGENTS.md, docs/PRD.md y los ADR de docs/adr/.
+  El orden, las dependencias y los rangos de migraciones están en docs/ejecucion.md.
+
+  Idioma: los artefactos se escriben en español. Las palabras normativas de los specs se
+  escriben MUST y SHALL en inglés, y los pasos de los escenarios usan WHEN y THEN.
+  Identificadores de código, tablas, columnas y códigos de error de la API van en inglés.
+
+  Restricciones que no se deducen del código:
+  - No se copia nada de repositorios privados ni de productos propietarios (ADR-0011).
+  - Dinero siempre en enteros con amount.Minor; nunca float64 (ADR-0004).
+  - El servidor pone los precios desde el catálogo; el cliente nunca los envía (ADR-0005).
+  - El estado de un pago solo cambia dentro de Reconcile, después de consultar a la pasarela,
+    y nunca se llama a un servicio externo dentro de una transacción (ADR-0007).
+  - Todo lo que consume el widget o una pasarela vive bajo /api/ (ADR-0009).
+  - Toda tabla de comercio lleva org_id y toda consulta filtra por org_id en el SQL (ADR-0003).
+
+rules:
+  proposal:
+    - Máximo una página. Declara qué queda fuera de alcance.
+    - Nombra los changes de los que depende.
+  specs:
+    - Un comportamiento por requisito, con al menos un escenario verificable por un test automático.
+    - No nombres funciones, paquetes ni bibliotecas en los specs; eso va en design.md.
+  design:
+    - Incluye el SQL exacto de las tablas nuevas y las firmas Go de las interfaces públicas.
+    - Lista los archivos que se crean y los que se modifican.
+    - Nombra toda dependencia nueva con su licencia.
+  tasks:
+    - Cada tarea nombra los archivos que toca y cabe en una sesión de trabajo.
+    - Los tests se escriben en la misma tarea que el código que prueban.
+    - La última sección se llama «Listo» y lista los comandos de verificación.
+
+operations:
+  apply:
+    guidance:
+      - Implementa las tareas en el orden escrito y marca cada casilla en el commit que la completa.
+      - Si falta una definición, detente y pregunta en el issue; no la inventes.
+      - No modifiques docs/contracts/ ni los contratos de design.md sin aprobación.
