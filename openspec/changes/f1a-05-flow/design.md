@@ -57,6 +57,11 @@ Monto mínimo y máximo en CLP, vencimiento del cobro, plazos de respuesta. Fuen
 ## Datos de prueba
 Cómo se paga en el ambiente de pruebas. Fuente.
 
+## Estado de verificación
+- Documentación revisada: <fecha>.
+- Compra en el ambiente de pruebas: pendiente (`f1a-12-verificar-flow`).
+- Modo real: bloqueado hasta esa compra.
+
 ## Dudas abiertas
 ```
 
@@ -151,6 +156,18 @@ func (s *CredentialStore) Statuses(ctx context.Context, orgID string, reg *Regis
 
 // StoredConfig adapts the store to payment.ConfigSource for one gateway.
 func (s *CredentialStore) StoredConfig(gateway string) ConfigSource
+
+// LiveGate is an OPTIONAL interface. A gateway that implements it and returns
+// false cannot be enabled in live mode.
+type LiveGate interface {
+	LiveReady() bool
+}
+
+// LiveAvailable reports whether g may be enabled in live mode: true unless g
+// implements LiveGate and LiveReady() is false.
+func LiveAvailable(g Gateway) bool
+
+var ErrLiveNotVerified = errors.New("payment: gateway not verified for live mode")
 ```
 
 - `StoredConfig(…).GatewayConfig` devuelve `cfg` con las credenciales siempre
@@ -181,6 +198,17 @@ Permiso `payment.manage` (`Label: "Configurar pagos"`, `Group: "payment"`,
 | `POST /settings/payments/{gateway}/{mode}/enable` | Habilita |
 | `POST /settings/payments/{gateway}/{mode}/disable` | Deshabilita |
 
+`enable` comprueba, en este orden:
+
+1. La pasarela existe en el registro e implementa `Configurable`; si no, 404.
+2. Si `mode` es `live` y `payment.LiveAvailable(gateway)` es falso: no cambia
+   nada y muestra «<Label> todavía no está verificada para cobros reales.»
+   (`ErrLiveNotVerified`).
+3. `CredentialStore.SetEnabled`; `ErrCredentialsMissing` → «Faltan credenciales.».
+
+Guardar credenciales del modo real **sí** se permite aunque el modo real esté
+bloqueado: solo se bloquea habilitar.
+
 Solo aparecen las pasarelas del registro que implementan `Configurable` (la
 simulada no). Props de la página:
 
@@ -190,6 +218,7 @@ type PaymentsPageProps = {
     id: string
     label: string
     fields: { key: string; label: string; secret: boolean }[]
+    liveAvailable: boolean
     test: { configured: boolean; enabled: boolean; hint: string }
     live: { configured: boolean; enabled: boolean; hint: string }
   }[]
@@ -199,7 +228,10 @@ type PaymentsPageProps = {
 
 Los campos de credenciales se envían vacíos al navegador siempre; guardar
 reemplaza todas las credenciales de ese modo. Si `secretsKeyConfigured` es
-falso, la página muestra un aviso y deshabilita los formularios.
+falso, la página muestra un aviso y deshabilita los formularios. Si
+`liveAvailable` es falso, la sección del modo real no muestra el botón de
+habilitar y muestra el texto «El modo real se podrá habilitar cuando esta
+pasarela esté verificada con una compra de prueba.».
 
 ### Adaptador `internal/feature/payment/gateway/flow`
 
@@ -221,6 +253,7 @@ func New(opts Options) *Gateway
 func (g *Gateway) ID() string    // "flow"
 func (g *Gateway) Label() string // "Flow"
 func (g *Gateway) CredentialFields() []payment.CredentialField
+func (g *Gateway) LiveReady() bool // false en este change; ver «Modo real bloqueado»
 func (g *Gateway) Create(ctx context.Context, cfg payment.GatewayConfig, in payment.CreateInput) (payment.CreateResult, error)
 func (g *Gateway) Fetch(ctx context.Context, cfg payment.GatewayConfig, ref string) (payment.ProviderState, error)
 ```
@@ -246,6 +279,17 @@ Reglas:
   Nunca incluyen parámetros de la petición.
 - Usa `http.Client` de la biblioteca estándar o `internal/platform/httpclient`.
   Sin SDK de terceros.
+
+### Modo real bloqueado
+
+Este change se cierra **sin** una compra contra el ambiente de pruebas de Flow:
+el adaptador solo se prueba contra un servidor de prueba escrito a partir de
+la documentación. Eso no alcanza para cobrar dinero real, así que
+`flow.Gateway.LiveReady()` devuelve `false` y Flow no se puede habilitar en modo
+real. El modo de prueba funciona completo.
+
+`f1a-12-verificar-flow` hace la compra de prueba, corrige lo que difiera y
+quita `LiveReady` de Flow. `payment.LiveGate` queda para pasarelas futuras.
 
 Registro en `cmd/api/main.go`, en todos los entornos:
 
@@ -273,10 +317,11 @@ las guías de despliegue de `docs/` que listen variables obligatorias.
   `docs/pasarelas/flow.md`: verifica la firma recalculándola, exige los
   parámetros obligatorios y responde lo que el caso pida. Las credenciales de
   los tests son cadenas inventadas en el propio test (`test-api-key`), nunca reales.
-- **Prueba en el ambiente de pruebas de Flow:** manual. Necesita una cuenta de
-  Flow y que el servidor sea alcanzable desde internet (para la notificación)
-  o, sin eso, comprobar que la tarea periódica completa el pago. La hace quien
-  tenga las credenciales; ver `tasks.md`.
+- **Modo real bloqueado:** tests de handler de «Modo real solo para pasarelas
+  verificadas» con una pasarela de prueba que implementa `LiveGate`, y de «Flow
+  sin modo real hasta la compra de prueba» con el adaptador real.
+- **Compra en el ambiente de pruebas de Flow:** no es parte de este change. Es
+  `f1a-12-verificar-flow`. Aquí solo se deja escrito el procedimiento.
 
 ### Archivos
 
@@ -296,6 +341,10 @@ las guías de despliegue de `docs/` que listen variables obligatorias.
 
 - **Suposiciones falsas sobre Flow.** Es el riesgo principal y por eso el paso 0
   existe y bloquea el resto.
+- **Adaptador sin probar contra Flow.** El servidor de prueba lo escribe quien
+  escribe el adaptador, a partir del mismo documento: un error de lectura se
+  repite en ambos y los tests pasan igual. Por eso el modo real queda bloqueado
+  hasta `f1a-12-verificar-flow`.
 - **Sin «probar conexión»:** unas credenciales mal copiadas se descubren en el
   primer cobro, que falla con `gateway_error`. Aceptado para F1a.
 - **Rotación de la clave maestra** sigue sin resolver (ver `f0-04`). Perder la

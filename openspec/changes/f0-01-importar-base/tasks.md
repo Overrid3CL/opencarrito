@@ -8,12 +8,16 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
 - [ ] 1.1 Clonar la base en un directorio temporal:
       `git clone https://github.com/Overrid3CL/boilerplate-saas-workos "$TMP/base"`.
       Anotar el SHA completo: `git -C "$TMP/base" rev-parse HEAD`.
-- [ ] 1.2 Copiar la línea de copyright del `LICENSE` de la base **antes** de
+- [ ] 1.2 Comprobar que el clon incluye la limpieza previa de la base (ver
+      «Limpieza previa de la base» en `design.md`):
+      `grep -c 'boilerplate-static-v1' "$TMP/base/static/sw.js"` debe imprimir `1`.
+      Si imprime `0`, **detente** y avisa en el issue. No corrijas la base aquí.
+- [ ] 1.3 Copiar la línea de copyright del `LICENSE` de la base **antes** de
       renombrar: `grep -m1 '^Copyright' "$TMP/base/LICENSE"`. Guardarla para la tarea 2.4.
-- [ ] 1.3 Renombrar dentro del clon temporal:
+- [ ] 1.4 Renombrar dentro del clon temporal:
       `cd "$TMP/base" && scripts/rename.sh github.com/Overrid3CL/opencarrito Opencarrito`.
       Debe terminar con «Listo: N archivos modificados».
-- [ ] 1.4 Comprobar que no queda el nombre viejo:
+- [ ] 1.5 Comprobar que no queda el nombre viejo:
       `grep -rIil boilerplate --exclude-dir=.git "$TMP/base"` debe listar **solo**
       `scripts/rename.sh`.
 
@@ -30,7 +34,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
       `docs/PRD.md`, `docs/adr/`, `docs/contracts/`, `docs/ejecucion.md` y `openspec/`
       **no** aparecen como modificados.
 - [ ] 2.4 Crear `NOTICE`, `CLAUDE.md` y `docs/base/ORIGEN.md` con el contenido
-      exacto de `design.md`, usando el SHA de 1.1 y la línea de copyright de 1.2.
+      exacto de `design.md`, usando el SHA de 1.1 y la línea de copyright de 1.3.
 - [ ] 2.5 En `docs/base/AGENTS.md` y `docs/base/README.md`, corregir los enlaces
       relativos que ahora apuntan mal por estar un nivel más abajo
       (`README.md`, `CONTRIBUTING.md`, `docs/…`).

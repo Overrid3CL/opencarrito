@@ -30,6 +30,19 @@ reescribiría `AGENTS.md`, los ADR y este change, que nombran
 `boilerplate-saas-workos` a propósito. Por eso se ejecuta en un clon temporal
 de la base y después se copia el resultado.
 
+### Limpieza previa de la base
+
+La base arrastraba nombres de proyectos anteriores en comentarios, en
+documentación y en archivos estáticos (favicon, caché del service worker,
+`web/bun.lock`, `static/manifest.json`). Se quitan **en la base**, no aquí, en
+[Overrid3CL/boilerplate-saas-workos#13](https://github.com/Overrid3CL/boilerplate-saas-workos/pull/13),
+para que la base y Opencarrito queden iguales y este repositorio público nunca
+reciba esos nombres.
+
+Este change no limpia nada: la tarea 1.2 comprueba que el clon ya trae esa
+limpieza (la caché del service worker se llama `boilerplate-static-v1`). Si no
+la trae, ese pull request aún no está mezclado y el import no continúa.
+
 ### Archivos que chocan
 
 Este repositorio ya tiene `AGENTS.md`, `README.md` y `LICENSE`. Los de este
@@ -98,6 +111,7 @@ renombrar. Si difiere de la de arriba, manda la del archivo.
 
 - **La base cambia mientras se trabaja.** Se importa el commit al que apunta
   `main` en el momento del import y se registra. No se vuelve a sincronizar.
+  Ese commit será posterior a `26a3ad3`, porque incluye la limpieza previa.
 - **El script de renombrado toca cientos de archivos.** Se acepta porque es el
   mecanismo que la base ofrece y porque el resultado se comprobó con la batería
   completa de tests.

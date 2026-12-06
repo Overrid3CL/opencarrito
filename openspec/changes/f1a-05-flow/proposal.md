@@ -14,9 +14,12 @@ posterior.
 - Adaptador `flow` que implementa `payment.Gateway`.
 - `docs/pasarelas/flow.md`: lo que la documentación oficial de Flow dice, con enlaces.
 - `OPENCARRITO_SECRETS_KEY` pasa a ser obligatoria en producción.
+- Flow queda disponible **solo en modo de prueba**. El modo real se bloquea
+  hasta que exista una compra hecha contra el ambiente de pruebas de Flow.
 
 **Fuera de alcance:** reembolsos, suscripciones de Flow, otras pasarelas,
-botón «probar conexión».
+botón «probar conexión», la compra contra el ambiente de pruebas de Flow y el
+desbloqueo del modo real (`f1a-12-verificar-flow`).
 
 **Depende de:** `f1a-04-pagos`.
 

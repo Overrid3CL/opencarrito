@@ -79,11 +79,17 @@ El adaptador MUST devolver un error, sin reintentar por su cuenta, cuando Flow n
 - **WHEN** Flow responde 200 con un cuerpo que no se puede interpretar
 - **THEN** el adaptador devuelve un error
 
-### Requirement: Flujo completo con Flow en ambiente de pruebas
+### Requirement: Flow sin modo real hasta la compra de prueba
 
-El sistema MUST completar una compra de punta a punta contra el ambiente de pruebas de Flow: crear el pedido, redirigir a Flow, pagar con los datos de prueba, volver al sitio y ver el pedido pagado.
+Hasta que se registre una compra hecha contra el ambiente de pruebas de Flow (change `f1a-12-verificar-flow`), el adaptador de Flow MUST declararse no verificado para cobros reales.
 
-#### Scenario: Compra de prueba
+#### Scenario: Habilitar Flow en modo real
 
-- **WHEN** una persona hace una compra en modo de prueba con credenciales del ambiente de pruebas de Flow y paga con los datos de prueba que Flow publica
-- **THEN** al volver al sitio el pedido está `paid` y en el panel de Flow el cobro aparece pagado por el mismo monto
+- **WHEN** hay credenciales reales de `flow` guardadas y se intenta habilitar `flow` en modo real
+- **THEN** la pasarela sigue deshabilitada
+- **THEN** `GET /api/public/v1/config` con la clave real no incluye `flow`
+
+#### Scenario: Flow en modo de prueba
+
+- **WHEN** hay credenciales de prueba de `flow` guardadas y se habilita `flow` en modo de prueba
+- **THEN** la pasarela queda habilitada en modo de prueba

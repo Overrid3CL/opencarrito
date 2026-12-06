@@ -50,7 +50,7 @@ El sistema MUST permitir habilitar una pasarela en un modo solo si todas sus cre
 
 #### Scenario: Habilitar sin credenciales
 
-- **WHEN** se intenta habilitar `flow` en modo real sin credenciales reales guardadas
+- **WHEN** se intenta habilitar `flow` en modo de prueba sin credenciales de prueba guardadas
 - **THEN** la respuesta indica que faltan credenciales y la pasarela sigue deshabilitada
 
 #### Scenario: Habilitar con credenciales
@@ -64,6 +64,26 @@ El sistema MUST permitir habilitar una pasarela en un modo solo si todas sus cre
 - **WHEN** se deshabilita `flow` mientras hay un pago `pending` de esa pasarela
 - **THEN** no se pueden iniciar pagos nuevos con `flow`
 - **THEN** la reconciliación de ese pago sigue pudiendo consultar a Flow
+
+### Requirement: Modo real solo para pasarelas verificadas
+
+El sistema MUST rechazar la habilitación en modo real de una pasarela que se declara no verificada para cobros reales, tenga o no credenciales guardadas. El modo de prueba MUST NOT verse afectado.
+
+#### Scenario: Pasarela no verificada en modo real
+
+- **WHEN** se intenta habilitar en modo real una pasarela que se declara no verificada y que tiene credenciales reales guardadas
+- **THEN** la respuesta indica que la pasarela todavía no está verificada para cobros reales
+- **THEN** la pasarela sigue deshabilitada en modo real
+
+#### Scenario: Pasarela no verificada en modo de prueba
+
+- **WHEN** esa misma pasarela tiene credenciales de prueba guardadas y se habilita en modo de prueba
+- **THEN** queda habilitada en modo de prueba
+
+#### Scenario: Aviso en el panel
+
+- **WHEN** un usuario abre Configuración → Pagos y hay una pasarela que se declara no verificada
+- **THEN** las propiedades de la página traen `liveAvailable` falso para esa pasarela
 
 ### Requirement: Clave maestra obligatoria en producción
 

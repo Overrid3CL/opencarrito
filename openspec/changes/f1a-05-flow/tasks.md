@@ -17,6 +17,8 @@
 - [ ] 2.2 `credentials.go`, `credentials_postgres.go`: `CredentialStore` completo.
       Tests de «Credenciales cifradas por tienda, pasarela y modo», «Habilitar
       exige credenciales completas» y «Desarrollo sin clave maestra».
+      `LiveGate`, `LiveAvailable` y `ErrLiveNotVerified` con test de
+      `LiveAvailable` (pasarela sin la interfaz, con `true` y con `false`).
 - [ ] 2.3 Test de aislamiento: «Credenciales de otra tienda».
 - [ ] 2.4 `internal/platform/config/validate.go`: clave maestra obligatoria en
       producción. Tests de «Producción sin clave maestra». `.env.example` y documentación.
@@ -25,7 +27,7 @@
 
 - [ ] 3.1 `gateway/flow/sign.go` y `sign_test.go`.
 - [ ] 3.2 `gateway/flow/status.go` y su test: «Estados conocidos» y «Estado desconocido».
-- [ ] 3.3 `gateway/flow/client.go` y `flow.go`.
+- [ ] 3.3 `gateway/flow/client.go` y `flow.go`, con `LiveReady()` devolviendo `false`.
 - [ ] 3.4 `flow_test.go` con el servidor de prueba: escenarios de «Ambiente según
       el modo», «Crear el cobro», «Consultar el estado» y «Fallos de red y
       respuestas inválidas».
@@ -39,8 +41,12 @@
       (`paymentManage`) y sección en `web/lib/settings-nav.ts`.
 - [ ] 4.2 `handler_settings.go`, `routes_settings.go`; montar en `router.go`.
       Tests: «Página de pagos» (inspeccionar las props serializadas buscando el
-      secreto), «Auditoría», «Miembro sin permiso», «Habilitar sin credenciales».
-- [ ] 4.3 `web/pages/Settings/Payments.tsx`.
+      secreto), «Auditoría», «Miembro sin permiso», «Habilitar sin credenciales»,
+      los tres escenarios de «Modo real solo para pasarelas verificadas» (con
+      una pasarela de prueba) y los dos de «Flow sin modo real hasta la compra
+      de prueba» (con el adaptador real).
+- [ ] 4.3 `web/pages/Settings/Payments.tsx`, con el aviso del modo real cuando
+      `liveAvailable` es falso.
 
 ## 5. Integración
 
@@ -50,16 +56,16 @@
       `POST` a la ruta de retorno → el pedido queda `paid`.
 - [ ] 5.2 Test «Deshabilitar con un pago en curso».
 
-## 6. Prueba en el ambiente de pruebas de Flow
+## 6. Dejar lista la compra de prueba
 
-La hace una persona con credenciales de Flow. El agente deja escrito el
-procedimiento y **no** inventa su resultado.
+La compra contra el ambiente de pruebas de Flow **no** es parte de este change:
+es `f1a-12-verificar-flow`. Este PR se mezcla sin ella. El agente **no**
+inventa su resultado.
 
 - [ ] 6.1 Escribir en `docs/pasarelas/flow.md`, sección «Datos de prueba», el
       procedimiento paso a paso para la compra de prueba.
-- [ ] 6.2 (Autor del proyecto) Ejecutar el escenario «Compra de prueba» y pegar en
-      el PR: captura del pedido pagado en el sitio y del cobro en el panel de Flow.
-      El PR no se mezcla sin esto.
+- [ ] 6.2 Escribir en `docs/pasarelas/flow.md` la sección «Estado de
+      verificación» con el contenido de `design.md`.
 
 ## 7. Listo
 

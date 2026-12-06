@@ -15,13 +15,18 @@ y se entrega en un pull request.
 | 6 | `f1a-02-catalogo` | 5 | `PUT /api/v1/catalog` y listado en el panel | 310–314 |
 | 7 | `f1a-03-pedidos` | 6 | Crear y consultar pedidos por la API pública | 320–324 |
 | 8 | `f1a-04-pagos` | 7 | Pagar con la pasarela simulada; reconciliación | 330–334 |
-| 9 | `f1a-05-flow` | 8 | Pagar con Flow en ambiente de pruebas (necesita una cuenta de Flow) | 335–339 |
+| 9 | `f1a-05-flow` | 8 | Credenciales de pasarela y adaptador de Flow probado contra un servidor de prueba; modo real bloqueado | 335–339 |
 | 10 | `f1a-06-correos` | 8 | Correos al comprador y al comerciante | — |
 | 11 | `f1a-07-panel-pedidos` | 8 | Listado y detalle de pedidos en el panel | — |
 | 12 | `f1a-08-widget-carrito` | 3 | Botones, carrito y API JavaScript | — |
 | 13 | `f1a-09-widget-checkout` | 12, 8 | Checkout completo contra el servidor | — |
 | 14 | `f1a-10-astro` | 6, 11, 13 | Integración Astro, tienda de ejemplo y prueba de punta a punta | — |
 | 15 | `f1a-11-retirar-ejemplos` | 11, 14 | Fuera las features de ejemplo de la base | — |
+| 16 | `f1a-12-verificar-flow` | 9, 14 | Compra hecha contra el ambiente de pruebas de Flow; se desbloquea el modo real (necesita una cuenta de Flow) | — |
+
+**Antes de empezar 1:** debe estar mezclado en la base
+[Overrid3CL/boilerplate-saas-workos#13](https://github.com/Overrid3CL/boilerplate-saas-workos/pull/13)
+(quita nombres de proyectos anteriores). `f0-01` lo comprueba y se detiene si falta.
 
 ## Qué se puede hacer en paralelo
 
@@ -32,6 +37,7 @@ Ola 2   5 → 6 → 7 → 8             (un agente, en cadena)   ‖   12   (otr
 Ola 3   9 · 10 · 11               (hasta tres agentes)      ‖   13
 Ola 4   14
 Ola 5   15
+Aparte  16                        (cuando haya cuenta de Flow; no bloquea a nadie)
 ```
 
 - La cadena 5 → 8 es secuencial a propósito: cada change usa lo que dejó el
@@ -39,6 +45,9 @@ Ola 5   15
 - 12 (`f1a-08-widget-carrito`) no depende del servidor: puede avanzar durante
   toda la ola 2.
 - 13 (`f1a-09-widget-checkout`) necesita 12 y el servidor con pagos (8).
+- 16 (`f1a-12-verificar-flow`) lo empieza el autor del proyecto cuando tenga
+  credenciales del ambiente de pruebas de Flow. Ningún otro change lo espera,
+  pero F1a no está lista sin él: hasta entonces Flow solo funciona en modo de prueba.
 - Un change no empieza hasta que **todas** sus dependencias están mezcladas en `main`.
 
 ## Archivos compartidos

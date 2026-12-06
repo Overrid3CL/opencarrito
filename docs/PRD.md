@@ -119,7 +119,7 @@ saliente `order.paid`.
 | Riesgo | Efecto | Qué hacemos |
 |---|---|---|
 | **El panel depende de WorkOS** para iniciar sesión | Quien autoaloja necesita una cuenta de WorkOS. No es «un solo comando» | Se documenta en la guía de instalación. Para desarrollo y CI hay un inicio de sesión local (ADR-0002) |
-| API de Flow sin verificar por nosotros | El adaptador puede partir de supuestos falsos | El change de Flow empieza verificando la documentación oficial y termina con una compra en ambiente de pruebas |
+| API de Flow sin verificar por nosotros | El adaptador puede partir de supuestos falsos | `f1a-05-flow` empieza verificando la documentación oficial y deja el modo real bloqueado; `f1a-12-verificar-flow` lo desbloquea después de una compra en el ambiente de pruebas |
 | Quien implementa es un modelo simple | Decisiones incoherentes entre changes | Contratos congelados, tareas pequeñas, tests de aceptación, revisión de cada PR |
 | Obligaciones legales (boleta, retracto, datos personales) | Un comerciante puede incumplir usando solo F1a | F1a no emite documentos tributarios: el comerciante los emite por su cuenta y la guía lo dice. Las obligaciones se revisan con un abogado antes de ofrecer una versión alojada |
 | Un solo comerciante real | Se construye para un caso | Aceptado hasta F1b |
