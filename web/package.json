@@ -70,7 +70,7 @@
     "@vitest/ui": "^4.1.8",
     "tailwindcss": "^4.1.8",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5",
+    "vite": "^8.4.1",
     "vite-plugin-compression2": "^2.5.3",
     "vitest": "^4.1.8"
   }
