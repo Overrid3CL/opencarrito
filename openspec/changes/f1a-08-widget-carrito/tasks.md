@@ -20,7 +20,7 @@
       nombre desconocido.
 - [x] 2.4 `src/store.ts` y test: escenarios de «Persistencia en el navegador»
       (simular el evento `storage` y un `localStorage` que lanza).
-- [ ] 2.5 `src/api.ts` y test: requisitos «Lectura del carrito», «Modificación
+- [x] 2.5 `src/api.ts` y test: requisitos «Lectura del carrito», «Modificación
       del carrito» y «Abrir y cerrar el panel».
 
 ## 3. Página
