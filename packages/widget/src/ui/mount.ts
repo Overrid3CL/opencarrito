@@ -1,0 +1,22 @@
+import { h, render } from 'preact'
+import type { Store } from '../store'
+import { App } from './App'
+import styles from './styles.css?inline'
+
+export function mountWidget(store: Store, options: { testMode: boolean }) {
+  let host = document.getElementById('opencarrito-root')
+  if (!host) {
+    host = document.createElement('div')
+    host.id = 'opencarrito-root'
+    document.body.appendChild(host)
+  }
+  if (host.shadowRoot) return
+
+  const shadow = host.attachShadow({ mode: 'open' })
+  const style = document.createElement('style')
+  style.textContent = styles
+  shadow.appendChild(style)
+  const container = document.createElement('div')
+  shadow.appendChild(container)
+  render(h(App, { store, testMode: options.testMode }), container)
+}
