@@ -73,13 +73,13 @@ Lee `docs/adr/0007-nucleo-de-pagos.md` antes de empezar. Si algún paso de
 
 ## 7. Listo
 
-- [ ] 7.1 `make lint && make test` (los tests de concurrencia con `-race`).
-- [ ] 7.2 `grep -rn "MarkPaid(" internal/ --include=*.go | grep -v _test` muestra
+- [x] 7.1 `make lint && make test` (los tests de concurrencia con `-race`).
+- [x] 7.2 `grep -rn "MarkPaid(" internal/ --include=*.go | grep -v _test` muestra
       una sola llamada, en `service_reconcile.go`. Pegar la salida en el PR.
-- [ ] 7.3 `grep -rn "Fetch(\|\.Create(ctx, cfg" internal/feature/payment/service_*.go`:
+- [x] 7.3 `grep -rn "Fetch(\|\.Create(ctx, cfg" internal/feature/payment/service_*.go`:
       revisar a mano que ninguna llamada queda entre un `BeginTx` y su `Commit`.
       Declararlo en el PR.
-- [ ] 7.4 Comprobación manual en el navegador con la pasarela simulada: un pago
+- [x] 7.4 Comprobación manual en el navegador con la pasarela simulada: un pago
       aprobado y uno rechazado. Captura o salida en el PR.
-- [ ] 7.5 `openspec validate f1a-04-pagos --strict`.
+- [x] 7.5 `openspec validate f1a-04-pagos --strict`.
 - [ ] 7.6 CI en verde.
