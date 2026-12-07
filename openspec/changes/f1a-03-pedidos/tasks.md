@@ -49,10 +49,10 @@ contradicen, detente y pregunta en el issue.
 
 ## 4. Logs
 
-- [ ] 4.1 `internal/platform/redact/` con test de tabla: rutas de pedido, de pago
+- [x] 4.1 `internal/platform/redact/` con test de tabla: rutas de pedido, de pago
       bajo un pedido (`/api/public/v1/orders/<token>/payments`), de enlace público
       (`/p/<token>`) y rutas sin credenciales.
-- [ ] 4.2 `middleware/logger.go` y `middleware/metrics.go` usan `redact.Path`. Test
+- [x] 4.2 `middleware/logger.go` y `middleware/metrics.go` usan `redact.Path`. Test
       del escenario «El token no llega a los logs» capturando la salida de `slog`.
 
 ## 5. Listo

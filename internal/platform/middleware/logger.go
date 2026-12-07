@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/Overrid3CL/opencarrito/internal/platform/httpx"
-	"github.com/Overrid3CL/opencarrito/internal/platform/publiclink"
+	"github.com/Overrid3CL/opencarrito/internal/platform/redact"
 )
 
 type statusWriter struct {
@@ -32,7 +32,7 @@ func Logger(next http.Handler) http.Handler {
 		}
 		slog.Log(r.Context(), level, "request",
 			"method", r.Method,
-			"path", publiclink.RedactPath(r.URL.Path), // el token de /p/{token} es una credencial
+			"path", redact.Path(r.URL.Path), // el token de /p/{token} y el del pedido son credenciales
 			"status", sw.status,
 			"duration_ms", time.Since(start).Milliseconds(),
 			"request_id", httpx.RequestID(r.Context()),
