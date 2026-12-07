@@ -17,10 +17,10 @@
 - [x] 2.1 `internal/feature/auth/repository.go` y `repository_postgres.go`:
       método `FindOrCreateDevUser`. Test en `repository_postgres_test.go`: crea la
       primera vez, no duplica la segunda.
-- [ ] 2.2 `internal/feature/auth/handler.go`: bifurcación por driver en
+- [x] 2.2 `internal/feature/auth/handler.go`: bifurcación por driver en
       `ShowLogin`, `Login`, `ShowRegister`, `Register` y `Logout`, según la tabla de
       `design.md`. No modificar `workos.go`.
-- [ ] 2.3 `internal/feature/auth/dev_login_test.go`: un test por escenario de
+- [x] 2.3 `internal/feature/auth/dev_login_test.go`: un test por escenario de
       «Inicio de sesión local con correo», «Registro y cierre de sesión con el
       driver dev» y «El driver workos no ofrece inicio de sesión local». Montar
       `httpx.FormMiddleware` en el router del test.
