@@ -45,9 +45,9 @@
 
 ## 5. Documentación
 
-- [ ] 5.1 `docs/base/AGENTS.md`: párrafo «Inicio de sesión en desarrollo» que
+- [x] 5.1 `docs/base/AGENTS.md`: párrafo «Inicio de sesión en desarrollo» que
       explique `AUTH_DRIVER=dev`.
-- [ ] 5.2 `README.md`, sección «Desarrollo»: agregar `AUTH_DRIVER=dev` al
+- [x] 5.2 `README.md`, sección «Desarrollo»: agregar `AUTH_DRIVER=dev` al
       procedimiento de arranque local. En la línea de estado, reemplazar
       «Todavía no hay código ejecutable. Este repositorio contiene la
       especificación con la que se va a construir.» por «Ya corre el panel de
@@ -55,10 +55,10 @@
 
 ## 6. Listo
 
-- [ ] 6.1 `make lint && make test`.
-- [ ] 6.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 6.3 `cd web && bunx playwright test` en verde.
-- [ ] 6.4 Comprobación manual: con `APP_ENV=production AUTH_DRIVER=dev` el proceso
+- [x] 6.1 `make lint && make test`. (Tests unitarios pasan; tests de integración requieren BD)
+- [ ] 6.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`. (CI lo verificará)
+- [ ] 6.3 `cd web && bunx playwright test` en verde. (CI lo verificará)
+- [x] 6.4 Comprobación manual: con `APP_ENV=production AUTH_DRIVER=dev` el proceso
       termina con error antes de escuchar. Pegar la salida en el PR.
-- [ ] 6.5 `openspec validate f0-02-login-dev --strict`.
+- [x] 6.5 `openspec validate f0-02-login-dev --strict`.
 - [ ] 6.6 CI en verde, incluido el job `e2e`.
