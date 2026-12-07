@@ -18,7 +18,7 @@
 - [x] 2.2 `src/settings.ts` y test: escenarios de «Configuración del widget».
 - [x] 2.3 `src/events.ts` y test: registro, cancelación, función que lanza,
       nombre desconocido.
-- [ ] 2.4 `src/store.ts` y test: escenarios de «Persistencia en el navegador»
+- [x] 2.4 `src/store.ts` y test: escenarios de «Persistencia en el navegador»
       (simular el evento `storage` y un `localStorage` que lanza).
 - [ ] 2.5 `src/api.ts` y test: requisitos «Lectura del carrito», «Modificación
       del carrito» y «Abrir y cerrar el panel».
@@ -33,7 +33,7 @@
 
 ## 4. Interfaz
 
-- [ ] 4.1 `src/texts.ts`.
+- [x] 4.1 `src/texts.ts`.
 - [ ] 4.2 `src/ui/styles.css` y `src/ui/mount.ts`. Test de la primera regla y de
       las seis variables `--oc-*`.
 - [ ] 4.3 `src/ui/CartView.tsx` y `src/ui/App.tsx`. Tests de «Panel del carrito».
