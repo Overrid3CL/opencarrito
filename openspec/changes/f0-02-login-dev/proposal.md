@@ -5,7 +5,8 @@
 Sin credenciales de WorkOS, `/login` responde 503 y nadie puede entrar al
 panel. Los agentes que implementan los changes y CI no tienen cuenta de WorkOS.
 Las cinco pruebas de punta a punta de la base rellenan un formulario de correo
-y contraseña que ya no existe, así que el job `e2e` falla.
+y contraseña que ya no existe. Además, el job `e2e` de CI ni siquiera llega a
+ejecutarlas: no puede instalar el navegador en el runner actual.
 
 ## What Changes
 

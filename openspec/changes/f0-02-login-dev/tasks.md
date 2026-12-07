@@ -35,7 +35,10 @@
       Actualizar los specs de `web/e2e/` que llamen a estas funciones con contraseña
       o que dependan de pantallas de registro que ya no existen.
 - [ ] 4.2 `web/playwright.config.ts` y `.github/workflows/ci.yml`: `AUTH_DRIVER=dev`
-      en el entorno del servidor del job `e2e`.
+      en el entorno del servidor del job `e2e`. En ese mismo job, cambiar
+      `runs-on: ubuntu-latest` por `runs-on: ubuntu-24.04` (ver «El job `e2e` no
+      llega a correr las pruebas» en `design.md`). No tocar el `runs-on` de los
+      demás jobs.
 - [ ] 4.3 Correr `cd web && bunx playwright test` en local y dejar las cinco
       suites en verde. Si un spec prueba una función que la base eliminó (registro
       con contraseña, 2FA), borrar **ese caso** y decirlo en el PR.
@@ -45,7 +48,10 @@
 - [ ] 5.1 `docs/base/AGENTS.md`: párrafo «Inicio de sesión en desarrollo» que
       explique `AUTH_DRIVER=dev`.
 - [ ] 5.2 `README.md`, sección «Desarrollo»: agregar `AUTH_DRIVER=dev` al
-      procedimiento de arranque local.
+      procedimiento de arranque local. En la línea de estado, reemplazar
+      «Todavía no hay código ejecutable. Este repositorio contiene la
+      especificación con la que se va a construir.» por «Ya corre el panel de
+      administración; el carrito todavía no.».
 
 ## 6. Listo
 
