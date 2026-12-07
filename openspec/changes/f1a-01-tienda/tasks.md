@@ -24,7 +24,7 @@ estructura, de rutas de configuración y de tests para este change.
 
 ## 2. Panel
 
-- [ ] 2.1 `permissions.go` y la clave en `internal/platform/permission/legacy.go`
+- [x] 2.1 `permissions.go` y la clave en `internal/platform/permission/legacy.go`
       (`legacyAdminKeys`). El test `TestSystemRoleKeysMatchRegistry` debe pasar.
 - [x] 2.2 `handler.go`, `dto.go`, `routes.go` con la tabla de rutas de `design.md`.
       Tests de handler: escenarios «Primera visita», «Segunda visita», «Miembro sin
@@ -36,23 +36,23 @@ estructura, de rutas de configuración y de tests para este change.
 
 ## 3. API pública
 
-- [ ] 3.1 `internal/platform/config`: `PublicAPIRateLimitPerMin` y
+- [x] 3.1 `internal/platform/config`: `PublicAPIRateLimitPerMin` y
       `PublicOrderRateLimitPerMin`. `.env.example`.
-- [ ] 3.2 `internal/feature/publicapi/{publicapi.go,principal.go,routes.go}` con
+- [x] 3.2 `internal/feature/publicapi/{publicapi.go,principal.go,routes.go}` con
       los tipos de `design.md`.
-- [ ] 3.3 `middleware.go`: CORS, límite por IP, clave y origen. Un test por
+- [x] 3.3 `middleware.go`: CORS, límite por IP, clave y origen. Un test por
       escenario de los requisitos «Autenticación por clave publicable», «Origen
       permitido», «CORS», «Límite de peticiones por IP» y «Errores con un solo formato».
-- [ ] 3.4 `handler_config.go`. Tests de «Configuración pública de la tienda» y de
+- [x] 3.4 `handler_config.go`. Tests de «Configuración pública de la tienda» y de
       «Modo según la clave». Comprobar con el JSON crudo que `gateways` es `[]`.
-- [ ] 3.5 `contract_test.go`: `TestRoutesMatchContract` y el test de `Routes{}`.
-- [ ] 3.6 Test del límite propio de `CreateOrder` con un handler vacío: con el
+- [x] 3.5 `contract_test.go`: `TestRoutesMatchContract` y el test de `Routes{}`.
+- [x] 3.6 Test del límite propio de `CreateOrder` con un handler vacío: con el
       límite en 2, la tercera petición de la misma IP responde 429 `rate_limited`.
 
 ## 4. Conexión
 
-- [ ] 4.1 `internal/platform/server/router.go` y `cmd/api/main.go` según «Conexión».
-- [ ] 4.2 Test de integración en `internal/platform/server/`: con el router
+- [x] 4.1 `internal/platform/server/router.go` y `cmd/api/main.go` según «Conexión».
+- [x] 4.2 Test de integración en `internal/platform/server/`: con el router
       completo, `POST /api/public/v1/orders` con cuerpo JSON y sin token CSRF **no**
       responde 403 de CSRF (responde 404 `not_found` porque aún no hay handler).
       Este test protege la regla 9 de `AGENTS.md`.

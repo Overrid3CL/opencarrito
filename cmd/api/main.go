@@ -23,8 +23,10 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
+	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
+	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/database"
@@ -156,6 +158,14 @@ func main() {
 		os.Exit(1)
 	}
 
+	storeFeature, err := store.New(db, cfg)
+	if err != nil {
+		slog.Error("store feature init failed", "err", err)
+		os.Exit(1)
+	}
+	publicAPIFeature := publicapi.New(storeFeature.Service, cfg)
+	publicAPIFeature.Routes.Config = publicAPIFeature.ServeConfig
+
 	homeFeature, err := home.New(db)
 	if err != nil {
 		slog.Error("home feature init failed", "err", err)
@@ -199,6 +209,8 @@ func main() {
 		AuditLog:    auditLogFeature,
 		APIKeys:     apiKeyFeature,
 		APIV1:       apiv1.NewHandler(clientFeature.Service),
+		Store:       storeFeature,
+		PublicAPI:   publicAPIFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,
 		Assistant:   assistantFeature,

@@ -6,18 +6,20 @@ import (
 	"time"
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/admin"
-	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/apikey"
 	"github.com/Overrid3CL/opencarrito/internal/feature/apiv1"
 	"github.com/Overrid3CL/opencarrito/internal/feature/assistant"
+	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
-	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
+	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
+	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
+	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/flash"
@@ -34,10 +36,10 @@ import (
 )
 
 type Features struct {
-	Auth    *auth.Feature
-	Home    *home.Feature
-	Org     *organization.Feature
-	Client  *client.Handler
+	Auth   *auth.Feature
+	Home   *home.Feature
+	Org    *organization.Feature
+	Client *client.Handler
 	// Admin is the platform operator panel (/admin). Optional.
 	Admin *admin.Feature
 	// Outbox is the outbound-message outbox; with Admin set it mounts the
@@ -49,6 +51,9 @@ type Features struct {
 	// the API is mounted only when both are set.
 	APIKeys *apikey.Feature
 	APIV1   *apiv1.Handler
+	// Store es Configuración → Tienda. PublicAPI es /api/public/v1, fuera de la sesión.
+	Store     *store.Feature
+	PublicAPI *publicapi.Feature
 	// Search is the global search endpoint (GET /search, header Ctrl/Cmd+K).
 	// Optional; features register their sources on Search.Service.
 	Search *search.Feature
@@ -156,6 +161,9 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 		authOpts := apikey.AuthOptions{Limiter: limiter, PerKeyPerMin: cfg.APIRateLimitPerMin}
 		apiv1.RegisterRoutes(r, features.APIV1, apikey.NewAuthenticator(features.APIKeys.Service, authOpts).Middleware)
 	}
+	if features.PublicAPI != nil {
+		publicapi.Mount(r, features.PublicAPI, limiter)
+	}
 
 	r.Group(func(r chi.Router) {
 		r.Use(appmw.RequireAuth(sess, resolver))
@@ -178,6 +186,9 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 			}
 			if features.APIKeys != nil {
 				apikey.RegisterSettingsRoutes(r, features.APIKeys.Handler, features.Org.Resolver, secret, secure)
+			}
+			if features.Store != nil {
+				store.RegisterSettingsRoutes(r, features.Store.Handler, features.Org.Resolver, secret, secure)
 			}
 			if cfg.Multitenant {
 				organization.RegisterOnboardingRoutes(r, features.Org.Handler)
