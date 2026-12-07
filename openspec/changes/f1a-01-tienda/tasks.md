@@ -29,9 +29,9 @@ estructura, de rutas de configuración y de tests para este change.
 - [x] 2.2 `handler.go`, `dto.go`, `routes.go` con la tabla de rutas de `design.md`.
       Tests de handler: escenarios «Primera visita», «Segunda visita», «Miembro sin
       permiso», «Rotar una clave» y cada error de validación.
-- [ ] 2.3 `web/lib/permissions.ts` (`storeManage`) y `web/lib/settings-nav.ts`
+- [x] 2.3 `web/lib/permissions.ts` (`storeManage`) y `web/lib/settings-nav.ts`
       (sección `store`). Actualizar sus tests.
-- [ ] 2.4 `web/pages/Settings/Store.tsx` con las cuatro secciones y
+- [x] 2.4 `web/pages/Settings/Store.tsx` con las cuatro secciones y
       `web/lib/store-settings.ts` (armado del fragmento de instalación) con test.
 
 ## 3. API pública
