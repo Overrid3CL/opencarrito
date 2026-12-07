@@ -27,7 +27,7 @@
 
 ## 3. Panel
 
-- [ ] 3.1 `web/pages/Auth/DevLogin.tsx` según `design.md`.
+- [x] 3.1 `web/pages/Auth/DevLogin.tsx` según `design.md`.
 
 ## 4. Pruebas de punta a punta
 
