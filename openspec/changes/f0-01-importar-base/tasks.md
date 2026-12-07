@@ -53,7 +53,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
 - [x] 4.3 Con PostgreSQL local y las bases `opencarrito` y `opencarrito_test`
       creadas: `make test` pasa completo.
 - [x] 4.4 `make lint` sin errores.
-- [ ] 4.5 `grep -rIil 'boilerplate' --exclude-dir=.git --exclude-dir=node_modules .`
+- [x] 4.5 `grep -rIil 'boilerplate' --exclude-dir=.git --exclude-dir=node_modules .`
       lista solo: `AGENTS.md`, `NOTICE`, `docs/adr/0001-base-y-estructura.md`,
       `docs/adr/0002-autenticacion-del-panel.md`, `docs/adr/0011-procedencia-del-codigo.md`,
       `docs/base/ORIGEN.md`, `docs/ejecucion.md` si aplica, y archivos bajo `openspec/`.
