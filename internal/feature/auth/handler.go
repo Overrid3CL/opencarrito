@@ -13,9 +13,9 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/platform/flash"
 	"github.com/Overrid3CL/opencarrito/internal/platform/httpx"
 	"github.com/Overrid3CL/opencarrito/internal/platform/inertia"
-	gonertia "github.com/romsar/gonertia/v2"
 	"github.com/Overrid3CL/opencarrito/internal/platform/session"
 	"github.com/go-chi/chi/v5"
+	gonertia "github.com/romsar/gonertia/v2"
 )
 
 type Handler struct {
@@ -69,7 +69,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		}
 		email := r.PostFormValue("email")
 		normalized := strings.ToLower(strings.TrimSpace(email))
-		
+
 		addr, err := mail.ParseAddress(normalized)
 		if err != nil || addr.Address != normalized {
 			_ = inertia.ValidationError(w, r, "Auth/DevLogin", nil, map[string]string{"email": "Correo inválido"})

@@ -16,7 +16,7 @@ export function uniqueOrgName(prefix = 'Org E2E'): string {
 
 export async function loginUser(page: Page, email: string) {
   await page.goto('/login')
-  await page.fill('#email', email)
+  await page.getByLabel('Correo electrónico').fill(email)
   await page.click('button[type="submit"]')
 }
 
