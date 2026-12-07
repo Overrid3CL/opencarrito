@@ -12,7 +12,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
       «Limpieza previa de la base» en `design.md`):
       `grep -c 'boilerplate-static-v1' "$TMP/base/static/sw.js"` debe imprimir `1`.
       Si imprime `0`, **detente** y avisa en el issue. No corrijas la base aquí.
-- [ ] 1.3 Copiar la línea de copyright del `LICENSE` de la base **antes** de
+- [x] 1.3 Copiar la línea de copyright del `LICENSE` de la base **antes** de
       renombrar: `grep -m1 '^Copyright' "$TMP/base/LICENSE"`. Guardarla para la tarea 2.4.
 - [ ] 1.4 Renombrar dentro del clon temporal:
       `cd "$TMP/base" && scripts/rename.sh github.com/Overrid3CL/opencarrito Opencarrito`.
