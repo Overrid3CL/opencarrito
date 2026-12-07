@@ -3,7 +3,7 @@
 ## 1. Núcleo puro (`packages/core`)
 
 - [x] 1.1 `src/money.ts` y test: `0`, `990`, `12990`, `1234567`, `999999999999`.
-- [ ] 1.2 `src/item.ts` y test: `parseItemAttributes` y `validateItem` con la
+- [x] 1.2 `src/item.ts` y test: `parseItemAttributes` y `validateItem` con la
       tabla de `design.md` y los escenarios de «Validación de los atributos».
 - [ ] 1.3 `src/cart.ts` y test: los cinco escenarios de «Operaciones del carrito»
       y que ninguna función muta su entrada (congelar con `Object.freeze`).
