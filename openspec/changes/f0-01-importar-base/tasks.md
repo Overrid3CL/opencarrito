@@ -25,7 +25,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
 
 - [x] 2.1 Crear `docs/base/` y mover ahí los archivos que chocan, desde el clon:
       `AGENTS.md` → `docs/base/AGENTS.md`, `README.md` → `docs/base/README.md`.
-- [ ] 2.2 En el clon, borrar `LICENSE`, `CLAUDE.md`, `scripts/rename.sh` y el
+- [x] 2.2 En el clon, borrar `LICENSE`, `CLAUDE.md`, `scripts/rename.sh` y el
       directorio `.git`.
 - [ ] 2.3 Copiar todo lo que queda del clon a la raíz del repositorio, incluidos
       los archivos ocultos (`.github/`, `.env.example`, `.gitignore`, `.golangci.yml`,
