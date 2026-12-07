@@ -40,6 +40,11 @@ const (
 	ActionAPIKeyCreated = "api_key.created"
 	ActionAPIKeyRevoked = "api_key.revoked"
 
+	ActionStoreUpdated       = "store.updated"
+	ActionStoreDomainAdded   = "store.domain_added"
+	ActionStoreDomainRemoved = "store.domain_removed"
+	ActionStoreKeyRotated    = "store.key_rotated"
+
 	// Enlaces públicos firmados (docs/enlaces-publicos.md). metadata lleva el tipo
 	// de recurso, su id y la expiración; nunca el token ni su hash.
 	ActionPublicLinkCreated = "public_link.created"
@@ -60,6 +65,9 @@ const (
 	EntityTaxRate      = "tax_rate"
 	EntityClient       = "client"
 	EntityAPIKey       = "api_key"
+	EntityStore        = "store"
+	EntityStoreDomain  = "store_domain"
+	EntityStoreKey     = "store_publishable_key"
 	EntityPublicLink   = "public_link"
 
 	EntityOutboundMessage = "outbound_message"
@@ -76,6 +84,7 @@ func AllActions() []string {
 		ActionTaxRateCreated, ActionTaxRateUpdated, ActionTaxRateDeleted, ActionTaxRateSetDefault,
 		ActionClientCreated, ActionClientUpdated, ActionClientArchived, ActionClientRestored,
 		ActionAPIKeyCreated, ActionAPIKeyRevoked,
+		ActionStoreUpdated, ActionStoreDomainAdded, ActionStoreDomainRemoved, ActionStoreKeyRotated,
 		ActionPublicLinkCreated, ActionPublicLinkRevoked,
 		ActionPlatformOutboundMessageRetried,
 	}

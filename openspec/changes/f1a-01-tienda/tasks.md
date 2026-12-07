@@ -5,28 +5,28 @@ estructura, de rutas de configuración y de tests para este change.
 
 ## 1. Datos de la tienda
 
-- [ ] 1.1 `internal/feature/store/migrations/300_stores.sql` con el esquema exacto
+- [x] 1.1 `internal/feature/store/migrations/300_stores.sql` con el esquema exacto
       de `design.md`. `store.go` con `Migrations()` y `New`. Registrar en
       `internal/platform/migrateall/catalog.go` y regenerar el golden.
-- [ ] 1.2 `host.go`: `NormalizeHost`. Test de tabla con los escenarios
+- [x] 1.2 `host.go`: `NormalizeHost`. Test de tabla con los escenarios
       «Normalización» y «Entrada que no es un dominio», más `localhost`,
       `127.0.0.1`, `Tienda.CL`, `a.b.c.cl` y un host de 254 caracteres.
-- [ ] 1.3 `key.go`: generación y validación de formato. Tests del escenario
+- [x] 1.3 `key.go`: generación y validación de formato. Tests del escenario
       «Claves generadas» y de que 1000 claves generadas son distintas y cumplen el patrón.
-- [ ] 1.4 `model.go`, `errors.go`, `repository.go`, `repository_postgres.go`. Tests
+- [x] 1.4 `model.go`, `errors.go`, `repository.go`, `repository_postgres.go`. Tests
       de repositorio contra Postgres (`testutil/db`), todos filtrando por `org_id`.
-- [ ] 1.5 `service.go`: `Ensure`, `Get`, `Update`, dominios, `ActiveKeys`,
+- [x] 1.5 `service.go`: `Ensure`, `Get`, `Update`, dominios, `ActiveKeys`,
       `RotateKey`, `ResolveKey`, `HostAllowed`, con auditoría. Tests de los
       requisitos «Una tienda por organización», «Datos y métodos de entrega»,
       «Dominios permitidos», «Una clave activa por modo».
-- [ ] 1.6 `isolation_test.go`: escenario «Eliminar un dominio ajeno», y además que
+- [x] 1.6 `isolation_test.go`: escenario «Eliminar un dominio ajeno», y además que
       `Get`, `ListDomains` y `ActiveKeys` de A nunca devuelven datos de B.
 
 ## 2. Panel
 
 - [ ] 2.1 `permissions.go` y la clave en `internal/platform/permission/legacy.go`
       (`legacyAdminKeys`). El test `TestSystemRoleKeysMatchRegistry` debe pasar.
-- [ ] 2.2 `handler.go`, `dto.go`, `routes.go` con la tabla de rutas de `design.md`.
+- [x] 2.2 `handler.go`, `dto.go`, `routes.go` con la tabla de rutas de `design.md`.
       Tests de handler: escenarios «Primera visita», «Segunda visita», «Miembro sin
       permiso», «Rotar una clave» y cada error de validación.
 - [ ] 2.3 `web/lib/permissions.ts` (`storeManage`) y `web/lib/settings-nav.ts`
