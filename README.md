@@ -49,6 +49,24 @@ go run ./cmd/api
 make dev-web
 ```
 
+### Compilar el widget
+
+El widget de Opencarrito (`opencarrito.js`) se compila desde `packages/widget`:
+
+```bash
+bun install
+bun run build:packages
+```
+
+Esto genera `static/widget/opencarrito.js`, que el servidor sirve en `/static/widget/opencarrito.js`.
+
+Para ejecutar los tests de los paquetes:
+
+```bash
+bun run test:packages
+bun run lint:packages
+```
+
 ## Licencia
 
 [MIT](LICENSE).
