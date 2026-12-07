@@ -9,12 +9,13 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@opencarrito/core": "workspace:*"
+    "@opencarrito/core": "workspace:*",
+    "preact": "^10.0.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.0.0",
+    "@testing-library/preact": "^3.2.4",
     "jsdom": "^26.0.0",
-    "preact": "^10.0.0",
     "typescript": "^7.0.0",
     "vite": "^8.0.0",
     "vitest": "^3.0.0"

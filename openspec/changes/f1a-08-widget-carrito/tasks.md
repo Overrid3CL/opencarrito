@@ -13,7 +13,7 @@
 
 ## 2. Estado y API (`packages/widget`)
 
-- [ ] 2.1 Agregar `preact` y `@testing-library/preact`. Configurar JSX de Preact
+- [x] 2.1 Agregar `preact` y `@testing-library/preact`. Configurar JSX de Preact
       en `tsconfig.json` y `vite.config.ts`.
 - [ ] 2.2 `src/settings.ts` y test: escenarios de «Configuración del widget».
 - [ ] 2.3 `src/events.ts` y test: registro, cancelación, función que lanza,
