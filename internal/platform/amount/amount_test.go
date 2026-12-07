@@ -19,7 +19,7 @@ func TestNew(t *testing.T) {
 		{"negative", -1, 0, true},
 		{"over max", int64(Max) + 1, 0, true},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := New(tt.v)
@@ -42,12 +42,13 @@ func TestMinor_Mul(t *testing.T) {
 		want     Minor
 		wantErr  bool
 	}{
-		{"multiplication by quantity", 12990, 3, 38970, false},
-		{"result out of range", 999999999999, 2, 0, true},
-		{"quantity zero", 1000, 0, 0, true},
-		{"quantity negative", 1000, -1, 0, true},
+		{"Multiplicación por cantidad", 12990, 3, 38970, false},
+		{"Resultado fuera de rango", 999999999999, 2, 0, true},
+		{"Cantidad no positiva: cero", 1000, 0, 0, true},
+		{"Cantidad no positiva: negativo", 1000, -1, 0, true},
+		{"Receptor negativo", -1, 2, 0, true},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := tt.m.Mul(tt.quantity)
@@ -69,11 +70,12 @@ func TestSum(t *testing.T) {
 		want    Minor
 		wantErr bool
 	}{
-		{"sum of amounts", []Minor{1000, 2500, 0}, 3500, false},
+		{"Suma", []Minor{1000, 2500, 0}, 3500, false},
 		{"sum to max", []Minor{Max - 1, 1}, Max, false},
 		{"overflow", []Minor{Max, 1}, 0, true},
+		{"Sumando negativo", []Minor{1000, -1}, 0, true},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := Sum(tt.values...)
@@ -95,18 +97,20 @@ func TestParse(t *testing.T) {
 		want    Minor
 		wantErr bool
 	}{
-		{"valid text", "12990", 12990, false},
+		{"Texto válido", "12990", 12990, false},
 		{"zero", "0", 0, false},
-		{"decimal", "12.990", 0, true},
-		{"decimal with zeros", "12990.00", 0, true},
-		{"negative", "-5", 0, true},
-		{"scientific notation", "1e3", 0, true},
-		{"space prefix", " 12990", 0, true},
-		{"dollar sign", "$100", 0, true},
-		{"empty", "", 0, true},
+		{"Textos rechazados: 12.990", "12.990", 0, true},
+		{"Textos rechazados: 12990.00", "12990.00", 0, true},
+		{"Textos rechazados: -5", "-5", 0, true},
+		{"Textos rechazados: 1e3", "1e3", 0, true},
+		{"Textos rechazados: espacio", " 12990", 0, true},
+		{"Textos rechazados: $100", "$100", 0, true},
+		{"Textos rechazados: vacío", "", 0, true},
+		{"Textos rechazados: +5", "+5", 0, true},
+		{"Textos rechazados: -0", "-0", 0, true},
 		{"too long", "1234567890123", 0, true},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := Parse(tt.s)
@@ -128,13 +132,13 @@ func TestVATIncluded(t *testing.T) {
 		wantNet Minor
 		wantVat Minor
 	}{
-		{"reference 1190", 1190, 1000, 190},
-		{"reference 1000", 1000, 840, 160},
-		{"reference 19990", 19990, 16798, 3192},
-		{"reference 1", 1, 1, 0},
-		{"reference 0", 0, 0, 0},
+		{"Valores de referencia: 1190", 1190, 1000, 190},
+		{"Valores de referencia: 1000", 1000, 840, 160},
+		{"Valores de referencia: 19990", 19990, 16798, 3192},
+		{"Valores de referencia: 1", 1, 1, 0},
+		{"Valores de referencia: 0", 0, 0, 0},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			gotNet, gotVat := VATIncluded(tt.total)
@@ -149,29 +153,31 @@ func TestVATIncluded(t *testing.T) {
 }
 
 func TestVATIncluded_Property(t *testing.T) {
-	rng := rand.New(rand.NewSource(42)) //nolint:gosec // deterministic seed for property test
-	
-	totals := []Minor{0, 1, 118, 119, 120, Max}
-	for i := 0; i < 100000; i++ {
-		totals = append(totals, Minor(rng.Int63n(int64(Max)+1)))
-	}
-	
-	for _, total := range totals {
-		net, vat := VATIncluded(total)
-		
-		if net+vat != total {
-			t.Errorf("VATIncluded(%v): net(%v) + vat(%v) = %v, want %v", 
-				total, net, vat, net+vat, total)
+	t.Run("Neto más IVA es el total", func(t *testing.T) {
+		rng := rand.New(rand.NewSource(42)) //nolint:gosec // deterministic seed for property test
+
+		totals := []Minor{0, 1, 118, 119, 120, Max}
+		for i := 0; i < 100000; i++ {
+			totals = append(totals, Minor(rng.Int63n(int64(Max)+1)))
 		}
-		
-		if net < 0 {
-			t.Errorf("VATIncluded(%v): net = %v, want >= 0", total, net)
+
+		for _, total := range totals {
+			net, vat := VATIncluded(total)
+
+			if net+vat != total {
+				t.Errorf("VATIncluded(%v): net(%v) + vat(%v) = %v, want %v",
+					total, net, vat, net+vat, total)
+			}
+
+			if net < 0 {
+				t.Errorf("VATIncluded(%v): net = %v, want >= 0", total, net)
+			}
+
+			if vat < 0 {
+				t.Errorf("VATIncluded(%v): vat = %v, want >= 0", total, vat)
+			}
 		}
-		
-		if vat < 0 {
-			t.Errorf("VATIncluded(%v): vat = %v, want >= 0", total, vat)
-		}
-	}
+	})
 }
 
 func TestMinor_Format(t *testing.T) {
@@ -180,12 +186,12 @@ func TestMinor_Format(t *testing.T) {
 		m    Minor
 		want string
 	}{
-		{"zero", 0, "$0"},
-		{"hundreds", 990, "$990"},
-		{"thousands", 12990, "$12.990"},
-		{"millions", 1234567, "$1.234.567"},
+		{"Formato: 0", 0, "$0"},
+		{"Formato: 990", 990, "$990"},
+		{"Formato: 12990", 12990, "$12.990"},
+		{"Formato: 1234567", 1234567, "$1.234.567"},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := tt.m.Format(); got != tt.want {
@@ -207,8 +213,8 @@ func TestMinor_JSON(t *testing.T) {
 			t.Errorf("json.Marshal() = %s, want %s", data, want)
 		}
 	})
-	
-	t.Run("unmarshal valid", func(t *testing.T) {
+
+	t.Run("unmarshal acepta 12990", func(t *testing.T) {
 		var m Minor
 		err := json.Unmarshal([]byte("12990"), &m)
 		if err != nil {
@@ -218,32 +224,64 @@ func TestMinor_JSON(t *testing.T) {
 			t.Errorf("json.Unmarshal() = %v, want 12990", m)
 		}
 	})
-	
-	t.Run("unmarshal rejects decimal", func(t *testing.T) {
+
+	t.Run("unmarshal rechaza 12990.5", func(t *testing.T) {
 		var m Minor
 		err := json.Unmarshal([]byte("12990.5"), &m)
 		if err == nil {
 			t.Error("json.Unmarshal(12990.5) should reject decimal")
 		}
 	})
-	
-	t.Run("unmarshal rejects negative", func(t *testing.T) {
+
+	t.Run("unmarshal rechaza 12.0", func(t *testing.T) {
+		var m Minor
+		err := json.Unmarshal([]byte("12.0"), &m)
+		if err == nil {
+			t.Error("json.Unmarshal(12.0) should reject decimal")
+		}
+	})
+
+	t.Run("unmarshal rechaza 1e3", func(t *testing.T) {
+		var m Minor
+		err := json.Unmarshal([]byte("1e3"), &m)
+		if err == nil {
+			t.Error("json.Unmarshal(1e3) should reject scientific notation")
+		}
+	})
+
+	t.Run("unmarshal rechaza 1E3", func(t *testing.T) {
+		var m Minor
+		err := json.Unmarshal([]byte("1E3"), &m)
+		if err == nil {
+			t.Error("json.Unmarshal(1E3) should reject scientific notation")
+		}
+	})
+
+	t.Run("unmarshal rechaza string", func(t *testing.T) {
+		var m Minor
+		err := json.Unmarshal([]byte(`"12"`), &m)
+		if err == nil {
+			t.Error(`json.Unmarshal("12") should reject string`)
+		}
+	})
+
+	t.Run("unmarshal rechaza null", func(t *testing.T) {
+		var m Minor
+		err := json.Unmarshal([]byte("null"), &m)
+		if err == nil {
+			t.Error("json.Unmarshal(null) should reject null")
+		}
+	})
+
+	t.Run("unmarshal rechaza -1", func(t *testing.T) {
 		var m Minor
 		err := json.Unmarshal([]byte("-1"), &m)
 		if err == nil {
 			t.Error("json.Unmarshal(-1) should reject negative")
 		}
 	})
-	
-	t.Run("unmarshal rejects string", func(t *testing.T) {
-		var m Minor
-		err := json.Unmarshal([]byte(`"12990"`), &m)
-		if err == nil {
-			t.Error(`json.Unmarshal("12990") should reject string`)
-		}
-	})
-	
-	t.Run("unmarshal rejects over max", func(t *testing.T) {
+
+	t.Run("unmarshal rechaza sobre Max", func(t *testing.T) {
 		var m Minor
 		err := json.Unmarshal([]byte("1000000000000"), &m)
 		if err == nil {

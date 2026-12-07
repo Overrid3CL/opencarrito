@@ -14,7 +14,7 @@ func TestAll_Order(t *testing.T) {
 		"AP", "TA", "AN", "AT", "CO", "VS", "RM", "LI",
 		"ML", "NB", "BI", "AR", "LR", "LL", "AI", "MA",
 	}
-	
+
 	regions := All()
 	for i, expected := range expectedCodes {
 		if regions[i].Code != expected {
@@ -35,7 +35,7 @@ func TestName(t *testing.T) {
 		{"XX", "", false},
 		{"", "", false},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.code, func(t *testing.T) {
 			gotName, gotOk := Name(tt.code)
@@ -63,7 +63,7 @@ func TestValid(t *testing.T) {
 		{"XX", false},
 		{"", false},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.code, func(t *testing.T) {
 			if got := Valid(tt.code); got != tt.want {
@@ -75,19 +75,19 @@ func TestValid(t *testing.T) {
 
 func TestAll_Immutability(t *testing.T) {
 	first := All()
-	
+
 	first[0].Code = "MODIFIED"
 	first[0].Name = "Modified Name"
-	
+
 	second := All()
-	
+
 	if second[0].Code == "MODIFIED" {
 		t.Error("Modifying result of All() affected subsequent calls")
 	}
 	if second[0].Name == "Modified Name" {
 		t.Error("Modifying result of All() affected subsequent calls")
 	}
-	
+
 	if second[0].Code != "AP" {
 		t.Errorf("Second call to All()[0].Code = %q, want AP", second[0].Code)
 	}
