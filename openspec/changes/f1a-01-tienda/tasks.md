@@ -64,4 +64,4 @@ estructura, de rutas de configuración y de tests para este change.
 - [x] 5.3 Comprobación manual, con la salida pegada en el PR:
       `curl -i -H "X-Opencarrito-Key: <pk_test>" -H "Origin: http://localhost:4321" http://localhost:8080/api/public/v1/config`.
 - [x] 5.4 `openspec validate f1a-01-tienda --strict`.
-- [ ] 5.5 CI en verde.
+- [x] 5.5 CI en verde.
