@@ -49,4 +49,4 @@
       servidor local. Captura del panel con productos y captura navegando solo con teclado.
 - [x] 5.5 `grep -rniE "snipcart" packages/` no devuelve nada.
 - [x] 5.6 `openspec validate f1a-08-widget-carrito --strict`.
-- [ ] 5.7 CI en verde.
+- [x] 5.7 CI en verde.
