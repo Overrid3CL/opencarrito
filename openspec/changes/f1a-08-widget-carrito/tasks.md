@@ -42,11 +42,11 @@
 
 ## 5. Listo
 
-- [ ] 5.1 Desde la raíz: `bun run lint:packages && bun run test:packages && bun run build:packages`.
-- [ ] 5.2 Pegar en el PR la línea que imprime `check-size.mjs`. Debe ser ≤ 14 000.
-- [ ] 5.3 `make test` (el servidor sigue sirviendo el widget).
-- [ ] 5.4 Comprobación manual: página HTML suelta con tres botones, abierta con el
+- [x] 5.1 Desde la raíz: `bun run lint:packages && bun run test:packages && bun run build:packages`.
+- [x] 5.2 Pegar en el PR la línea que imprime `check-size.mjs`. Debe ser ≤ 14 000.
+- [x] 5.3 `make test` (el servidor sigue sirviendo el widget).
+- [x] 5.4 Comprobación manual: página HTML suelta con tres botones, abierta con el
       servidor local. Captura del panel con productos y captura navegando solo con teclado.
-- [ ] 5.5 `grep -rniE "snipcart" packages/` no devuelve nada.
-- [ ] 5.6 `openspec validate f1a-08-widget-carrito --strict`.
+- [x] 5.5 `grep -rniE "snipcart" packages/` no devuelve nada.
+- [x] 5.6 `openspec validate f1a-08-widget-carrito --strict`.
 - [ ] 5.7 CI en verde.
