@@ -50,4 +50,4 @@
 - [x] 6.4 Con el servidor corriendo: `curl -sI localhost:8080/static/widget/opencarrito.js`
       muestra `200` y `Cache-Control: public, max-age=300`. Pegar la salida en el PR.
 - [x] 6.5 `openspec validate f0-03-workspace-js --strict`.
-- [ ] 6.6 CI en verde.
+- [x] 6.6 CI en verde.
