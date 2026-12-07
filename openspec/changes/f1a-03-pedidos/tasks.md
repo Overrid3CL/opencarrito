@@ -57,10 +57,10 @@ contradicen, detente y pregunta en el issue.
 
 ## 5. Listo
 
-- [ ] 5.1 `make lint && make test`.
-- [ ] 5.2 `grep -rn "status = 'paid'" internal/ --include=*.go` solo encuentra la
+- [x] 5.1 `make lint && make test`.
+- [x] 5.2 `grep -rn "status = 'paid'" internal/ --include=*.go` solo encuentra la
       consulta de `MarkPaid` (y tests). Pegar la salida en el PR.
-- [ ] 5.3 Comprobación manual con `curl`, salida pegada en el PR: crear un pedido,
+- [x] 5.3 Comprobación manual con `curl`, salida pegada en el PR: crear un pedido,
       consultarlo, y un `total_changed`.
-- [ ] 5.4 `openspec validate f1a-03-pedidos --strict`.
+- [x] 5.4 `openspec validate f1a-03-pedidos --strict`.
 - [ ] 5.5 CI en verde.
