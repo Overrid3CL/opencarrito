@@ -37,7 +37,7 @@
 - [ ] 4.2 `src/ui/styles.css` y `src/ui/mount.ts`. Test de la primera regla y de
       las seis variables `--oc-*`.
 - [ ] 4.3 `src/ui/CartView.tsx` y `src/ui/App.tsx`. Tests de «Panel del carrito».
-- [ ] 4.4 `src/ui/focus.ts`. Tests de «Accesibilidad del panel».
+- [x] 4.4 `src/ui/focus.ts`. Tests de «Accesibilidad del panel».
 - [ ] 4.5 Test «Sin peticiones al cargar»: espiar `fetch` y `XMLHttpRequest`.
 
 ## 5. Listo
