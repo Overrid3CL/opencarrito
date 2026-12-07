@@ -27,7 +27,7 @@
 
 - [x] 3.1 `src/dom.ts` y test: escenarios de «Botón de compra declarado con
       atributos» y «Elementos del sitio que el widget actualiza».
-- [ ] 3.2 `src/main.ts`: arranque idempotente. Tests «Doble carga», «Un solo
+- [x] 3.2 `src/main.ts`: arranque idempotente. Tests «Doble carga», «Un solo
       contenedor» y que los escenarios de `f0-03` (`version`, un solo
       `opencarrito:ready`) siguen pasando.
 
@@ -38,7 +38,7 @@
       las seis variables `--oc-*`.
 - [x] 4.3 `src/ui/CartView.tsx` y `src/ui/App.tsx`. Tests de «Panel del carrito».
 - [x] 4.4 `src/ui/focus.ts`. Tests de «Accesibilidad del panel».
-- [ ] 4.5 Test «Sin peticiones al cargar»: espiar `fetch` y `XMLHttpRequest`.
+- [x] 4.5 Test «Sin peticiones al cargar»: espiar `fetch` y `XMLHttpRequest`.
 
 ## 5. Listo
 
