@@ -11,6 +11,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/assistant"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
+	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
@@ -54,6 +55,8 @@ type Features struct {
 	// Store es Configuración → Tienda. PublicAPI es /api/public/v1, fuera de la sesión.
 	Store     *store.Feature
 	PublicAPI *publicapi.Feature
+	// Catalog es /catalog (solo lectura) y el servicio que usa /api/v1/catalog.
+	Catalog *catalog.Feature
 	// Search is the global search endpoint (GET /search, header Ctrl/Cmd+K).
 	// Optional; features register their sources on Search.Service.
 	Search *search.Feature
@@ -201,6 +204,9 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 			r.Use(appmw.RequireActiveOrg(cfg.Multitenant, activeOrgRecoverer(cfg, features.Org)))
 			if features.Client != nil {
 				client.RegisterRoutes(r, features.Client)
+			}
+			if features.Catalog != nil {
+				catalog.RegisterRoutes(r, features.Catalog.Handler)
 			}
 			if features.Home != nil && features.Home.Handler != nil {
 				home.RegisterRoutes(r, features.Home.Handler)

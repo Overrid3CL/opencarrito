@@ -18,22 +18,22 @@
 
 ## 2. API
 
-- [ ] 2.1 `internal/feature/apiv1/request_catalog.go`: lectura y validación del
+- [x] 2.1 `internal/feature/apiv1/request_catalog.go`: lectura y validación del
       cuerpo. Tests de tabla para «Validación todo o nada» y «Límites de la
       sincronización» (un caso por cada regla de campo).
-- [ ] 2.2 `handler_catalog.go`, `routes.go`, `handler.go` (`NewHandler` con el
+- [x] 2.2 `handler_catalog.go`, `routes.go`, `handler.go` (`NewHandler` con el
       catálogo). Actualizar las llamadas a `NewHandler` en `cmd/api/main.go` y en los tests.
-- [ ] 2.3 `catalog_test.go`: escenarios de «Solo claves con permiso de escritura» y
+- [x] 2.3 `catalog_test.go`: escenarios de «Solo claves con permiso de escritura» y
       «Lectura del catálogo» de punta a punta con una API key real de test, como
       hace `api_test.go`.
-- [ ] 2.4 `docs/openapi.yaml` y `docs/api.md`: documentar `GET` y `PUT /catalog`.
+- [x] 2.4 `docs/openapi.yaml` y `docs/api.md`: documentar `GET` y `PUT /catalog`.
       `TestRoutesMatchOpenAPI` debe pasar.
 
 ## 3. Panel
 
-- [ ] 3.1 `permissions.go`; claves en `internal/platform/permission/legacy.go`
+- [x] 3.1 `permissions.go`; claves en `internal/platform/permission/legacy.go`
       (admin y member) y en `web/lib/permissions.ts` (`catalogView`).
-- [ ] 3.2 `handler.go`, `dto.go`, `routes.go`: `GET /catalog`. Montar en
+- [x] 3.2 `handler.go`, `dto.go`, `routes.go`: `GET /catalog`. Montar en
       `internal/platform/server/router.go`. Tests de handler: «Catálogo vacío»,
       «Búsqueda», y 403 sin el permiso.
 - [ ] 3.3 `web/lib/clp.ts` con test (`0`, `990`, `12990`, `1234567`).

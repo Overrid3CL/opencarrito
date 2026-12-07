@@ -31,7 +31,7 @@ Una API key no es un usuario. Para que los servicios existentes funcionen sin ca
 | Alcance | Permite |
 |---------|---------|
 | `read` | Solo `GET`. |
-| `read_write` | `GET` y los endpoints de escritura (`POST`, `PATCH`). |
+| `read_write` | `GET` y los endpoints de escritura (`POST`, `PATCH`, `PUT`). |
 
 Una key `read` que llama a un endpoint de escritura recibe `403 insufficient_scope`.
 
@@ -47,6 +47,8 @@ Una key `read` que llama a un endpoint de escritura recibe `403 insufficient_sco
 | `POST /api/v1/clients/{id}/archive` | `read_write` | Archiva (idempotente). |
 | `POST /api/v1/clients/{id}/restore` | `read_write` | Restaura (idempotente). |
 | `GET /api/v1/openapi.yaml` | `read` | Este contrato. |
+| `GET /api/v1/catalog` | `read` | Productos activos, ordenados por `id`. `include_archived=true` incluye los archivados. |
+| `PUT /api/v1/catalog` | `read_write` | Reemplaza el catálogo activo. Lista de 1 a 5000 productos, cuerpo de hasta 5 MiB. |
 
 Las reglas de negocio son las del producto (se reutiliza el mismo servicio): nombre obligatorio, tipo `persona_natural` o `empresa`, identificador fiscal obligatorio para empresas, al menos un teléfono o correo de contacto, un solo contacto de facturación, país en ISO 3166-1 alfa-2, etc.
 
@@ -75,6 +77,14 @@ Los campos omitidos conservan su valor. `locations` y `contacts`, si se envían,
 ```
 
 `q` busca por nombre, identificador fiscal y datos de contacto; `type` filtra por `persona_natural` o `empresa`. El orden es el de última modificación, más reciente primero. La lista incluye solo clientes activos.
+
+### Catálogo
+
+`PUT /api/v1/catalog` reemplaza el catálogo activo de la organización. La respuesta es `{"data": {"created", "updated", "unchanged", "archived", "total"}}`. Cada producto exige `id`, `name` y `price` (entero en pesos, de 1 a 999999999999). `url` e `image_url`, si vienen, son URL absolutas `http` o `https`. `id` admite letras, dígitos y `. _ : -`, hasta 100 caracteres.
+
+La validación es todo o nada: si algún producto es inválido, hay identificadores repetidos, la lista está vacía o supera 5000, la respuesta es `422 validation_failed` y el catálogo no cambia. Un campo que la API no define (por ejemplo `precio`) también es `422`. Un cuerpo de más de 5 MiB es `413 payload_too_large`. Un JSON mal formado es `400`.
+
+`GET /api/v1/catalog` devuelve `{"data": [ ... ], "total": N}`. Sin parámetros solo vienen los activos. `include_archived=true` agrega los archivados, con `archived_at`. El precio y el nombre que usa el checkout salen de aquí, nunca del navegador del comprador.
 
 ## Errores
 
