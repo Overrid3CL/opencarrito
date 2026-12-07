@@ -3,12 +3,15 @@ package auth
 import (
 	"errors"
 	"net/http"
+	"net/mail"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/Overrid3CL/opencarrito/internal/platform/authctx"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/flash"
+	"github.com/Overrid3CL/opencarrito/internal/platform/httpx"
 	"github.com/Overrid3CL/opencarrito/internal/platform/inertia"
 	gonertia "github.com/romsar/gonertia/v2"
 	"github.com/Overrid3CL/opencarrito/internal/platform/session"
@@ -48,21 +51,59 @@ func (h *Handler) establishSession(w http.ResponseWriter, r *http.Request, userI
 }
 
 func (h *Handler) ShowLogin(w http.ResponseWriter, r *http.Request) {
+	if h.cfg.AuthDriver == config.AuthDriverDev {
+		if err := inertia.Render(w, r, "Auth/DevLogin", nil); err != nil {
+			inertia.RenderServerErrorErr(w, r, err)
+		}
+		return
+	}
 	// With WorkOS, redirect directly to AuthKit
 	h.workos.HandleLogin(w, r)
 }
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
+	if h.cfg.AuthDriver == config.AuthDriverDev {
+		if err := httpx.EnsureForm(r); err != nil {
+			http.Error(w, "Bad Request", http.StatusBadRequest)
+			return
+		}
+		email := r.PostFormValue("email")
+		normalized := strings.ToLower(strings.TrimSpace(email))
+		
+		addr, err := mail.ParseAddress(normalized)
+		if err != nil || addr.Address != normalized {
+			_ = inertia.ValidationError(w, r, "Auth/DevLogin", nil, map[string]string{"email": "Correo inválido"})
+			return
+		}
+
+		user, err := h.svc.repo.FindOrCreateDevUser(r.Context(), normalized, time.Now().UTC())
+		if err != nil {
+			inertia.RenderServerErrorErr(w, r, err)
+			return
+		}
+
+		h.establishSession(w, r, user.ID)
+		http.Redirect(w, r, "/", http.StatusFound)
+		return
+	}
 	// With WorkOS, redirect to AuthKit (same as ShowLogin)
 	h.workos.HandleLogin(w, r)
 }
 
 func (h *Handler) ShowRegister(w http.ResponseWriter, r *http.Request) {
+	if h.cfg.AuthDriver == config.AuthDriverDev {
+		http.Redirect(w, r, "/login", http.StatusFound)
+		return
+	}
 	// With WorkOS, redirect directly to AuthKit registration
 	h.workos.HandleRegister(w, r)
 }
 
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
+	if h.cfg.AuthDriver == config.AuthDriverDev {
+		http.Redirect(w, r, "/login", http.StatusFound)
+		return
+	}
 	// With WorkOS, redirect to AuthKit (same as ShowRegister)
 	h.workos.HandleRegister(w, r)
 }
@@ -72,6 +113,11 @@ func (h *Handler) WorkOSCallback(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
+	if h.cfg.AuthDriver == config.AuthDriverDev {
+		h.sess.Clear(w, r)
+		http.Redirect(w, r, "/login", http.StatusFound)
+		return
+	}
 	h.workos.HandleLogout(w, r)
 }
 

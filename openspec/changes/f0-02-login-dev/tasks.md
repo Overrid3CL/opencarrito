@@ -9,12 +9,12 @@
       rechazar `dev` en producción. Tests en `validate_test.go` para los escenarios
       «Sin variable se usa WorkOS» (valor por defecto), «Valor desconocido»,
       «Producción con driver dev» y «Desarrollo con driver dev».
-- [ ] 1.3 `.env.example`: documentar `AUTH_DRIVER` junto al bloque `WORKOS_*`, con
+- [x] 1.3 `.env.example`: documentar `AUTH_DRIVER` junto al bloque `WORKOS_*`, con
       la advertencia de que `dev` no arranca en producción.
 
 ## 2. Servidor
 
-- [ ] 2.1 `internal/feature/auth/repository.go` y `repository_postgres.go`:
+- [x] 2.1 `internal/feature/auth/repository.go` y `repository_postgres.go`:
       método `FindOrCreateDevUser`. Test en `repository_postgres_test.go`: crea la
       primera vez, no duplica la segunda.
 - [ ] 2.2 `internal/feature/auth/handler.go`: bifurcación por driver en
