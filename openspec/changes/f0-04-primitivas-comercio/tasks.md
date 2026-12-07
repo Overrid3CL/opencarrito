@@ -18,8 +18,8 @@ de los tests son **exactamente** los de los escenarios de `specs/`.
 
 ## 2. RUT
 
-- [ ] 2.1 `internal/platform/rut/rut.go`: `Normalize` y `Valid`.
-- [ ] 2.2 `internal/platform/rut/rut_test.go`: tablas con todos los valores de
+- [x] 2.1 `internal/platform/rut/rut.go`: `Normalize` y `Valid`.
+- [x] 2.2 `internal/platform/rut/rut_test.go`: tablas con todos los valores de
       `specs/rut/spec.md`.
 
 ## 3. Regiones
