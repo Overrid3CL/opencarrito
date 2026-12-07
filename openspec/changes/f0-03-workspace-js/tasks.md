@@ -44,10 +44,10 @@
 
 ## 6. Listo
 
-- [ ] 6.1 `bun install --frozen-lockfile && bun run lint:packages && bun run test:packages && bun run build:packages`.
-- [ ] 6.2 `make lint && make test`.
-- [ ] 6.3 `cd web && bun install --frozen-lockfile && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 6.4 Con el servidor corriendo: `curl -sI localhost:8080/static/widget/opencarrito.js`
+- [x] 6.1 `bun install --frozen-lockfile && bun run lint:packages && bun run test:packages && bun run build:packages`.
+- [x] 6.2 `make lint && make test`.
+- [x] 6.3 `cd web && bun install --frozen-lockfile && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 6.4 Con el servidor corriendo: `curl -sI localhost:8080/static/widget/opencarrito.js`
       muestra `200` y `Cache-Control: public, max-age=300`. Pegar la salida en el PR.
-- [ ] 6.5 `openspec validate f0-03-workspace-js --strict`.
+- [x] 6.5 `openspec validate f0-03-workspace-js --strict`.
 - [ ] 6.6 CI en verde.
