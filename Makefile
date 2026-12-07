@@ -8,6 +8,7 @@ dev:
 	@echo "Run Vite: make dev-web"
 
 build:
+	bun run build:packages
 	cd web && bun run build
 	go build -o bin/api ./cmd/api
 
