@@ -17,7 +17,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
 - [x] 1.4 Renombrar dentro del clon temporal:
       `cd "$TMP/base" && scripts/rename.sh github.com/Overrid3CL/opencarrito Opencarrito`.
       Debe terminar con «Listo: N archivos modificados».
-- [ ] 1.5 Comprobar que no queda el nombre viejo:
+- [x] 1.5 Comprobar que no queda el nombre viejo:
       `grep -rIil boilerplate --exclude-dir=.git "$TMP/base"` debe listar **solo**
       `scripts/rename.sh`.
 
