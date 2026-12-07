@@ -37,14 +37,7 @@ test.describe('Onboarding — registro + org + trial', () => {
     await expect(page.locator('body')).toContainText(orgName)
   })
 
-  test('login incorrecto muestra error', async ({ page }) => {
-    await page.goto('/login')
-    await page.fill('#email', 'noexiste@test.local')
-    await page.fill('#password', 'wrongpassword')
-    await page.click('button[type="submit"]')
-
-    await expect(page.locator('body')).toContainText(/[Cc]orreo|contraseña|credenciales|incorrectos/)
-  })
+  // Test de login incorrecto eliminado: con AUTH_DRIVER=dev no hay contraseñas
 
   test('usuario sin sesión en / es redirigido a /login', async ({ page }) => {
     const email = uniqueEmail()

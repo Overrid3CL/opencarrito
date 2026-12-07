@@ -65,6 +65,15 @@ func (m *mockRepo) CreateWithWorkOS(ctx context.Context, email, workosUserID, di
 	return u, nil
 }
 
+func (m *mockRepo) FindOrCreateDevUser(ctx context.Context, email string, now time.Time) (User, error) {
+	if u, ok := m.users[email]; ok {
+		return u, nil
+	}
+	u := User{ID: "id-" + email, Email: email, EmailVerifiedAt: &now, Role: RoleUser}
+	m.users[email] = u
+	return u, nil
+}
+
 func (m *mockRepo) FindByWorkOSID(ctx context.Context, workosUserID string) (User, error) {
 	for _, u := range m.users {
 		if u.WorkOSUserID == workosUserID {

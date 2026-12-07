@@ -75,6 +75,28 @@ func (r *PostgresRepository) CreateWithWorkOS(ctx context.Context, email, workos
 	return u, nil
 }
 
+func (r *PostgresRepository) FindOrCreateDevUser(ctx context.Context, email string, now time.Time) (User, error) {
+	normalized := strings.ToLower(strings.TrimSpace(email))
+	newID := uuid.NewString()
+
+	_, err := r.db.ExecContext(ctx,
+		`INSERT INTO users (id, email, password_hash, created_at, email_verified_at, role, workos_user_id, display_name) 
+		 VALUES ($1, $2, NULL, $3, $4, $5, NULL, '')
+		 ON CONFLICT (email) DO NOTHING`,
+		newID, normalized, now, now, RoleUser,
+	)
+	if err != nil {
+		return User{}, fmt.Errorf("find or create dev user: %w", err)
+	}
+
+	row := r.db.QueryRowContext(ctx,
+		`SELECT id, email, COALESCE(password_hash, ''), COALESCE(workos_user_id, ''), created_at, email_verified_at, locked_until, COALESCE(role, 'user'), COALESCE(avatar_path, ''), COALESCE(display_name, '') 
+		 FROM users WHERE LOWER(email) = LOWER($1)`,
+		normalized,
+	)
+	return scanUser(row)
+}
+
 func (r *PostgresRepository) FindByWorkOSID(ctx context.Context, workosUserID string) (User, error) {
 	row := r.db.QueryRowContext(ctx,
 		`SELECT id, email, COALESCE(password_hash, ''), COALESCE(workos_user_id, ''), created_at, email_verified_at, locked_until, COALESCE(role, 'user'), COALESCE(avatar_path, ''), COALESCE(display_name, '') 
