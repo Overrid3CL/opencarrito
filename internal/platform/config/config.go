@@ -39,6 +39,10 @@ const (
 	// RATE_LIMIT_STORE values.
 	RateLimitStoreMemory   = "memory"
 	RateLimitStorePostgres = "postgres"
+
+	// AuthDriver selects how panel users sign in.
+	AuthDriverWorkOS = "workos"
+	AuthDriverDev    = "dev"
 )
 
 type Config struct {
@@ -65,6 +69,8 @@ type Config struct {
 	// (audit_log). 0 = conservar siempre (valor por defecto).
 	AuditRetentionDays int
 	SentryDSN        string
+	// AuthDriver selects how panel users sign in: "workos" or "dev".
+	AuthDriver       string
 
 	Auth    AuthConfig
 	Session SessionConfig
@@ -115,6 +121,7 @@ func Load() Config {
 		ShutdownTimeout:  durationEnv("SHUTDOWN_TIMEOUT", 10*time.Second),
 		HTTPReadTimeout:  durationEnv("HTTP_READ_TIMEOUT", 15*time.Second),
 		HTTPWriteTimeout: durationEnv("HTTP_WRITE_TIMEOUT", 15*time.Second),
+		AuthDriver:       envOr("AUTH_DRIVER", AuthDriverWorkOS),
 		Session: SessionConfig{
 			Secret:     sessionSecret,
 			CSRFSecret: csrfSecret,

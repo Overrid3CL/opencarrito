@@ -16,6 +16,12 @@ func (c Config) Validate() error {
 			return fmt.Errorf("APP_BASE_URL must start with http:// or https://")
 		}
 	}
+	if c.AuthDriver != AuthDriverWorkOS && c.AuthDriver != AuthDriverDev {
+		return fmt.Errorf("AUTH_DRIVER must be %q or %q", AuthDriverWorkOS, AuthDriverDev)
+	}
+	if c.IsProduction() && c.AuthDriver == AuthDriverDev {
+		return fmt.Errorf("AUTH_DRIVER=%q is not allowed in production", AuthDriverDev)
+	}
 	if c.IsProduction() {
 		if len(c.Session.Secret) < 32 {
 			return fmt.Errorf("SESSION_SECRET must be at least 32 bytes in production")
@@ -36,7 +42,7 @@ func (c Config) Validate() error {
 	if s := c.RateLimitStore; s != "" && s != RateLimitStoreMemory && s != RateLimitStorePostgres {
 		return fmt.Errorf("RATE_LIMIT_STORE must be %q or %q", RateLimitStoreMemory, RateLimitStorePostgres)
 	}
-	if c.IsProduction() {
+	if c.IsProduction() && c.AuthDriver == AuthDriverWorkOS {
 		if c.WorkOS.APIKey == "" {
 			return fmt.Errorf("WORKOS_API_KEY is required in production")
 		}

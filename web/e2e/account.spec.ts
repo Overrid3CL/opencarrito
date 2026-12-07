@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { setupOrg, loginUser, clearSession, TEST_PASSWORD } from './helpers/auth'
+import { setupOrg } from './helpers/auth'
 import crypto from 'node:crypto'
 
 test.describe('Cuenta de usuario', () => {
@@ -18,21 +18,5 @@ test.describe('Cuenta de usuario', () => {
     await expect(nameInput).toHaveValue(newName)
   })
 
-  test('cambiar contraseña y volver a iniciar sesión', async ({ page }) => {
-    const { email } = await setupOrg(page)
-    const newPassword = `NewPass${crypto.randomUUID().slice(0, 8)}!`
-
-    await page.goto('/account?tab=access')
-    await page.locator('input[placeholder="Actual"]').fill(TEST_PASSWORD)
-    await page.locator('input[placeholder="Nueva"]').fill(newPassword)
-    await page.locator('input[placeholder="Confirmar"]').fill(newPassword)
-    await page.getByRole('button', { name: 'Actualizar' }).click()
-
-    await page.waitForLoadState('networkidle')
-
-    await clearSession(page)
-    await loginUser(page, email, newPassword)
-
-    await expect(page).toHaveURL(/\/(clients|$)/)
-  })
+  // Test de cambio de contraseña eliminado: con AUTH_DRIVER=dev no hay contraseñas
 })
