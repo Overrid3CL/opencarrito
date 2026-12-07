@@ -25,7 +25,7 @@
 
 ## 3. Página
 
-- [ ] 3.1 `src/dom.ts` y test: escenarios de «Botón de compra declarado con
+- [x] 3.1 `src/dom.ts` y test: escenarios de «Botón de compra declarado con
       atributos» y «Elementos del sitio que el widget actualiza».
 - [ ] 3.2 `src/main.ts`: arranque idempotente. Tests «Doble carga», «Un solo
       contenedor» y que los escenarios de `f0-03` (`version`, un solo
