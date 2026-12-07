@@ -1,9 +1,16 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { VERSION } from '@opencarrito/core'
 
 const TEST_KEY = 'pk_test_abcdefghijklmnopqrstuvwx'
+const HANDLE = Symbol.for('opencarrito.handle')
 
 describe('widget', () => {
+  afterEach(() => {
+    const marked = document as Document & { [HANDLE]?: { destroy(): void } }
+    marked[HANDLE]?.destroy()
+    delete marked[HANDLE]
+  })
+
   beforeEach(() => {
     document.body.innerHTML = ''
     localStorage.clear()

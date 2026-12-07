@@ -83,17 +83,26 @@ export function activateDOM(store: Store): { destroy(): void } {
   refresh()
   const unsubscribe = store.subscribe(refresh)
 
-  let scheduled = false
+  let pending: { kind: 'frame' | 'timeout'; id: number } | null = null
+  const cancelPending = () => {
+    if (!pending) return
+    if (pending.kind === 'frame' && typeof globalThis.cancelAnimationFrame === 'function') {
+      globalThis.cancelAnimationFrame(pending.id)
+    } else {
+      globalThis.clearTimeout(pending.id)
+    }
+    pending = null
+  }
   const observer = new MutationObserver(() => {
-    if (scheduled) return
-    scheduled = true
+    if (pending) return
     const run = () => {
-      scheduled = false
+      pending = null
+      if (typeof document === 'undefined') return
       refresh()
     }
     const raf = globalThis.requestAnimationFrame
-    if (typeof raf === 'function') raf(run)
-    else globalThis.setTimeout(run, 0)
+    if (typeof raf === 'function') pending = { kind: 'frame', id: raf(run) }
+    else pending = { kind: 'timeout', id: globalThis.setTimeout(run, 0) }
   })
   observer.observe(document.body, { childList: true, subtree: true })
 
@@ -102,6 +111,7 @@ export function activateDOM(store: Store): { destroy(): void } {
       document.removeEventListener('click', onClick)
       unsubscribe()
       observer.disconnect()
+      cancelPending()
     },
   }
 }
