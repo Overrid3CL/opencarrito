@@ -13,6 +13,7 @@ const serverBinary = fs.existsSync(path.join(rootDir, 'server')) ? './server' : 
 const serverEnv: Record<string, string> = {
   APP_ENV: process.env.APP_ENV || 'development',
   PORT: process.env.PORT || '8080',
+  AUTH_DRIVER: process.env.AUTH_DRIVER || 'dev',
   DB_HOST: process.env.DB_HOST || '127.0.0.1',
   DB_PORT: process.env.DB_PORT || '5432',
   DB_DATABASE: process.env.DB_DATABASE || 'opencarrito_test',
@@ -22,9 +23,6 @@ const serverEnv: Record<string, string> = {
   CSRF_SECRET: process.env.CSRF_SECRET || 'e2e-test-csrf-secret-32byteslong!',
   MAIL_DRIVER: process.env.MAIL_DRIVER || 'log',
   MULTITENANT: process.env.MULTITENANT || 'true',
-  REQUIRE_EMAIL_VERIFICATION: process.env.REQUIRE_EMAIL_VERIFICATION || 'false',
-  ALLOW_REGISTRATION: process.env.ALLOW_REGISTRATION || 'true',
-  LOGIN_RATE_LIMIT_PER_MIN: process.env.LOGIN_RATE_LIMIT_PER_MIN || '100',
   STORAGE_DRIVER: process.env.STORAGE_DRIVER || 'local',
   APP_BASE_URL: process.env.APP_BASE_URL || 'http://localhost:8080',
 }

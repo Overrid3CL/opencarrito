@@ -3,8 +3,7 @@
 Carrito de compras de código abierto para Chile. Se agrega a cualquier sitio con
 un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 
-> **Estado: en construcción.** Todavía no hay código ejecutable. Este repositorio
-> contiene la especificación con la que se va a construir.
+> **Estado: en construcción.** Ya corre el panel de administración; el carrito todavía no.
 
 ```html
 <button class="opencarrito-add-item"
@@ -44,6 +43,8 @@ Requisitos:
 
 ```bash
 cp .env.example .env
+# Agrega AUTH_DRIVER=dev al .env para desarrollo sin WorkOS
+echo "AUTH_DRIVER=dev" >> .env
 make migrate
 go run ./cmd/api
 make dev-web

@@ -75,7 +75,7 @@ jobs:
   e2e:
     needs: test
     if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -123,6 +123,7 @@ jobs:
         env:
           APP_ENV: development
           PORT: "8080"
+          AUTH_DRIVER: dev
           DB_HOST: 127.0.0.1
           DB_PORT: "5432"
           DB_DATABASE: opencarrito_test
@@ -132,11 +133,8 @@ jobs:
           CSRF_SECRET: ci-e2e-csrf-secret-32byteslong!!!
           MAIL_DRIVER: log
           MULTITENANT: "true"
-          REQUIRE_EMAIL_VERIFICATION: "false"
-          ALLOW_REGISTRATION: "true"
           STORAGE_DRIVER: local
           APP_BASE_URL: http://localhost:8080
-          LOGIN_RATE_LIMIT_PER_MIN: "100"
         run: bunx playwright test
 
   lint:
