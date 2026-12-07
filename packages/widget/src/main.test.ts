@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { VERSION } from '@opencarrito/core'
 
 describe('widget', () => {
   beforeEach(() => {
     delete window.Opencarrito
+    vi.resetModules()
   })
 
   it('Carga en una página', async () => {
@@ -25,24 +26,18 @@ describe('widget', () => {
     document.removeEventListener('opencarrito:ready', listener)
   })
 
-  it('El script se carga dos veces', () => {
+  it('El script se carga dos veces', async () => {
     let eventCount = 0
     const listener = () => {
       eventCount++
     }
     document.addEventListener('opencarrito:ready', listener)
 
-    const loadWidget = () => {
-      if (!window.Opencarrito) {
-        window.Opencarrito = { version: VERSION }
-        document.dispatchEvent(new CustomEvent('opencarrito:ready'))
-      }
-    }
-
-    loadWidget()
+    await import('./main')
     const firstOpencarrito = window.Opencarrito
 
-    loadWidget()
+    vi.resetModules()
+    await import('./main')
 
     expect(eventCount).toBe(1)
     expect(window.Opencarrito).toBe(firstOpencarrito)
