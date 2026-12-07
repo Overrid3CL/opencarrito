@@ -14,21 +14,15 @@ export function uniqueOrgName(prefix = 'Org E2E'): string {
   return `${prefix} ${shortId()}`
 }
 
-export const TEST_PASSWORD = 'test1234'
-
-export async function registerUser(page: Page, email: string, password = TEST_PASSWORD) {
-  await page.goto('/register')
-  await page.fill('#email', email)
-  await page.fill('#password', password)
-  await page.click('button[type="submit"]')
-  await page.waitForLoadState('networkidle')
-}
-
-export async function loginUser(page: Page, email: string, password = TEST_PASSWORD) {
+export async function loginUser(page: Page, email: string) {
   await page.goto('/login')
   await page.fill('#email', email)
-  await page.fill('#password', password)
   await page.click('button[type="submit"]')
+}
+
+export async function registerUser(page: Page, email: string) {
+  // With dev driver, register redirects to login
+  await loginUser(page, email)
 }
 
 export async function createOrg(page: Page, orgName: string) {
