@@ -18,7 +18,7 @@ func TestStaticHandler_WidgetCacheControl(t *testing.T) {
 
 		testFile := filepath.Join(widgetPath, "opencarrito.js")
 		content := []byte("window.Opencarrito = { version: '0.0.0' }")
-		if err := os.WriteFile(testFile, content, 0o644); err != nil {
+		if err := os.WriteFile(testFile, content, 0o600); err != nil {
 			t.Fatal(err)
 		}
 
