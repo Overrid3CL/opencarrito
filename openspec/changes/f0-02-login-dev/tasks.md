@@ -2,10 +2,10 @@
 
 ## 1. Configuración
 
-- [ ] 1.1 `internal/platform/config/config.go`: constantes `AuthDriverWorkOS` y
+- [x] 1.1 `internal/platform/config/config.go`: constantes `AuthDriverWorkOS` y
       `AuthDriverDev`, campo `Config.AuthDriver` leído de `AUTH_DRIVER` con valor
       por defecto `workos`.
-- [ ] 1.2 `internal/platform/config/validate.go`: rechazar valores desconocidos y
+- [x] 1.2 `internal/platform/config/validate.go`: rechazar valores desconocidos y
       rechazar `dev` en producción. Tests en `validate_test.go` para los escenarios
       «Sin variable se usa WorkOS» (valor por defecto), «Valor desconocido»,
       «Producción con driver dev» y «Desarrollo con driver dev».
