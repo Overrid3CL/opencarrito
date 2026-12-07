@@ -1,1 +1,18 @@
 export const VERSION = '0.0.0'
+
+export {
+  ITEM_ID_PATTERN,
+  MAX_LINES,
+  MAX_PRICE,
+  MAX_QUANTITY,
+  parseItemAttributes,
+  validateItem,
+} from './item'
+export type { Item, ItemProblem, ParseResult } from './item'
+
+export { addItem, count, emptyCart, removeItem, setQuantity, subtotal } from './cart'
+export type { Cart, CartResult, Line } from './cart'
+
+export { formatCLP } from './money'
+
+export { STORAGE_VERSION, deserialize, serialize, storageKey } from './storage'

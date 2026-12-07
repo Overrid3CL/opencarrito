@@ -9,7 +9,7 @@
       y que ninguna función muta su entrada (congelar con `Object.freeze`).
 - [x] 1.4 `src/storage.ts` y test: ida y vuelta, JSON corrupto, versión
       desconocida, líneas inválidas descartadas.
-- [ ] 1.5 `src/index.ts` reexporta todo. `tsc --noEmit` pasa sin `lib: dom`.
+- [x] 1.5 `src/index.ts` reexporta todo. `tsc --noEmit` pasa sin `lib: dom`.
 
 ## 2. Estado y API (`packages/widget`)
 
