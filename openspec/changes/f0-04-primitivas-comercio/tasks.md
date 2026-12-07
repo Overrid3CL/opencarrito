@@ -24,9 +24,9 @@ de los tests son **exactamente** los de los escenarios de `specs/`.
 
 ## 3. Regiones
 
-- [ ] 3.1 `internal/platform/regioncl/regioncl.go` con los datos de la tabla de
+- [x] 3.1 `internal/platform/regioncl/regioncl.go` con los datos de la tabla de
       `design.md` y el comentario de fuente.
-- [ ] 3.2 `internal/platform/regioncl/regioncl_test.go`: orden, cantidad, nombres,
+- [x] 3.2 `internal/platform/regioncl/regioncl_test.go`: orden, cantidad, nombres,
       validación, y que modificar el resultado de `All()` no altera una segunda llamada.
 
 ## 4. Cifrado
