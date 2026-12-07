@@ -9,6 +9,9 @@ type Repository interface {
 	Count(ctx context.Context) (int, error)
 	Create(ctx context.Context, email, passwordHash string, verified bool) (User, error)
 	CreateWithWorkOS(ctx context.Context, email, workosUserID, displayName string) (User, error)
+	// FindOrCreateDevUser returns the user with this email, creating it (verified,
+	// without workos_user_id) when it does not exist. Only the dev driver calls it.
+	FindOrCreateDevUser(ctx context.Context, email string, now time.Time) (User, error)
 	FindByEmail(ctx context.Context, email string) (User, error)
 	FindByID(ctx context.Context, id string) (User, error)
 	FindByWorkOSID(ctx context.Context, workosUserID string) (User, error)

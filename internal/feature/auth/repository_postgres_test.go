@@ -199,3 +199,50 @@ func TestRepository_AuthEvents(t *testing.T) {
 		t.Fatalf("expected limit=2 to be respected, got %d", len(events))
 	}
 }
+
+func TestRepository_FindOrCreateDevUser(t *testing.T) {
+	r, ctx := setupAuthRepo(t)
+	email := uuid.NewString() + "@dev.local"
+	now := time.Now().UTC()
+
+	// Primera llamada: crea el usuario
+	u1, err := r.FindOrCreateDevUser(ctx, email, now)
+	if err != nil {
+		t.Fatalf("FindOrCreateDevUser primera llamada: %v", err)
+	}
+	if u1.Email != email {
+		t.Fatalf("email = %q, want %q", u1.Email, email)
+	}
+	if u1.EmailVerifiedAt == nil {
+		t.Fatal("EmailVerifiedAt debería estar marcado")
+	}
+	if u1.WorkOSUserID != "" {
+		t.Fatal("WorkOSUserID debería estar vacío")
+	}
+	if u1.Role != RoleUser {
+		t.Fatalf("role = %q, want %q", u1.Role, RoleUser)
+	}
+	t.Cleanup(func() { _ = r.DeleteUser(ctx, u1.ID) })
+
+	// Segunda llamada con el mismo email: retorna el existente
+	u2, err := r.FindOrCreateDevUser(ctx, email, time.Now().UTC())
+	if err != nil {
+		t.Fatalf("FindOrCreateDevUser segunda llamada: %v", err)
+	}
+	if u2.ID != u1.ID {
+		t.Fatalf("debería retornar el mismo usuario: ID1=%q, ID2=%q", u1.ID, u2.ID)
+	}
+
+	// Verificar que no se creó un duplicado
+	count, err := r.Count(ctx)
+	if err != nil {
+		t.Fatalf("Count: %v", err)
+	}
+	// El count total incluye otros usuarios de otros tests que pueden estar corriendo en paralelo,
+	// así que solo verificamos que FindByEmail retorne el mismo usuario
+	byEmail, err := r.FindByEmail(ctx, email)
+	if err != nil || byEmail.ID != u1.ID {
+		t.Fatalf("FindByEmail: err=%v, got ID %q want %q", err, byEmail.ID, u1.ID)
+	}
+	_ = count
+}
