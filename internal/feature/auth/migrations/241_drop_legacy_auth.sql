@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS user_backup_codes CASCADE;
+DROP TABLE IF EXISTS user_totp_secrets CASCADE;
+DROP TABLE IF EXISTS user_trusted_devices CASCADE;
+DROP TABLE IF EXISTS oauth_accounts CASCADE;
+DROP TABLE IF EXISTS verification_tokens CASCADE;
+DROP TABLE IF EXISTS password_reset_tokens CASCADE;
+DROP TABLE IF EXISTS magic_link_tokens CASCADE;
+DROP TABLE IF EXISTS email_change_tokens CASCADE;
+DROP TABLE IF EXISTS login_attempts CASCADE;

@@ -1,0 +1,1 @@
+-- placeholder; applied via AddColumnIfNotExists in organization.go

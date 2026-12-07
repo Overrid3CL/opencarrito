@@ -1,0 +1,1 @@
+ALTER TABLE clients ADD COLUMN IF NOT EXISTS primary_contact_is_billing INTEGER NOT NULL DEFAULT 0;

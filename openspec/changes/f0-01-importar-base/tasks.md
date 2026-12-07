@@ -27,7 +27,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
       `AGENTS.md` → `docs/base/AGENTS.md`, `README.md` → `docs/base/README.md`.
 - [x] 2.2 En el clon, borrar `LICENSE`, `CLAUDE.md`, `scripts/rename.sh` y el
       directorio `.git`.
-- [ ] 2.3 Copiar todo lo que queda del clon a la raíz del repositorio, incluidos
+- [x] 2.3 Copiar todo lo que queda del clon a la raíz del repositorio, incluidos
       los archivos ocultos (`.github/`, `.env.example`, `.gitignore`, `.golangci.yml`,
       `.editorconfig`, `.air.toml`, `.dockerignore`, `.claude/`, `.cursor/`, `.agents/`,
       `.vscode/`). Comprobar con `git status` que `AGENTS.md`, `LICENSE`, `README.md`,

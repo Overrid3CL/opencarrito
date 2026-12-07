@@ -1,0 +1,28 @@
+run:
+  timeout: 5m
+
+linters:
+  disable-all: true
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - gosec
+    - unused
+
+issues:
+  exclude-rules:
+    - path: "_test\\.go"
+      linters:
+        - errcheck
+        - staticcheck
+    - path: internal/platform/password/hibp
+      linters:
+        - gosec
+    - linters:
+        - gosec
+      text: "G20[12]"
+    # Tags Vite/React en dev; entradas controladas por manifest local
+    - path: internal/platform/inertia/assets\.go
+      linters:
+        - gosec
