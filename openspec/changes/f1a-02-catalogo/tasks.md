@@ -41,10 +41,10 @@
 
 ## 4. Listo
 
-- [ ] 4.1 `make lint && make test`.
-- [ ] 4.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 4.3 Comprobación manual con la salida pegada en el PR: crear una API key
+- [x] 4.1 `make lint && make test`.
+- [x] 4.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 4.3 Comprobación manual con la salida pegada en el PR: crear una API key
       `read_write` en el panel, sincronizar dos productos con `curl -X PUT` y ver
       la página `/catalog`.
-- [ ] 4.4 `openspec validate f1a-02-catalogo --strict`.
+- [x] 4.4 `openspec validate f1a-02-catalogo --strict`.
 - [ ] 4.5 CI en verde.
