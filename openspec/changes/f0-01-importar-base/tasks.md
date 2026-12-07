@@ -57,6 +57,6 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
       lista solo: `AGENTS.md`, `NOTICE`, `docs/adr/0001-base-y-estructura.md`,
       `docs/adr/0002-autenticacion-del-panel.md`, `docs/adr/0011-procedencia-del-codigo.md`,
       `docs/base/ORIGEN.md`, `docs/ejecucion.md` si aplica, y archivos bajo `openspec/`.
-- [ ] 4.6 `openspec validate f0-01-importar-base --strict`.
+- [x] 4.6 `openspec validate f0-01-importar-base --strict`.
 - [ ] 4.7 En el pull request, los jobs `test` y `lint` de CI pasan. El job `e2e`
       **fallará**: es esperado y se corrige en `f0-02-login-dev`. Decirlo en el PR.
