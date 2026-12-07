@@ -53,7 +53,7 @@ Lee `docs/adr/0007-nucleo-de-pagos.md` antes de empezar. Si algún paso de
       handler para cada fila de la tabla de errores, y para los requisitos
       «Notificación de la pasarela» y «Retorno del navegador».
 - [x] 5.2 `jobs.go`. Tests de «Revisión periódica» con un reloj inyectado.
-- [ ] 5.3 `internal/feature/order/`: `ExpireDue` con la condición nueva (tests de
+- [x] 5.3 `internal/feature/order/`: `ExpireDue` con la condición nueva (tests de
       «El pedido no vence con un pago abierto») y `last_payment_status` (test de
       «Pedido con un pago rechazado»).
 - [x] 5.4 `isolation_test.go`: «Pagar el pedido de otra tienda», y que
