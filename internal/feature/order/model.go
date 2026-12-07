@@ -1,0 +1,67 @@
+package order
+
+import (
+	"time"
+
+	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
+	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
+)
+
+const (
+	StatusPendingPayment = "pending_payment"
+	StatusPaid           = "paid"
+	StatusExpired        = "expired"
+	StatusCancelled      = "cancelled"
+
+	// TTL es cuánto puede pagarse un pedido sin pagar.
+	TTL = 2 * time.Hour
+)
+
+type Customer struct {
+	Email string
+	Name  string
+	Phone string
+	RUT   string
+}
+
+type Address struct {
+	Line1  string `json:"line1"`
+	Line2  string `json:"line2"`
+	Comuna string `json:"comuna"`
+	Region string `json:"region"`
+}
+
+type Order struct {
+	ID             string
+	OrgID          string
+	Livemode       bool
+	Number         int64
+	Status         string
+	Currency       string
+	Totals         pricing.Totals
+	Customer       Customer
+	ShippingMethod string
+	Address        *Address
+	OriginHost     string
+	Items          []pricing.PricedLine
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	ExpiresAt      time.Time
+	PaidAt         *time.Time
+	NeedsReview    bool
+	ReviewReason   string
+}
+
+// Payable dice si ahora se puede iniciar un pago.
+func (o Order) Payable(now time.Time) bool {
+	return o.Status == StatusPendingPayment && now.Before(o.ExpiresAt)
+}
+
+// CreateInput es un pedido ya validado en formato.
+type CreateInput struct {
+	Items          []pricing.Line
+	Customer       Customer
+	ShippingMethod string
+	Address        *Address
+	ExpectedTotal  amount.Minor
+}

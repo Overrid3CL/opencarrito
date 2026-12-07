@@ -8,6 +8,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
 	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
+	"github.com/Overrid3CL/opencarrito/internal/feature/order"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
@@ -31,5 +32,6 @@ func Catalog(db *sql.DB) []database.Migration {
 	migrations = append(migrations, outbox.Migrations()...)
 	migrations = append(migrations, store.Migrations()...)
 	migrations = append(migrations, catalog.Migrations()...)
+	migrations = append(migrations, order.Migrations()...)
 	return migrations
 }
