@@ -35,7 +35,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
       **no** aparecen como modificados.
 - [x] 2.4 Crear `NOTICE`, `CLAUDE.md` y `docs/base/ORIGEN.md` con el contenido
       exacto de `design.md`, usando el SHA de 1.1 y la línea de copyright de 1.3.
-- [ ] 2.5 En `docs/base/AGENTS.md` y `docs/base/README.md`, corregir los enlaces
+- [x] 2.5 En `docs/base/AGENTS.md` y `docs/base/README.md`, corregir los enlaces
       relativos que ahora apuntan mal por estar un nivel más abajo
       (`README.md`, `CONTRIBUTING.md`, `docs/…`).
 

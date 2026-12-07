@@ -105,7 +105,7 @@ Crear organización + usuario admin desde terminal:
 go run ./cmd/onboard-tenant --slug=mi-org --admin-email=admin@mi-org.com --migrate "Mi Organización"
 ```
 
-Consulta `go run ./cmd/onboard-tenant --help` para todas las opciones. Make: `make onboard-tenant ARGS='...'`. `--industry=general|salud|educacion` elige el rubro de la organización (define el vocabulario: "Clientes", "Pacientes", "Estudiantes"; ver [docs/industrias-y-terminologia.md](docs/industrias-y-terminologia.md)); `go run ./cmd/seed-tenant-demo --industry=salud` hace lo mismo con la organización demo.
+Consulta `go run ./cmd/onboard-tenant --help` para todas las opciones. Make: `make onboard-tenant ARGS='...'`. `--industry=general|salud|educacion` elige el rubro de la organización (define el vocabulario: "Clientes", "Pacientes", "Estudiantes"; ver [docs/industrias-y-terminologia.md](../industrias-y-terminologia.md)); `go run ./cmd/seed-tenant-demo --industry=salud` hace lo mismo con la organización demo.
 
 ## Comandos
 
@@ -124,7 +124,7 @@ Consulta `go run ./cmd/onboard-tenant --help` para todas las opciones. Make: `ma
 
 ## Variables de entorno
 
-Ver [`.env.example`](.env.example) (alineado con [`internal/platform/config/config.go`](internal/platform/config/config.go)).
+Ver [`.env.example`](../../.env.example) (alineado con [`internal/platform/config/config.go`](../../internal/platform/config/config.go)).
 
 | Grupo | Ejemplos |
 |-------|----------|
@@ -136,11 +136,11 @@ Ver [`.env.example`](.env.example) (alineado con [`internal/platform/config/conf
 | Plataforma | `METRICS_ENABLED`, `METRICS_TOKEN`, `RATE_LIMIT_PER_MIN`, `API_RATE_LIMIT_PER_MIN` (límite por API key de `/api/v1`, 120 por defecto), `RATE_LIMIT_STORE` (`memory` por defecto; `postgres` comparte los contadores entre réplicas, recomendado con más de una) |
 | OAuth | `OAUTH_ENABLED`, `OAUTH_GOOGLE_*`, `OAUTH_GITHUB_*` |
 | Jobs en background | `JOBS_ENABLED` (`true` por defecto; limpieza periódica de sesiones e invitaciones vencidas; ver `internal/platform/jobs`) |
-| Auditoría | `AUDIT_RETENTION_DAYS` (`0` por defecto = conservar siempre; con un valor > 0 un job diario borra los eventos de `audit_log` más antiguos; ver [docs/auditoria.md](docs/auditoria.md)) |
-| Asistente de IA | `ASSISTANT_DRIVER`, `ASSISTANT_API_KEY`, `ASSISTANT_MODEL`, `ASSISTANT_BASE_URL`, `ASSISTANT_TIMEOUT`, `ASSISTANT_RATE_LIMIT_PER_MIN`, `ASSISTANT_MONTHLY_CAP` (apagado sin driver ni API key; ver [docs/asistente-ia.md](docs/asistente-ia.md)) |
-| Outbox de mensajes | `OUTBOX_BATCH_SIZE`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_BASE_BACKOFF`, `OUTBOX_POLL_INTERVAL`, `OUTBOX_STALE_AFTER`, `OUTBOX_RETENTION_DAYS` (el worker es un job: requiere `JOBS_ENABLED=true`; ver [docs/outbox.md](docs/outbox.md)) |
-| Enlaces públicos | `PUBLIC_LINK_MAX_DAYS` (`30` por defecto; duración máxima de un enlace público firmado, ver [docs/enlaces-publicos.md](docs/enlaces-publicos.md)) |
-| Páginas legales | `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL` (opcionales; identifican al responsable al pie de `/terms` y `/privacy`; el texto es una plantilla, ver [docs/paginas-legales.md](docs/paginas-legales.md)) |
+| Auditoría | `AUDIT_RETENTION_DAYS` (`0` por defecto = conservar siempre; con un valor > 0 un job diario borra los eventos de `audit_log` más antiguos; ver [docs/auditoria.md](../auditoria.md)) |
+| Asistente de IA | `ASSISTANT_DRIVER`, `ASSISTANT_API_KEY`, `ASSISTANT_MODEL`, `ASSISTANT_BASE_URL`, `ASSISTANT_TIMEOUT`, `ASSISTANT_RATE_LIMIT_PER_MIN`, `ASSISTANT_MONTHLY_CAP` (apagado sin driver ni API key; ver [docs/asistente-ia.md](../asistente-ia.md)) |
+| Outbox de mensajes | `OUTBOX_BATCH_SIZE`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_BASE_BACKOFF`, `OUTBOX_POLL_INTERVAL`, `OUTBOX_STALE_AFTER`, `OUTBOX_RETENTION_DAYS` (el worker es un job: requiere `JOBS_ENABLED=true`; ver [docs/outbox.md](../outbox.md)) |
+| Enlaces públicos | `PUBLIC_LINK_MAX_DAYS` (`30` por defecto; duración máxima de un enlace público firmado, ver [docs/enlaces-publicos.md](../enlaces-publicos.md)) |
+| Páginas legales | `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL` (opcionales; identifican al responsable al pie de `/terms` y `/privacy`; el texto es una plantilla, ver [docs/paginas-legales.md](../paginas-legales.md)) |
 | Organizaciones | `MULTITENANT` (`true` por defecto; `false` para modo single-tenant con org compartida automática) |
 
 Los drivers de correo disponibles son `log` (por defecto; imprime los enlaces en los logs del servidor), `noop` (descarta los mensajes) y `resend`. En **producción** `MAIL_DRIVER` es obligatorio y explícito: `resend` (con `RESEND_API_KEY` y `MAIL_FROM`) para correo real (verificación, reset, magic link) o `noop` si el despliegue no debe mandar correo; con `log` o sin valor la app no arranca.
@@ -209,7 +209,7 @@ Página React en `web/pages/MyFeature/Index.tsx`. Las migraciones del feature se
 docker compose up --build
 ```
 
-La app queda en [http://localhost:8080](http://localhost:8080) con PostgreSQL en el servicio `db`. El compose es una **demo local** (`APP_ENV=development`, secretos de ejemplo y uploads en un volumen); no lo uses en producción, ver [docs/deploy-coolify.md](docs/deploy-coolify.md).
+La app queda en [http://localhost:8080](http://localhost:8080) con PostgreSQL en el servicio `db`. El compose es una **demo local** (`APP_ENV=development`, secretos de ejemplo y uploads en un volumen); no lo uses en producción, ver [docs/deploy-coolify.md](../deploy-coolify.md).
 
 Build manual:
 
@@ -229,24 +229,24 @@ El contenedor expone `GET /health` para liveness (Docker `HEALTHCHECK` y compose
 
 ## Despliegue
 
-Despliegue en producción con **Coolify** usando el `Dockerfile` de la raíz. El Dockerfile compila el frontend Inertia/React (`web/` → `static/build/`) dentro de la imagen; no necesitas un servicio Node separado. Guía paso a paso en [docs/deploy-coolify.md](docs/deploy-coolify.md).
+Despliegue en producción con **Coolify** usando el `Dockerfile` de la raíz. El Dockerfile compila el frontend Inertia/React (`web/` → `static/build/`) dentro de la imagen; no necesitas un servicio Node separado. Guía paso a paso en [docs/deploy-coolify.md](../deploy-coolify.md).
 
 ## Licencia
 
-MIT — ver [LICENSE](LICENSE).
+MIT — ver [LICENSE](../../LICENSE).
 
 ## Documentación
 
-- Multi-tenant: [docs/multitenant-organizations.md](docs/multitenant-organizations.md)
-- Industrias y terminología (cada organización tiene un rubro y la app habla su vocabulario; perfiles de ejemplo `general`/`salud`/`educacion`, cómo añadir un perfil o un término, y usarlo en Go y React): [docs/industrias-y-terminologia.md](docs/industrias-y-terminologia.md)
-- Panel de administración de la plataforma, rol de plataforma e impersonación: [docs/admin-plataforma.md](docs/admin-plataforma.md)
-- Asistente de IA (activar, drivers, coste y tope mensual, cómo añadir un caso de uso o un driver): [docs/asistente-ia.md](docs/asistente-ia.md)
-- Outbox de mensajes salientes (encolar desde una feature, garantías at-least-once, añadir un canal, pantalla `/admin/outbox`): [docs/outbox.md](docs/outbox.md)
-- Enlaces públicos firmados (acceso sin cuenta a un recurso, expiración, revocación, modelo de amenaza, cómo registrar un resolver): [docs/enlaces-publicos.md](docs/enlaces-publicos.md)
-- Registro de auditoría por organización (qué se registra, cómo auditar desde un feature, retención, CSV): [docs/auditoria.md](docs/auditoria.md)
-- API pública `/api/v1` con API keys por organización (autenticación, alcances, errores, rate limit, ejemplos curl): [docs/api.md](docs/api.md) · contrato OpenAPI 3.1: [docs/openapi.yaml](docs/openapi.yaml)
-- API pública `/api/v1` con API keys por organización (autenticación, alcances, errores, rate limit, ejemplos curl) y su contrato OpenAPI: [docs/api.md](docs/api.md) · [docs/openapi.yaml](docs/openapi.yaml)
-- Despliegue: [docs/deploy-coolify.md](docs/deploy-coolify.md) · [docs/deploy-gcp.md](docs/deploy-gcp.md)
+- Multi-tenant: [docs/multitenant-organizations.md](../multitenant-organizations.md)
+- Industrias y terminología (cada organización tiene un rubro y la app habla su vocabulario; perfiles de ejemplo `general`/`salud`/`educacion`, cómo añadir un perfil o un término, y usarlo en Go y React): [docs/industrias-y-terminologia.md](../industrias-y-terminologia.md)
+- Panel de administración de la plataforma, rol de plataforma e impersonación: [docs/admin-plataforma.md](../admin-plataforma.md)
+- Asistente de IA (activar, drivers, coste y tope mensual, cómo añadir un caso de uso o un driver): [docs/asistente-ia.md](../asistente-ia.md)
+- Outbox de mensajes salientes (encolar desde una feature, garantías at-least-once, añadir un canal, pantalla `/admin/outbox`): [docs/outbox.md](../outbox.md)
+- Enlaces públicos firmados (acceso sin cuenta a un recurso, expiración, revocación, modelo de amenaza, cómo registrar un resolver): [docs/enlaces-publicos.md](../enlaces-publicos.md)
+- Registro de auditoría por organización (qué se registra, cómo auditar desde un feature, retención, CSV): [docs/auditoria.md](../auditoria.md)
+- API pública `/api/v1` con API keys por organización (autenticación, alcances, errores, rate limit, ejemplos curl): [docs/api.md](../api.md) · contrato OpenAPI 3.1: [docs/openapi.yaml](../openapi.yaml)
+- API pública `/api/v1` con API keys por organización (autenticación, alcances, errores, rate limit, ejemplos curl) y su contrato OpenAPI: [docs/api.md](../api.md) · [docs/openapi.yaml](../openapi.yaml)
+- Despliegue: [docs/deploy-coolify.md](../deploy-coolify.md) · [docs/deploy-gcp.md](../deploy-gcp.md)
 
 ## CI
 
@@ -260,4 +260,4 @@ El workflow (`.github/workflows/ci.yml`) tiene estos jobs:
 | `govulncheck` | `govulncheck ./...` busca vulnerabilidades conocidas en dependencias Go |
 | `docker` | Construye la imagen del `Dockerfile` sin publicarla |
 
-Las corridas antiguas del mismo ref se cancelan (salvo en `main`). Dependabot (`.github/dependabot.yml`) abre PRs semanales para `gomod`, `bun` (`web/`), GitHub Actions y Docker, agrupando minor/patch. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+Las corridas antiguas del mismo ref se cancelan (salvo en `main`). Dependabot (`.github/dependabot.yml`) abre PRs semanales para `gomod`, `bun` (`web/`), GitHub Actions y Docker, agrupando minor/patch. Ver [CONTRIBUTING.md](../../CONTRIBUTING.md).
