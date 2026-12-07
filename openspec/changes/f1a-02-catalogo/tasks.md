@@ -2,19 +2,19 @@
 
 ## 1. Datos
 
-- [ ] 1.1 `internal/feature/catalog/migrations/310_catalog.sql` con el esquema de
+- [x] 1.1 `internal/feature/catalog/migrations/310_catalog.sql` con el esquema de
       `design.md`; `catalog.go` con `Migrations()` y `New`; registrar en
       `internal/platform/migrateall/catalog.go` y regenerar el golden.
-- [ ] 1.2 `model.go`, `repository.go`, `repository_postgres.go`: leer todo, upsert
+- [x] 1.2 `model.go`, `repository.go`, `repository_postgres.go`: leer todo, upsert
       por lotes, archivar los ausentes, registrar la sincronización, `FindActive`,
       listado paginado con búsqueda. Tests contra Postgres.
-- [ ] 1.3 `service.go`: `Sync` con el algoritmo de `design.md`, `List`,
+- [x] 1.3 `service.go`: `Sync` con el algoritmo de `design.md`, `List`,
       `FindActive`. Tests: los cuatro escenarios de «Sincronización completa del
       catálogo» y uno que comprueba que `updated_at` de un producto sin cambios no se modifica.
-- [ ] 1.4 Test de concurrencia (escenario «Dos sincronizaciones simultáneas»): dos
+- [x] 1.4 Test de concurrencia (escenario «Dos sincronizaciones simultáneas»): dos
       goroutines con listas disjuntas de 200 productos; al terminar, los ids activos
       son exactamente los de una lista. Correr con `-race`.
-- [ ] 1.5 `isolation_test.go`: escenario «Mismo identificador en dos organizaciones».
+- [x] 1.5 `isolation_test.go`: escenario «Mismo identificador en dos organizaciones».
 
 ## 2. API
 
