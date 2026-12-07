@@ -50,7 +50,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
 
 - [x] 4.1 `go build ./... && go vet ./...` sin errores.
 - [x] 4.2 `cd web && bun install --frozen-lockfile && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 4.3 Con PostgreSQL local y las bases `opencarrito` y `opencarrito_test`
+- [x] 4.3 Con PostgreSQL local y las bases `opencarrito` y `opencarrito_test`
       creadas: `make test` pasa completo.
 - [ ] 4.4 `make lint` sin errores.
 - [ ] 4.5 `grep -rIil 'boilerplate' --exclude-dir=.git --exclude-dir=node_modules .`
