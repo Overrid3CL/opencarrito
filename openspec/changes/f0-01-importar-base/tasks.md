@@ -14,7 +14,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
       Si imprime `0`, **detente** y avisa en el issue. No corrijas la base aquí.
 - [x] 1.3 Copiar la línea de copyright del `LICENSE` de la base **antes** de
       renombrar: `grep -m1 '^Copyright' "$TMP/base/LICENSE"`. Guardarla para la tarea 2.4.
-- [ ] 1.4 Renombrar dentro del clon temporal:
+- [x] 1.4 Renombrar dentro del clon temporal:
       `cd "$TMP/base" && scripts/rename.sh github.com/Overrid3CL/opencarrito Opencarrito`.
       Debe terminar con «Listo: N archivos modificados».
 - [ ] 1.5 Comprobar que no queda el nombre viejo:
