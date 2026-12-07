@@ -28,10 +28,14 @@ describe('check-size.mjs', () => {
     const tmpDir = mkdtempSync(join(tmpdir(), 'opencarrito-'))
     const testFile = join(tmpDir, 'test.js')
     
-    const content = Buffer.alloc(100000, 'x')
-    writeFileSync(testFile, content)
+    const randomContent = Buffer.from(
+      Array.from({ length: 50000 }, () => 
+        String.fromCharCode(Math.floor(Math.random() * 26) + 97)
+      ).join('')
+    )
+    writeFileSync(testFile, randomContent)
     
-    const compressed = gzipSync(content)
+    const compressed = gzipSync(randomContent)
     expect(compressed.length).toBeGreaterThan(25000)
 
     try {
