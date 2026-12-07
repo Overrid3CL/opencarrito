@@ -50,3 +50,56 @@ func TestLoad_AllowRegistrationFollowsAppEnv(t *testing.T) {
 	// WorkOS handles registration - test removed
 	_ = Load()
 }
+
+func TestValidateSecretsKey(t *testing.T) {
+	t.Run("valid key", func(t *testing.T) {
+		key := make([]byte, 32)
+		for i := range key {
+			key[i] = byte(i)
+		}
+		encoded := "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+		
+		t.Setenv("OPENCARRITO_SECRETS_KEY", encoded)
+		cfg := Load()
+		
+		if err := cfg.Validate(); err != nil {
+			t.Errorf("Validate() with valid key should pass, got error: %v", err)
+		}
+		
+		if cfg.SecretsKey == nil {
+			t.Error("SecretsKey should be loaded")
+		}
+		if len(cfg.SecretsKey) != 32 {
+			t.Errorf("SecretsKey length = %d, want 32", len(cfg.SecretsKey))
+		}
+	})
+	
+	t.Run("key too short", func(t *testing.T) {
+		encoded := "AAECAwQFBgcICQoLDA0ODw=="
+		
+		t.Setenv("OPENCARRITO_SECRETS_KEY", encoded)
+		cfg := Load()
+		
+		err := cfg.Validate()
+		if err == nil {
+			t.Error("Validate() with 16 byte key should fail")
+		}
+		if err != nil && err.Error() != "OPENCARRITO_SECRETS_KEY must be 32 bytes in base64 encoding" {
+			t.Errorf("Validate() error = %v, want error about OPENCARRITO_SECRETS_KEY", err)
+		}
+	})
+	
+	t.Run("no key", func(t *testing.T) {
+		cfg := Config{
+			AppEnv: "development",
+		}
+		
+		if err := cfg.validateSecretsKey(); err != nil {
+			t.Errorf("validateSecretsKey() without key should pass, got error: %v", err)
+		}
+		
+		if cfg.SecretsKey != nil {
+			t.Error("SecretsKey should be nil when not configured")
+		}
+	})
+}

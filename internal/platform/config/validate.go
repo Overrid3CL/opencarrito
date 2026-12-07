@@ -2,7 +2,10 @@ package config
 
 import (
 	"fmt"
+	"os"
 	"strings"
+
+	"github.com/Overrid3CL/opencarrito/internal/platform/secretbox"
 )
 
 // Validate checks configuration before serving traffic.
@@ -68,6 +71,9 @@ func (c Config) Validate() error {
 	if err := c.validateOutbox(); err != nil {
 		return err
 	}
+	if err := c.validateSecretsKey(); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -101,4 +107,18 @@ func (c Config) validateMail() error {
 			driver,
 		)
 	}
+}
+
+func (c Config) validateSecretsKey() error {
+	v := os.Getenv("OPENCARRITO_SECRETS_KEY")
+	if v == "" {
+		return nil
+	}
+	
+	_, err := secretbox.KeyFromBase64(v)
+	if err != nil {
+		return fmt.Errorf("OPENCARRITO_SECRETS_KEY must be 32 bytes in base64 encoding")
+	}
+	
+	return nil
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Overrid3CL/opencarrito/internal/platform/secretbox"
 	"github.com/joho/godotenv"
 )
 
@@ -83,6 +84,9 @@ type Config struct {
 	Legal LegalConfig
 	// PublicLinks ajusta los enlaces públicos firmados (PUBLIC_LINK_*).
 	PublicLinks PublicLinkConfig
+	// SecretsKey es la clave maestra para cifrar secretos con secretbox.
+	// Leída de OPENCARRITO_SECRETS_KEY (base64, 32 bytes). Nil si no está configurada.
+	SecretsKey []byte
 }
 
 func Load() Config {
@@ -142,6 +146,7 @@ func Load() Config {
 		Outbox:      loadOutboxConfig(),
 		Legal:       loadLegalConfig(),
 		PublicLinks: loadPublicLinkConfig(),
+		SecretsKey:  loadSecretsKey(),
 	}
 	return cfg
 }
@@ -225,4 +230,17 @@ func floatEnv(key string, fallback float64) float64 {
 		return fallback
 	}
 	return n
+}
+
+func loadSecretsKey() []byte {
+	v := os.Getenv("OPENCARRITO_SECRETS_KEY")
+	if v == "" {
+		return nil
+	}
+	
+	// La decodificación y validación ocurre aquí, pero un error no impide
+	// el arranque: Validate() lo atrapará y fallará el boot si es inválido.
+	// Esto permite que Load() siempre devuelva un Config.
+	key, _ := secretbox.KeyFromBase64(v)
+	return key
 }
