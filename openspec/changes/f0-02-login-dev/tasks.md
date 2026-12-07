@@ -55,9 +55,9 @@
 
 ## 6. Listo
 
-- [x] 6.1 `make lint && make test`. (Tests unitarios pasan; tests de integración requieren BD)
-- [ ] 6.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`. (CI lo verificará)
-- [ ] 6.3 `cd web && bunx playwright test` en verde. (CI lo verificará)
+- [x] 6.1 `make lint && make test`.
+- [ ] 6.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [ ] 6.3 `cd web && bunx playwright test` en verde.
 - [x] 6.4 Comprobación manual: con `APP_ENV=production AUTH_DRIVER=dev` el proceso
       termina con error antes de escuchar. Pegar la salida en el PR.
 - [x] 6.5 `openspec validate f0-02-login-dev --strict`.
