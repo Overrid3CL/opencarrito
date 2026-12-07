@@ -22,6 +22,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
+	"github.com/Overrid3CL/opencarrito/internal/feature/order"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
@@ -171,6 +172,13 @@ func main() {
 	}
 	publicAPIFeature := publicapi.New(storeFeature.Service, cfg)
 	publicAPIFeature.Routes.Config = publicAPIFeature.ServeConfig
+	orderFeature, err := order.New(db, cfg, storeFeature.Service, catalogFeature.Service)
+	if err != nil {
+		slog.Error("order feature init failed", "err", err)
+		os.Exit(1)
+	}
+	publicAPIFeature.Routes.CreateOrder = orderFeature.Public.Create
+	publicAPIFeature.Routes.GetOrder = orderFeature.Public.Get
 
 	homeFeature, err := home.New(db)
 	if err != nil {
@@ -238,6 +246,7 @@ func main() {
 			rateLimitJobs,
 			publicLinkFeature.Jobs(),
 			outboxFeature.Jobs(),
+			orderFeature.Jobs(),
 			audit.CleanupJobs(auditLogFeature.Recorder, cfg.AuditRetentionDays), // vacío con AUDIT_RETENTION_DAYS=0
 		} {
 			if err := scheduler.RegisterAll(js...); err != nil {

@@ -44,7 +44,7 @@ contradicen, detente y pregunta en el issue.
       de `GET` no tiene `token`.
 - [x] 3.4 Test del escenario «Demasiados pedidos» con el router completo (el
       límite ya lo aplica `publicapi.Mount` desde `f1a-01`).
-- [ ] 3.5 `cmd/api/main.go`: crear la feature, llenar `Routes.CreateOrder` y
+- [x] 3.5 `cmd/api/main.go`: crear la feature, llenar `Routes.CreateOrder` y
       `Routes.GetOrder`, registrar `orderFeature.Jobs()`.
 
 ## 4. Logs
