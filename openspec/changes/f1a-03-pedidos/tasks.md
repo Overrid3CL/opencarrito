@@ -6,8 +6,8 @@ contradicen, detente y pregunta en el issue.
 
 ## 1. Cálculo
 
-- [ ] 1.1 `internal/feature/order/pricing/pricing.go`: tipos, `CheckCart` y `Total`.
-- [ ] 1.2 `pricing_test.go`, tests de tabla: los escenarios de «Validación del
+- [x] 1.1 `internal/feature/order/pricing/pricing.go`: tipos, `CheckCart` y `Total`.
+- [x] 1.2 `pricing_test.go`, tests de tabla: los escenarios de «Validación del
       carrito contra el catálogo» (incluido el orden de los problemas), los totales
       de «Pedido válido» y «Retiro habilitado», y un desbordamiento
       (999 unidades de un producto a 999999999999).
