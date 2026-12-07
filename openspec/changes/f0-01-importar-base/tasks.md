@@ -41,7 +41,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
 
 ## 3. Documentar el arranque
 
-- [ ] 3.1 Agregar a `README.md` una sección «Desarrollo» con: requisitos (Go de
+- [x] 3.1 Agregar a `README.md` una sección «Desarrollo» con: requisitos (Go de
       `go.mod`, bun de `package.json`, PostgreSQL 16), y los comandos
       `cp .env.example .env`, `make migrate`, `go run ./cmd/api`, `make dev-web`.
       Cambiar la línea de estado a «en construcción». No tocar el resto del archivo.
