@@ -15,7 +15,7 @@
 
 - [x] 2.1 Agregar `preact` y `@testing-library/preact`. Configurar JSX de Preact
       en `tsconfig.json` y `vite.config.ts`.
-- [ ] 2.2 `src/settings.ts` y test: escenarios de «Configuración del widget».
+- [x] 2.2 `src/settings.ts` y test: escenarios de «Configuración del widget».
 - [ ] 2.3 `src/events.ts` y test: registro, cancelación, función que lanza,
       nombre desconocido.
 - [ ] 2.4 `src/store.ts` y test: escenarios de «Persistencia en el navegador»
