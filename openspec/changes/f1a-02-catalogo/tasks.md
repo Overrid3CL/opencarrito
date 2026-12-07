@@ -36,8 +36,8 @@
 - [x] 3.2 `handler.go`, `dto.go`, `routes.go`: `GET /catalog`. Montar en
       `internal/platform/server/router.go`. Tests de handler: «Catálogo vacío»,
       «Búsqueda», y 403 sin el permiso.
-- [ ] 3.3 `web/lib/clp.ts` con test (`0`, `990`, `12990`, `1234567`).
-- [ ] 3.4 `web/pages/Catalog/Index.tsx` e ítem del menú lateral.
+- [x] 3.3 `web/lib/clp.ts` con test (`0`, `990`, `12990`, `1234567`).
+- [x] 3.4 `web/pages/Catalog/Index.tsx` e ítem del menú lateral.
 
 ## 4. Listo
 
