@@ -61,7 +61,7 @@ Lee `docs/adr/0007-nucleo-de-pagos.md` antes de empezar. Si algún paso de
 
 ## 6. Conexión
 
-- [ ] 6.1 `cmd/api/main.go` y `internal/platform/server/router.go` según
+- [x] 6.1 `cmd/api/main.go` y `internal/platform/server/router.go` según
       `design.md`. Test del escenario «Producción»: con `APP_ENV=production` la
       ruta `/api/dev/fake-gateway/x` responde 404 y `fake` no está registrado.
 - [x] 6.2 Tests de «Pasarelas habilitadas en la configuración pública».
@@ -69,7 +69,7 @@ Lee `docs/adr/0007-nucleo-de-pagos.md` antes de empezar. Si algún paso de
       sin red: configurar tienda → sincronizar catálogo → crear pedido → iniciar
       pago → `POST` a la página de `fake` con `result=approve` → seguir la
       redirección de retorno → `GET` del pedido responde `paid`.
-- [ ] 6.4 `TestRoutesMatchContract` sigue en verde.
+- [x] 6.4 `TestRoutesMatchContract` sigue en verde.
 
 ## 7. Listo
 

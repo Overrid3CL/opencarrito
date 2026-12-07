@@ -25,6 +25,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
+	"github.com/Overrid3CL/opencarrito/internal/feature/payment"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
@@ -179,6 +180,18 @@ func main() {
 	}
 	publicAPIFeature.Routes.CreateOrder = orderFeature.Public.Create
 	publicAPIFeature.Routes.GetOrder = orderFeature.Public.Get
+	payRegistry := payment.NewRegistry()
+	paymentFeature, err := payment.New(db, cfg, orderFeature.Service, storeFeature.Service, payRegistry)
+	if err != nil {
+		slog.Error("payment feature init failed", "err", err)
+		os.Exit(1)
+	}
+	paymentFeature.Fake = installDevGateway(payRegistry, cfg)
+	publicAPIFeature.Gateways = payRegistry
+	publicAPIFeature.Routes.CreatePayment = paymentFeature.Public.Start
+	publicAPIFeature.Routes.PaymentReturn = paymentFeature.Public.Return
+	publicAPIFeature.Routes.GatewayHook = paymentFeature.Public.Hook
+	orderFeature.Public.SetPaymentStatusSource(paymentFeature.Service)
 
 	homeFeature, err := home.New(db)
 	if err != nil {
@@ -226,6 +239,7 @@ func main() {
 		Store:       storeFeature,
 		Catalog:     catalogFeature,
 		PublicAPI:   publicAPIFeature,
+		Payment:     paymentFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,
 		Assistant:   assistantFeature,
@@ -247,6 +261,7 @@ func main() {
 			publicLinkFeature.Jobs(),
 			outboxFeature.Jobs(),
 			orderFeature.Jobs(),
+			paymentFeature.Jobs(),
 			audit.CleanupJobs(auditLogFeature.Recorder, cfg.AuditRetentionDays), // vacío con AUDIT_RETENTION_DAYS=0
 		} {
 			if err := scheduler.RegisterAll(js...); err != nil {
