@@ -15,3 +15,8 @@ graphify-out/
 web/test-results/
 web/playwright-report/
 .claude/worktrees/
+/static/widget/*
+!/static/widget/.gitkeep
+/packages/*/node_modules/
+/examples/*/node_modules/
+/examples/*/dist/
