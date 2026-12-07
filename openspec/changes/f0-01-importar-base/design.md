@@ -82,10 +82,20 @@ Este producto incluye código de boilerplate-saas-workos, distribuido bajo la
 licencia MIT:
 
     Copyright (c) 2026 Boilerplate contributors
+
+Este producto incluye la skill «emil-design-eng» (en .claude/skills/ y
+.agents/skills/), tomada de https://github.com/emilkowalski/skill y
+distribuida bajo la licencia MIT:
+
+    Copyright (c) 2026 Emil Kowalski
 ```
 
 La línea de copyright se copia **literal** del `LICENSE` de la base antes de
 renombrar. Si difiere de la de arriba, manda la del archivo.
+
+El segundo bloque se agregó al revisar el import: la base trae una skill de un
+tercero (`skills-lock.json` nombra su origen) y la licencia MIT exige conservar
+su aviso de copyright.
 
 ### Contenido de `docs/base/ORIGEN.md`
 

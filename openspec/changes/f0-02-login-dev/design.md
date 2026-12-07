@@ -100,6 +100,20 @@ agregan `AUTH_DRIVER: dev` al entorno del servidor. Se quitan del job las
 variables que ya no existen (`REQUIRE_EMAIL_VERIFICATION`, `ALLOW_REGISTRATION`,
 `LOGIN_RATE_LIMIT_PER_MIN`) **solo si** `grep` confirma que el código no las lee.
 
+### El job `e2e` no llega a correr las pruebas
+
+Al importar la base se vio que el job `e2e` falla **antes** de ejecutar una sola
+prueba. El paso `bunx playwright install chromium --with-deps` termina con
+`Playwright does not support chromium on ubuntu26.04-x64`: `ubuntu-latest` ya
+es Ubuntu 26.04 y Playwright 1.56.0 no lo soporta.
+
+Se fija el runner **solo de ese job**: `runs-on: ubuntu-24.04`. Los demás jobs
+siguen en `ubuntu-latest`.
+
+No se sube la versión de Playwright: es un cambio de dependencia que este
+change no necesita y que obligaría a revisar las cinco suites. Si
+`ubuntu-24.04` deja de existir como runner, **detente y pregunta en el issue**.
+
 ### Archivos
 
 - **Crea:** `web/pages/Auth/DevLogin.tsx`, `internal/feature/auth/dev_login_test.go`.
