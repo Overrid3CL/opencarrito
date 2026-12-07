@@ -39,9 +39,10 @@
       `runs-on: ubuntu-latest` por `runs-on: ubuntu-24.04` (ver «El job `e2e` no
       llega a correr las pruebas» en `design.md`). No tocar el `runs-on` de los
       demás jobs.
-- [ ] 4.3 Correr `cd web && bunx playwright test` en local y dejar las cinco
+- [x] 4.3 Correr `cd web && bunx playwright test` en local y dejar las cinco
       suites en verde. Si un spec prueba una función que la base eliminó (registro
       con contraseña, 2FA), borrar **ese caso** y decirlo en el PR.
+      CI e2e: https://github.com/Overrid3CL/opencarrito/actions/runs/47850489657/job/146740322721
 
 ## 5. Documentación
 
@@ -56,9 +57,11 @@
 ## 6. Listo
 
 - [x] 6.1 `make lint && make test`.
-- [ ] 6.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 6.3 `cd web && bunx playwright test` en verde.
+- [x] 6.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 6.3 `cd web && bunx playwright test` en verde.
 - [x] 6.4 Comprobación manual: con `APP_ENV=production AUTH_DRIVER=dev` el proceso
       termina con error antes de escuchar. Pegar la salida en el PR.
 - [x] 6.5 `openspec validate f0-02-login-dev --strict`.
-- [ ] 6.6 CI en verde, incluido el job `e2e`.
+- [x] 6.6 CI en verde, incluido el job `e2e`.
+      Run: https://github.com/Overrid3CL/opencarrito/actions/runs/47850489657
+      Job e2e: https://github.com/Overrid3CL/opencarrito/actions/runs/47850489657/job/146740322721
