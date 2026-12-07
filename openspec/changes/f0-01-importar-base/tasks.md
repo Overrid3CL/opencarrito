@@ -5,7 +5,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
 
 ## 1. Preparar la base renombrada
 
-- [ ] 1.1 Clonar la base en un directorio temporal:
+- [x] 1.1 Clonar la base en un directorio temporal:
       `git clone https://github.com/Overrid3CL/boilerplate-saas-workos "$TMP/base"`.
       Anotar el SHA completo: `git -C "$TMP/base" rev-parse HEAD`.
 - [ ] 1.2 Comprobar que el clon incluye la limpieza previa de la base (ver
