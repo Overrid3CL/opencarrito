@@ -39,9 +39,9 @@ de los tests son **exactamente** los de los escenarios de `specs/`.
 
 ## 5. Configuración
 
-- [ ] 5.1 `internal/platform/config/config.go` y `validate.go`: `SecretsKey`. Tests
+- [x] 5.1 `internal/platform/config/config.go` y `validate.go`: `SecretsKey`. Tests
       de los tres escenarios de «Clave maestra de configuración».
-- [ ] 5.2 `.env.example`: documentar `OPENCARRITO_SECRETS_KEY`.
+- [x] 5.2 `.env.example`: documentar `OPENCARRITO_SECRETS_KEY`.
 
 ## 6. Listo
 
