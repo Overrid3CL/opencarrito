@@ -91,7 +91,12 @@ los demás formularios (ver `CONTRIBUTING.md`).
 
 `web/e2e/helpers/auth.ts`:
 
-- `loginUser(page, email)`: va a `/login`, llena `#email`, envía.
+- `loginUser(page, email)`: va a `/login`, llena el campo con
+  `page.getByLabel('Correo electrónico').fill(email)` y envía con
+  `page.click('button[type="submit"]')`. No se usa `#email`: `FormControl`
+  (`web/components/ui/form.tsx`) genera el `id` del campo, así que ese selector
+  no existe. No se agrega un `id` fijo al `Input`: rompería la asociación con
+  su etiqueta.
 - `registerUser(page, email)`: pasa a ser un alias de `loginUser`.
 - Se eliminan `TEST_PASSWORD` y todo uso de `#password`.
 
