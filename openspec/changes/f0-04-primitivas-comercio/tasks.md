@@ -31,8 +31,8 @@ de los tests son **exactamente** los de los escenarios de `specs/`.
 
 ## 4. Cifrado
 
-- [ ] 4.1 `internal/platform/secretbox/secretbox.go` según `design.md`.
-- [ ] 4.2 `internal/platform/secretbox/secretbox_test.go`: un test por escenario de
+- [x] 4.1 `internal/platform/secretbox/secretbox.go` según `design.md`.
+- [x] 4.2 `internal/platform/secretbox/secretbox_test.go`: un test por escenario de
       los requisitos «Cifrado autenticado con datos asociados» y «Formato con
       versión», más `KeyFromBase64` con 32 bytes, 16 bytes y base64 inválido, y `Box`
       sin clave.
