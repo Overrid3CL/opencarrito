@@ -8,7 +8,7 @@ cosa. `$TMP` es un directorio temporal **fuera** del repositorio.
 - [x] 1.1 Clonar la base en un directorio temporal:
       `git clone https://github.com/Overrid3CL/boilerplate-saas-workos "$TMP/base"`.
       Anotar el SHA completo: `git -C "$TMP/base" rev-parse HEAD`.
-- [ ] 1.2 Comprobar que el clon incluye la limpieza previa de la base (ver
+- [x] 1.2 Comprobar que el clon incluye la limpieza previa de la base (ver
       «Limpieza previa de la base» en `design.md`):
       `grep -c 'boilerplate-static-v1' "$TMP/base/static/sw.js"` debe imprimir `1`.
       Si imprime `0`, **detente** y avisa en el issue. No corrijas la base aquí.
