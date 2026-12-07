@@ -9,6 +9,14 @@ RUN bun install --frozen-lockfile
 COPY web/ ./
 RUN bun run build
 
+# Paquetes JS: widget → static/widget/
+WORKDIR /app
+
+COPY package.json bun.lock ./
+COPY packages/ ./packages/
+
+RUN bun install --frozen-lockfile && bun run build:packages
+
 # Go API + migrate
 FROM golang:1.26 AS build
 
@@ -19,6 +27,7 @@ RUN go mod download
 
 COPY . .
 COPY --from=web /app/static/build ./static/build
+COPY --from=web /app/static/widget ./static/widget
 
 RUN CGO_ENABLED=0 go build -o /api ./cmd/api \
 	&& CGO_ENABLED=0 go build -o /migrate ./cmd/migrate \

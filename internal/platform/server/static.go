@@ -18,6 +18,9 @@ func staticHandler(dir string) http.Handler {
 		if strings.HasPrefix(r.URL.Path, "/build/assets/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		}
+		if strings.HasPrefix(r.URL.Path, "/widget/") {
+			w.Header().Set("Cache-Control", "public, max-age=300")
+		}
 
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			plain.ServeHTTP(w, r)
