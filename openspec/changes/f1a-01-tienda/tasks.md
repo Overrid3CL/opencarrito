@@ -59,9 +59,9 @@ estructura, de rutas de configuración y de tests para este change.
 
 ## 5. Listo
 
-- [ ] 5.1 `make lint && make test`.
-- [ ] 5.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 5.3 Comprobación manual, con la salida pegada en el PR:
+- [x] 5.1 `make lint && make test`.
+- [x] 5.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 5.3 Comprobación manual, con la salida pegada en el PR:
       `curl -i -H "X-Opencarrito-Key: <pk_test>" -H "Origin: http://localhost:4321" http://localhost:8080/api/public/v1/config`.
-- [ ] 5.4 `openspec validate f1a-01-tienda --strict`.
+- [x] 5.4 `openspec validate f1a-01-tienda --strict`.
 - [ ] 5.5 CI en verde.
