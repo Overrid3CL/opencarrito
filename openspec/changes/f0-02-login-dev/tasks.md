@@ -31,10 +31,10 @@
 
 ## 4. Pruebas de punta a punta
 
-- [ ] 4.1 `web/e2e/helpers/auth.ts`: `loginUser` y `registerUser` sin contraseña.
+- [x] 4.1 `web/e2e/helpers/auth.ts`: `loginUser` y `registerUser` sin contraseña.
       Actualizar los specs de `web/e2e/` que llamen a estas funciones con contraseña
       o que dependan de pantallas de registro que ya no existen.
-- [ ] 4.2 `web/playwright.config.ts` y `.github/workflows/ci.yml`: `AUTH_DRIVER=dev`
+- [x] 4.2 `web/playwright.config.ts` y `.github/workflows/ci.yml`: `AUTH_DRIVER=dev`
       en el entorno del servidor del job `e2e`. En ese mismo job, cambiar
       `runs-on: ubuntu-latest` por `runs-on: ubuntu-24.04` (ver «El job `e2e` no
       llega a correr las pruebas» en `design.md`). No tocar el `runs-on` de los
