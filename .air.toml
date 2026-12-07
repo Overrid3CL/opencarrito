@@ -1,0 +1,12 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/api.exe ./cmd/api"
+  bin = "./tmp/api.exe"
+  include_ext = ["go", "html"]
+  exclude_dir = ["data", "bin", "tmp", "vendor","web", "node_modules", "static/build", ".git", "landing-screenshots", "scripts", "static"]
+
+[log]
+  time = true
+  main_only = false

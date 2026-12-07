@@ -1,0 +1,82 @@
+package audit
+
+// Acciones registradas en audit_log. Formato "<entidad>.<verbo>". Los códigos se
+// guardan tal cual en la base: no los renombres (rompería el historial). Las
+// etiquetas en español viven en web/lib/audit.ts; agrega allí la de cada acción
+// nueva (un test lo verifica).
+const (
+	ActionMemberInvited      = "member.invited"
+	ActionInvitationRevoked  = "invitation.revoked"
+	ActionInvitationAccepted = "invitation.accepted"
+	ActionMemberRemoved      = "member.removed"
+	ActionMemberRoleChanged  = "member.role_changed"
+
+	// Roles de la organización (RBAC). metadata lleva el nombre, el rol base y,
+	// al cambiar permisos, las claves concedidas/revocadas.
+	ActionRoleCreated            = "role.created"
+	ActionRoleUpdated            = "role.updated"
+	ActionRolePermissionsChanged = "role.permissions_changed"
+	ActionRoleDeleted            = "role.deleted"
+
+	ActionOrganizationUpdated     = "organization.updated"
+	ActionOrganizationModuleSet   = "organization.module_changed"
+	ActionOrganizationFlagSet     = "organization.flag_changed"
+	ActionOrganizationLogoUpdated = "organization.logo_updated"
+	ActionOrganizationLogoRemoved = "organization.logo_removed"
+	// ActionOrganizationDeleted no llega a audit_log: la fila se borraría en cascada
+	// con la organización. El servicio lo deja solo en el log de la aplicación.
+	ActionOrganizationDeleted = "organization.deleted"
+
+	ActionTaxRateCreated    = "tax_rate.created"
+	ActionTaxRateUpdated    = "tax_rate.updated"
+	ActionTaxRateDeleted    = "tax_rate.deleted"
+	ActionTaxRateSetDefault = "tax_rate.default_set"
+
+	ActionClientCreated  = "client.created"
+	ActionClientUpdated  = "client.updated"
+	ActionClientArchived = "client.archived"
+	ActionClientRestored = "client.restored"
+
+	ActionAPIKeyCreated = "api_key.created"
+	ActionAPIKeyRevoked = "api_key.revoked"
+
+	// Enlaces públicos firmados (docs/enlaces-publicos.md). metadata lleva el tipo
+	// de recurso, su id y la expiración; nunca el token ni su hash.
+	ActionPublicLinkCreated = "public_link.created"
+	ActionPublicLinkRevoked = "public_link.revoked"
+
+	// Reintento manual de un mensaje saliente (outbox) desde /admin. Se registra
+	// en la organización dueña del mensaje; metadata lleva canal, estado previo e
+	// intentos, nunca el cuerpo.
+	ActionPlatformOutboundMessageRetried = "platform.outbound_message_retried"
+)
+
+// Tipos de entidad usados por las acciones anteriores.
+const (
+	EntityMember       = "member"
+	EntityRole         = "role"
+	EntityInvitation   = "invitation"
+	EntityOrganization = "organization"
+	EntityTaxRate      = "tax_rate"
+	EntityClient       = "client"
+	EntityAPIKey       = "api_key"
+	EntityPublicLink   = "public_link"
+
+	EntityOutboundMessage = "outbound_message"
+)
+
+// AllActions lista las acciones que pueden aparecer en la UI de filtros.
+func AllActions() []string {
+	return []string{
+		ActionMemberInvited, ActionInvitationRevoked, ActionInvitationAccepted,
+		ActionMemberRemoved, ActionMemberRoleChanged,
+		ActionRoleCreated, ActionRoleUpdated, ActionRolePermissionsChanged, ActionRoleDeleted,
+		ActionOrganizationUpdated, ActionOrganizationModuleSet, ActionOrganizationFlagSet,
+		ActionOrganizationLogoUpdated, ActionOrganizationLogoRemoved,
+		ActionTaxRateCreated, ActionTaxRateUpdated, ActionTaxRateDeleted, ActionTaxRateSetDefault,
+		ActionClientCreated, ActionClientUpdated, ActionClientArchived, ActionClientRestored,
+		ActionAPIKeyCreated, ActionAPIKeyRevoked,
+		ActionPublicLinkCreated, ActionPublicLinkRevoked,
+		ActionPlatformOutboundMessageRetried,
+	}
+}

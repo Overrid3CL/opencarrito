@@ -1,0 +1,17 @@
+/bin/
+/data/
+/tmp/
+/server
+/api
+*.db
+.env
+node_modules/
+web/public/hot
+/static/build/*
+!/static/build/.gitkeep
+web/tsconfig.tsbuildinfo
+.playwright-mcp/
+graphify-out/
+web/test-results/
+web/playwright-report/
+.claude/worktrees/

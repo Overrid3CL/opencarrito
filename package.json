@@ -1,0 +1,15 @@
+{
+  "name": "opencarrito",
+  "private": true,
+  "packageManager": "bun@1.3.11",
+  "scripts": {
+    "build:web": "cd web && bun run build",
+    "dev:web": "cd web && bun dev",
+    "dev:air": "air",
+    "migrate": "go run ./cmd/migrate",
+    "seed-tenant-demo": "go run ./cmd/seed-tenant-demo",
+    "seed": "go run ./cmd/seed-tenant-demo",
+    "seed:reset": "go run ./cmd/seed-tenant-demo --reset",
+    "seed:wipe": "go run ./cmd/seed-tenant-demo --wipe-all"
+  }
+}

@@ -1,0 +1,11 @@
+bin/
+data/
+.git/
+.cursor/
+tmp/
+*.db
+.env
+.env.*
+!.env.example
+web/node_modules/
+static/build/

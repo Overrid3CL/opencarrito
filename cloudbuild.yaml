@@ -1,0 +1,93 @@
+# Cloud Build pipeline: build → push → migrate → deploy
+#
+# Substitutions configurables en el trigger de Cloud Build:
+#   _REGION      : región GCP  (default: us-central1)
+#   _SERVICE     : nombre del servicio Cloud Run  (default: opencarrito-api)
+#   _REPOSITORY  : nombre del repo en Artifact Registry  (default: opencarrito)
+#
+# Variables de entorno de la app (DATABASE_URL, CSRF_SECRET, etc.) se
+# configuran UNA VEZ en Cloud Run vía consola o gcloud, y persisten
+# entre deploys — este pipeline solo actualiza la imagen.
+#
+# Permisos necesarios para la cuenta de servicio de Cloud Build
+# (PROJECT_NUMBER@cloudbuild.gserviceaccount.com):
+#   - roles/run.admin
+#   - roles/iam.serviceAccountUser
+#   - roles/artifactregistry.writer
+
+substitutions:
+  _REGION: us-central1
+  _SERVICE: opencarrito-api
+  _REPOSITORY: opencarrito
+
+steps:
+  # 1. Build de la imagen Docker (incluye frontend Vite dentro del Dockerfile)
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - $_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/api:$COMMIT_SHA
+      - -t
+      - $_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/api:latest
+      - .
+
+  # 2. Push al Artifact Registry
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - $_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/api
+    waitFor: [build]
+
+  # 3. Actualizar el Cloud Run Job de migraciones con la nueva imagen
+  - id: update-migrate-job
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - jobs
+      - deploy
+      - opencarrito-migrate
+      - --image=$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/api:$COMMIT_SHA
+      - --command=/migrate
+      - --region=$_REGION
+      - --task-timeout=5m
+    waitFor: [push]
+
+  # 4. Ejecutar migraciones y esperar resultado (falla el build si falla la migración)
+  - id: run-migrations
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - jobs
+      - execute
+      - opencarrito-migrate
+      - --region=$_REGION
+      - --wait
+    waitFor: [update-migrate-job]
+
+  # 5. Deploy del servicio Cloud Run con la nueva imagen
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - $_SERVICE
+      - --image=$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/api:$COMMIT_SHA
+      - --region=$_REGION
+      - --port=8080
+    waitFor: [run-migrations]
+
+images:
+  - $_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/api:$COMMIT_SHA
+  - $_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/api:latest
+
+timeout: 1200s
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8

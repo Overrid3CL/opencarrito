@@ -1,0 +1,58 @@
+# Demo local: levanta Postgres + la API en modo desarrollo.
+#
+#   docker compose up --build
+#
+# Los secretos de abajo son de ejemplo y SOLO sirven para esta demo local.
+# Para producción NO uses este archivo: ver docs/deploy-coolify.md
+# (APP_ENV=production exige SESSION_SECRET/CSRF_SECRET reales de >= 32
+# caracteres, STORAGE_DRIVER=r2 y, si activas métricas, METRICS_TOKEN).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: toor
+      POSTGRES_DB: opencarrito
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d opencarrito"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: opencarrito
+      DB_USERNAME: postgres
+      DB_PASSWORD: toor
+      DB_SSLMODE: disable
+      APP_ENV: development
+      APP_BASE_URL: http://localhost:8080
+      SESSION_SECRET: demo-session-secret-do-not-use-in-prod-0123456789
+      CSRF_SECRET: demo-csrf-secret-do-not-use-in-prod-0123456789ab
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_BASE_DIR: data/uploads
+    volumes:
+      - uploads:/app/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  pgdata:
+  uploads:

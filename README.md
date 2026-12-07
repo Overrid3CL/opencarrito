@@ -3,7 +3,7 @@
 Carrito de compras de código abierto para Chile. Se agrega a cualquier sitio con
 un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 
-> **Estado: en diseño.** Todavía no hay código ejecutable. Este repositorio
+> **Estado: en construcción.** Todavía no hay código ejecutable. Este repositorio
 > contiene la especificación con la que se va a construir.
 
 ```html
@@ -33,6 +33,21 @@ un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 | [docs/contracts/](docs/contracts/) | Contratos congelados de la API |
 | [openspec/changes/](openspec/changes/) | Un change por unidad de trabajo |
 | [AGENTS.md](AGENTS.md) | Reglas para quien escribe código, humano o agente |
+
+## Desarrollo
+
+Requisitos:
+
+- Go 1.26.11 (directiva `go` de `go.mod`)
+- bun 1.3.11 (`packageManager` en `package.json`)
+- PostgreSQL 16
+
+```bash
+cp .env.example .env
+make migrate
+go run ./cmd/api
+make dev-web
+```
 
 ## Licencia
 
