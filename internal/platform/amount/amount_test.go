@@ -149,7 +149,7 @@ func TestVATIncluded(t *testing.T) {
 }
 
 func TestVATIncluded_Property(t *testing.T) {
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.New(rand.NewSource(42)) //nolint:gosec // deterministic seed for property test
 	
 	totals := []Minor{0, 1, 118, 119, 120, Max}
 	for i := 0; i < 100000; i++ {

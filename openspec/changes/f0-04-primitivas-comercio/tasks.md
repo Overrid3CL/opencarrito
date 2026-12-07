@@ -45,8 +45,8 @@ de los tests son **exactamente** los de los escenarios de `specs/`.
 
 ## 6. Listo
 
-- [ ] 6.1 `go test ./internal/platform/amount/... ./internal/platform/rut/... ./internal/platform/regioncl/... ./internal/platform/secretbox/... ./internal/platform/config/... -race -count=1`.
-- [ ] 6.2 `grep -rn "float" internal/platform/amount/` no devuelve nada.
-- [ ] 6.3 `make lint && make test`.
-- [ ] 6.4 `openspec validate f0-04-primitivas-comercio --strict`.
+- [x] 6.1 `go test ./internal/platform/amount/... ./internal/platform/rut/... ./internal/platform/regioncl/... ./internal/platform/secretbox/... ./internal/platform/config/... -race -count=1`.
+- [x] 6.2 `grep -rn "float" internal/platform/amount/` no devuelve nada.
+- [x] 6.3 `make lint && make test`.
+- [x] 6.4 `openspec validate f0-04-primitivas-comercio --strict`.
 - [ ] 6.5 CI en verde.

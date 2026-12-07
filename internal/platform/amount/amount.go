@@ -11,7 +11,7 @@ type Minor int64
 
 const (
 	Max        Minor = 999_999_999_999
-	VATPercent       = 19
+	VATPercent int   = 19
 )
 
 var (
