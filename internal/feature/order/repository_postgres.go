@@ -139,7 +139,11 @@ func (r *PostgresRepository) flagForReview(ctx context.Context, tx *sql.Tx, orgI
 func (r *PostgresRepository) expireDue(ctx context.Context, now time.Time) (int64, error) {
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE orders SET status = 'expired', updated_at = $1
-		WHERE status = 'pending_payment' AND expires_at <= $1`, now.UTC())
+		WHERE status = 'pending_payment' AND expires_at <= $1
+		  AND NOT EXISTS (
+		    SELECT 1 FROM payments p
+		    WHERE p.order_id = orders.id AND p.status IN ('created', 'pending')
+		  )`, now.UTC())
 	if err != nil {
 		return 0, err
 	}

@@ -1,7 +1,9 @@
 package order
 
 import (
+	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
@@ -9,10 +11,21 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+// PaymentStatusSource informa el estado del intento de pago más reciente.
+type PaymentStatusSource interface {
+	LastStatus(ctx context.Context, orgID, orderID string) (status string, ok bool, err error)
+}
+
 // PublicHandler atiende POST y GET de pedidos en la API pública.
-type PublicHandler struct{ svc *Service }
+type PublicHandler struct {
+	svc      *Service
+	payments PaymentStatusSource
+}
 
 func NewPublicHandler(svc *Service) *PublicHandler { return &PublicHandler{svc: svc} }
+
+// SetPaymentStatusSource conecta el estado del último pago en la consulta.
+func (h *PublicHandler) SetPaymentStatusSource(s PaymentStatusSource) { h.payments = s }
 
 func (h *PublicHandler) Create(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -36,7 +49,7 @@ func (h *PublicHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeCreateError(w, r, err)
 		return
 	}
-	dto := createdOrderDTO{orderDTO: toOrderDTO(created), Token: token}
+	dto := createdOrderDTO{orderDTO: toOrderDTO(created, "", false), Token: token}
 	httpx.WriteJSON(w, http.StatusCreated, dto)
 }
 
@@ -56,7 +69,17 @@ func (h *PublicHandler) Get(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteAPIInternalError(w, r)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, toOrderDTO(o))
+	var last string
+	var hasLast bool
+	if h.payments != nil {
+		last, hasLast, err = h.payments.LastStatus(r.Context(), p.OrgID, o.ID)
+		if err != nil {
+			slog.Error("order payment status", "err", err, "order_id", o.ID)
+			httpx.WriteAPIInternalError(w, r)
+			return
+		}
+	}
+	httpx.WriteJSON(w, http.StatusOK, toOrderDTO(o, last, hasLast))
 }
 
 type apiError struct {

@@ -17,6 +17,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
+	"github.com/Overrid3CL/opencarrito/internal/feature/payment"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
@@ -55,6 +56,8 @@ type Features struct {
 	// Store es Configuración → Tienda. PublicAPI es /api/public/v1, fuera de la sesión.
 	Store     *store.Feature
 	PublicAPI *publicapi.Feature
+	// Payment es el núcleo de pagos. Fake, si no es nil, monta la pasarela simulada.
+	Payment *payment.Feature
 	// Catalog es /catalog (solo lectura) y el servicio que usa /api/v1/catalog.
 	Catalog *catalog.Feature
 	// Search is the global search endpoint (GET /search, header Ctrl/Cmd+K).
@@ -166,6 +169,9 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 	}
 	if features.PublicAPI != nil {
 		publicapi.Mount(r, features.PublicAPI, limiter)
+	}
+	if features.Payment != nil {
+		payment.MountDev(features.Payment.Fake, r)
 	}
 
 	r.Group(func(r chi.Router) {

@@ -18,19 +18,20 @@ type orderItemDTO struct {
 }
 
 type orderDTO struct {
-	Currency       string         `json:"currency"`
-	Subtotal       amount.Minor   `json:"subtotal"`
-	ShippingTotal  amount.Minor   `json:"shipping_total"`
-	Total          amount.Minor   `json:"total"`
-	TaxIncluded    amount.Minor   `json:"tax_included"`
-	Number         int64          `json:"number"`
-	Status         string         `json:"status"`
-	Livemode       bool           `json:"livemode"`
-	Items          []orderItemDTO `json:"items"`
-	ShippingMethod string         `json:"shipping_method"`
-	CreatedAt      string         `json:"created_at"`
-	ExpiresAt      string         `json:"expires_at"`
-	PaidAt         *string        `json:"paid_at,omitempty"`
+	Currency          string         `json:"currency"`
+	Subtotal          amount.Minor   `json:"subtotal"`
+	ShippingTotal     amount.Minor   `json:"shipping_total"`
+	Total             amount.Minor   `json:"total"`
+	TaxIncluded       amount.Minor   `json:"tax_included"`
+	Number            int64          `json:"number"`
+	Status            string         `json:"status"`
+	Livemode          bool           `json:"livemode"`
+	Items             []orderItemDTO `json:"items"`
+	ShippingMethod    string         `json:"shipping_method"`
+	CreatedAt         string         `json:"created_at"`
+	ExpiresAt         string         `json:"expires_at"`
+	PaidAt            *string        `json:"paid_at,omitempty"`
+	LastPaymentStatus string         `json:"last_payment_status,omitempty"`
 }
 
 type createdOrderDTO struct {
@@ -53,7 +54,7 @@ type itemProblemDTO struct {
 	MaxQuantity int    `json:"max_quantity,omitempty"`
 }
 
-func toOrderDTO(o Order) orderDTO {
+func toOrderDTO(o Order, lastPayment string, hasLast bool) orderDTO {
 	items := make([]orderItemDTO, len(o.Items))
 	for i, ln := range o.Items {
 		items[i] = toItemDTO(ln)
@@ -69,6 +70,9 @@ func toOrderDTO(o Order) orderDTO {
 	if o.PaidAt != nil {
 		s := o.PaidAt.UTC().Format(time.RFC3339)
 		out.PaidAt = &s
+	}
+	if hasLast {
+		out.LastPaymentStatus = lastPayment
 	}
 	return out
 }
