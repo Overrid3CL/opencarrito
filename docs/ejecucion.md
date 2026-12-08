@@ -99,6 +99,20 @@ que no use quedan libres para correcciones de ese mismo dominio.
    y `bun run --filter '*' build` desde la raíz.
 4. CI en verde en el pull request.
 5. El PR sigue la plantilla y no toca archivos fuera del alcance del change.
+6. La descripción del PR cierra su issue con una palabra que GitHub reconoce:
+   `Closes #<número>`. «Cierra #<número>» no lo cierra.
+
+### Pull requests en cadena
+
+Cuando un agente hace varios changes seguidos (5 → 6 → 7 → 8), cada PR puede
+tener como base la rama del anterior. Dos consecuencias:
+
+- El job `e2e` solo corre en PR cuya base es `main`. En un PR apilado queda
+  omitido, así que el agente lo corre localmente (`cd web && bunx playwright test`)
+  y pega la salida en el PR.
+- Los PR de una cadena se mezclan con **commit de mezcla**, no con squash: con
+  squash, el PR siguiente entra en conflicto con su propia base. Después de
+  mezclar uno, el arquitecto cambia la base del siguiente a `main`.
 
 ## Cómo se despacha un change a un agente
 
