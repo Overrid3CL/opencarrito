@@ -1,0 +1,48 @@
+// Package order crea y consulta pedidos. Los precios salen del catálogo y los
+// totales los calcula el servidor.
+package order
+
+import (
+	"context"
+	"database/sql"
+	_ "embed"
+	"time"
+
+	"github.com/Overrid3CL/opencarrito/internal/platform/config"
+	"github.com/Overrid3CL/opencarrito/internal/platform/database"
+	"github.com/Overrid3CL/opencarrito/internal/platform/jobs"
+)
+
+//go:embed migrations/320_orders.sql
+var migration320 string
+
+func Migrations() []database.Migration {
+	return []database.Migration{
+		{Version: "320", Name: "orders", SQL: migration320},
+	}
+}
+
+// Feature agrupa el servicio y los handlers públicos.
+type Feature struct {
+	Service *Service
+	Public  *PublicHandler
+}
+
+func New(db *sql.DB, _ config.Config, stores storeReader, products catalogReader) (*Feature, error) {
+	if err := database.RunMigrations(db, Migrations()); err != nil {
+		return nil, err
+	}
+	svc := NewService(NewPostgresRepository(db), stores, products)
+	return &Feature{Service: svc, Public: NewPublicHandler(svc)}, nil
+}
+
+// Jobs devuelve las tareas periódicas de esta feature.
+func (f *Feature) Jobs() []jobs.Job {
+	return []jobs.Job{{
+		Name:     "order.expire",
+		Interval: time.Minute,
+		RunRows: func(ctx context.Context) (int64, error) {
+			return f.Service.ExpireDue(ctx, f.Service.now())
+		},
+	}}
+}

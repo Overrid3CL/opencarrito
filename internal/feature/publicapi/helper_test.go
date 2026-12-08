@@ -8,11 +8,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
+	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/platform/authctx"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/database"
-	"github.com/Overrid3CL/opencarrito/internal/platform/migrateall"
 	"github.com/Overrid3CL/opencarrito/internal/platform/orgctx"
 	"github.com/Overrid3CL/opencarrito/internal/platform/scope"
 	testdb "github.com/Overrid3CL/opencarrito/internal/platform/testutil/db"
@@ -69,7 +70,11 @@ type readyStore struct {
 func openReadyStore(t *testing.T, name string) readyStore {
 	t.Helper()
 	db := testdb.Open(t)
-	if err := database.RunMigrations(db, migrateall.Catalog(db)); err != nil {
+	// No se puede usar migrateall.Catalog aquí: order importa publicapi y
+	// migrateall importa order, así que este paquete de tests entraría en ciclo.
+	migrations := append(auth.Migrations(), organization.Migrations(db)...)
+	migrations = append(migrations, store.Migrations()...)
+	if err := database.RunMigrations(db, migrations); err != nil {
 		t.Fatalf("migrations: %v", err)
 	}
 	orgID, userID := testdb.SeedOrg(t, db)
