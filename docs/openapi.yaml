@@ -18,6 +18,7 @@ security:
 tags:
   - name: Cuenta
   - name: Clientes
+  - name: Catálogo
 paths:
   /openapi.yaml:
     get:
@@ -197,6 +198,65 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /catalog:
+    get:
+      tags: [Catálogo]
+      summary: Leer el catálogo
+      description: |
+        Devuelve los productos activos ordenados por `id`. Con `include_archived=true`
+        incluye también los archivados. Cualquier API key válida puede leer.
+      operationId: getCatalog
+      parameters:
+        - name: include_archived
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Productos de la organización.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/CatalogProduct' }
+                  total: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    put:
+      tags: [Catálogo]
+      summary: Reemplazar el catálogo
+      description: |
+        Reemplaza el catálogo activo de la organización: crea, actualiza y archiva.
+        La lista vacía se rechaza. Exige alcance `read_write`. Un campo desconocido
+        o un producto inválido responden 422 y no modifican el catálogo.
+      operationId: putCatalog
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CatalogSyncInput' }
+      responses:
+        '200':
+          description: Resumen de la sincronización.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CatalogSyncResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413':
+          description: El cuerpo supera 5 MiB.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
 components:
   securitySchemes:
@@ -405,3 +465,48 @@ components:
         contacts:
           type: array
           items: { $ref: '#/components/schemas/Contact' }
+    CatalogProduct:
+      type: object
+      required: [id, name, price, currency, updated_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        price: { type: integer, minimum: 1, maximum: 999999999999 }
+        currency: { type: string, enum: [CLP] }
+        url: { type: string }
+        image_url: { type: string }
+        description: { type: string }
+        max_quantity: { type: integer, minimum: 1, maximum: 999, nullable: true }
+        archived_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time }
+    CatalogProductInput:
+      type: object
+      additionalProperties: false
+      required: [id, name, price]
+      properties:
+        id: { type: string, maxLength: 100 }
+        name: { type: string, maxLength: 200 }
+        price: { type: integer, minimum: 1, maximum: 999999999999 }
+        url: { type: string, maxLength: 2000 }
+        image_url: { type: string, maxLength: 2000 }
+        description: { type: string, maxLength: 1000 }
+        max_quantity: { type: integer, minimum: 1, maximum: 999 }
+    CatalogSyncInput:
+      type: object
+      additionalProperties: false
+      required: [products]
+      properties:
+        products:
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items: { $ref: '#/components/schemas/CatalogProductInput' }
+    CatalogSyncResult:
+      type: object
+      required: [created, updated, unchanged, archived, total]
+      properties:
+        created: { type: integer }
+        updated: { type: integer }
+        unchanged: { type: integer }
+        archived: { type: integer }
+        total: { type: integer }

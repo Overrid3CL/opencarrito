@@ -1,5 +1,5 @@
 import { Link, usePage } from "@inertiajs/react";
-import { ArrowLeft, Settings, Shield, Users, Home } from "lucide-react";
+import { ArrowLeft, Home, Package, Settings, Shield, Users } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AppLogo } from "@/components/app-logo";
 import { NavMain, type NavMainItem } from "@/components/nav-main";
@@ -17,6 +17,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { OPERATION_NAV_GROUP_LABEL } from "@/lib/nav-groups";
+import { usePermissions } from "@/hooks/use-permissions";
+import { PERM } from "@/lib/permissions";
 import {
   canAccessSettings,
   findSettingsSection,
@@ -141,7 +143,11 @@ function SettingsSidebarPanel({
   );
 }
 
-function buildOperationNavItems(nav: NavProps, isAuthenticated: boolean): NavMainItem[] {
+function buildOperationNavItems(
+  nav: NavProps,
+  isAuthenticated: boolean,
+  showCatalog: boolean,
+): NavMainItem[] {
   const items: NavMainItem[] = [];
 
   if (isAuthenticated) {
@@ -155,6 +161,13 @@ function buildOperationNavItems(nav: NavProps, isAuthenticated: boolean): NavMai
       url: "/clients",
       icon: <Users className="size-4" aria-hidden />,
     });
+    if (showCatalog) {
+      items.push({
+        title: "Catálogo",
+        url: "/catalog",
+        icon: <Package className="size-4" aria-hidden />,
+      });
+    }
   }
   return items;
 }
@@ -195,8 +208,9 @@ function SidebarBrand({
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { auth, nav, appName } = usePage<PageProps>().props;
+  const { can } = usePermissions();
   const user = auth.user;
-  const operationNavItems = buildOperationNavItems(nav, !!user);
+  const operationNavItems = buildOperationNavItems(nav, !!user, can(PERM.catalogView));
   const orgSubtitle = nav.multitenant
     ? activeOrgName(nav.orgs, nav.activeOrgId)
     : null;

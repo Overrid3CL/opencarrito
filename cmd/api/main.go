@@ -18,6 +18,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/assistant"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
+	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
@@ -163,6 +164,11 @@ func main() {
 		slog.Error("store feature init failed", "err", err)
 		os.Exit(1)
 	}
+	catalogFeature, err := catalog.New(db, cfg)
+	if err != nil {
+		slog.Error("catalog feature init failed", "err", err)
+		os.Exit(1)
+	}
 	publicAPIFeature := publicapi.New(storeFeature.Service, cfg)
 	publicAPIFeature.Routes.Config = publicAPIFeature.ServeConfig
 
@@ -208,8 +214,9 @@ func main() {
 		Outbox:      outboxFeature,
 		AuditLog:    auditLogFeature,
 		APIKeys:     apiKeyFeature,
-		APIV1:       apiv1.NewHandler(clientFeature.Service),
+		APIV1:       apiv1.NewHandler(clientFeature.Service, catalogFeature.Service),
 		Store:       storeFeature,
+		Catalog:     catalogFeature,
 		PublicAPI:   publicAPIFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,
