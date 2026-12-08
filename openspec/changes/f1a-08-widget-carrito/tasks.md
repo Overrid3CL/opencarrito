@@ -1,5 +1,16 @@
 # Tasks
 
+## 0. Aislamiento de estilos (corrección del diseño, después de la sección 4)
+
+- [ ] 0.1 `src/ui/mount.ts`: `all: initial !important` en línea sobre
+      `#opencarrito-root` y contenedor `<div class="oc-root">`, según «Interfaz»
+      de `design.md`.
+- [ ] 0.2 `src/ui/styles.css`: regla `.oc-root` como segunda regla, con la
+      tipografía que estaba en `:host`; ninguna unidad `rem`.
+- [ ] 0.3 Tests de `design.md` → «Pruebas»: regla `.oc-root`, hoja sin `rem`,
+      clase del contenedor y prioridad `important` del estilo en línea.
+- [ ] 0.4 Volver a medir el tamaño y pegar la línea de `check-size.mjs` en el PR.
+
 ## 1. Núcleo puro (`packages/core`)
 
 - [ ] 1.1 `src/money.ts` y test: `0`, `990`, `12990`, `1234567`, `999999999999`.
