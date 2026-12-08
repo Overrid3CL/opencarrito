@@ -63,4 +63,4 @@ contradicen, detente y pregunta en el issue.
 - [x] 5.3 Comprobación manual con `curl`, salida pegada en el PR: crear un pedido,
       consultarlo, y un `total_changed`.
 - [x] 5.4 `openspec validate f1a-03-pedidos --strict`.
-- [ ] 5.5 CI en verde.
+- [x] 5.5 CI en verde. Los jobs `test`, `lint`, `docker` y `govulncheck` pasaron en el PR; `e2e` no corrió ahí porque el PR estaba apilado sobre otra rama, y pasó sobre `main` después de mezclar.

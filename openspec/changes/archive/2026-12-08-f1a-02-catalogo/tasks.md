@@ -47,4 +47,4 @@
       `read_write` en el panel, sincronizar dos productos con `curl -X PUT` y ver
       la página `/catalog`.
 - [x] 4.4 `openspec validate f1a-02-catalogo --strict`.
-- [ ] 4.5 CI en verde.
+- [x] 4.5 CI en verde. Los jobs `test`, `lint`, `docker` y `govulncheck` pasaron en el PR; `e2e` no corrió ahí porque el PR estaba apilado sobre otra rama, y pasó sobre `main` después de mezclar.

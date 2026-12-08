@@ -82,4 +82,4 @@ Lee `docs/adr/0007-nucleo-de-pagos.md` antes de empezar. Si algún paso de
 - [x] 7.4 Comprobación manual en el navegador con la pasarela simulada: un pago
       aprobado y uno rechazado. Captura o salida en el PR.
 - [x] 7.5 `openspec validate f1a-04-pagos --strict`.
-- [ ] 7.6 CI en verde.
+- [x] 7.6 CI en verde. Los jobs `test`, `lint`, `docker` y `govulncheck` pasaron en el PR; `e2e` no corrió ahí porque el PR estaba apilado sobre otra rama, y pasó sobre `main` después de mezclar.
