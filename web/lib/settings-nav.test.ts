@@ -60,6 +60,17 @@ describe('resolveSettingsSections', () => {
     expect(SETTINGS_SECTION_LABELS.audit).toBe('Auditoría')
   })
 
+  it('expone la sección Tienda con store.manage', () => {
+    const section = SETTINGS_SECTIONS.find((s) => s.code === 'store')
+    expect(section?.title).toBe('Tienda')
+    expect(section?.url).toBe('/settings/store')
+    expect(section?.menuGroup).toBe('workspace')
+    expect(section?.permissions).toEqual([PERM.storeManage])
+    expect(SETTINGS_SECTION_LABELS.store).toBe('Tienda')
+    const only = resolveSettingsSections({ permissions: [PERM.storeManage] }).map((s) => s.code)
+    expect(only).toEqual(['store'])
+  })
+
   it('exposes the API keys section', () => {
     const section = resolveSettingsSections({
       permissions: ALL_PERMISSIONS,
@@ -111,7 +122,7 @@ describe('resolveSettingsSectionsByGroup', () => {
     const { workspace, advanced } = resolveSettingsSectionsByGroup({
       permissions: ALL_PERMISSIONS,
     })
-    expect(workspace.map((s) => s.code)).toEqual(['general', 'team', 'modules'])
+    expect(workspace.map((s) => s.code)).toEqual(['general', 'team', 'modules', 'store'])
     expect(advanced.map((s) => s.code)).toEqual(['audit', 'api-keys', 'danger'])
   })
 

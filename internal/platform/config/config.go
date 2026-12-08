@@ -46,15 +46,19 @@ const (
 )
 
 type Config struct {
-	Port             string
-	Database         DatabaseConfig
-	AppEnv           string
-	LogLevel         string
-	MetricsEnabled   bool
-	MetricsToken     string
-	RateLimitPerMin  int
+	Port            string
+	Database        DatabaseConfig
+	AppEnv          string
+	LogLevel        string
+	MetricsEnabled  bool
+	MetricsToken    string
+	RateLimitPerMin int
 	// APIRateLimitPerMin is the per-API-key request budget per minute of /api/v1.
 	APIRateLimitPerMin int
+	// PublicAPIRateLimitPerMin es el tope por IP y minuto de /api/public/v1.
+	PublicAPIRateLimitPerMin int
+	// PublicOrderRateLimitPerMin es el tope adicional por IP y minuto de POST /api/public/v1/orders.
+	PublicOrderRateLimitPerMin int
 	// RateLimitStore: "memory" (default) or "postgres" (shared across replicas).
 	RateLimitStore   string
 	MailDriver       string
@@ -68,9 +72,9 @@ type Config struct {
 	// AuditRetentionDays: días que se conserva el registro de auditoría
 	// (audit_log). 0 = conservar siempre (valor por defecto).
 	AuditRetentionDays int
-	SentryDSN        string
+	SentryDSN          string
 	// AuthDriver selects how panel users sign in: "workos" or "dev".
-	AuthDriver       string
+	AuthDriver string
 
 	Auth    AuthConfig
 	Session SessionConfig
@@ -102,26 +106,28 @@ func Load() Config {
 	sessionSecret := envOr("SESSION_SECRET", "dev-session-change-me")
 
 	cfg := Config{
-		Port:             port,
-		Database:         loadDatabase(),
-		AppEnv:           appEnv,
-		LogLevel:         logLevel,
-		MetricsEnabled:   os.Getenv("METRICS_ENABLED") == "true",
-		MetricsToken:     os.Getenv("METRICS_TOKEN"),
-		SentryDSN:        os.Getenv("SENTRY_DSN"),
-		Multitenant:      envOr("MULTITENANT", "true") != "false",
-		JobsEnabled:      envOr("JOBS_ENABLED", "true") != "false",
-		AuditRetentionDays: intEnv("AUDIT_RETENTION_DAYS", 0),
-		RateLimitPerMin:  intEnv("RATE_LIMIT_PER_MIN", 60),
-		APIRateLimitPerMin: intEnv("API_RATE_LIMIT_PER_MIN", 120),
-		RateLimitStore:   strings.ToLower(strings.TrimSpace(envOr("RATE_LIMIT_STORE", RateLimitStoreMemory))),
-		MailDriver:       envOr("MAIL_DRIVER", "log"),
-		MailFrom:         os.Getenv("MAIL_FROM"),
-		ResendAPIKey:     os.Getenv("RESEND_API_KEY"),
-		ShutdownTimeout:  durationEnv("SHUTDOWN_TIMEOUT", 10*time.Second),
-		HTTPReadTimeout:  durationEnv("HTTP_READ_TIMEOUT", 15*time.Second),
-		HTTPWriteTimeout: durationEnv("HTTP_WRITE_TIMEOUT", 15*time.Second),
-		AuthDriver:       envOr("AUTH_DRIVER", AuthDriverWorkOS),
+		Port:                       port,
+		Database:                   loadDatabase(),
+		AppEnv:                     appEnv,
+		LogLevel:                   logLevel,
+		MetricsEnabled:             os.Getenv("METRICS_ENABLED") == "true",
+		MetricsToken:               os.Getenv("METRICS_TOKEN"),
+		SentryDSN:                  os.Getenv("SENTRY_DSN"),
+		Multitenant:                envOr("MULTITENANT", "true") != "false",
+		JobsEnabled:                envOr("JOBS_ENABLED", "true") != "false",
+		AuditRetentionDays:         intEnv("AUDIT_RETENTION_DAYS", 0),
+		RateLimitPerMin:            intEnv("RATE_LIMIT_PER_MIN", 60),
+		APIRateLimitPerMin:         intEnv("API_RATE_LIMIT_PER_MIN", 120),
+		PublicAPIRateLimitPerMin:   intEnv("PUBLIC_API_RATE_LIMIT_PER_MIN", 120),
+		PublicOrderRateLimitPerMin: intEnv("PUBLIC_ORDER_RATE_LIMIT_PER_MIN", 20),
+		RateLimitStore:             strings.ToLower(strings.TrimSpace(envOr("RATE_LIMIT_STORE", RateLimitStoreMemory))),
+		MailDriver:                 envOr("MAIL_DRIVER", "log"),
+		MailFrom:                   os.Getenv("MAIL_FROM"),
+		ResendAPIKey:               os.Getenv("RESEND_API_KEY"),
+		ShutdownTimeout:            durationEnv("SHUTDOWN_TIMEOUT", 10*time.Second),
+		HTTPReadTimeout:            durationEnv("HTTP_READ_TIMEOUT", 15*time.Second),
+		HTTPWriteTimeout:           durationEnv("HTTP_WRITE_TIMEOUT", 15*time.Second),
+		AuthDriver:                 envOr("AUTH_DRIVER", AuthDriverWorkOS),
 		Session: SessionConfig{
 			Secret:     sessionSecret,
 			CSRFSecret: csrfSecret,
@@ -166,7 +172,6 @@ func (c Config) CookiesSecure() bool {
 	return strings.HasPrefix(strings.TrimSpace(c.Auth.AppBaseURL), "https://")
 }
 
-
 func defaultLogLevel(appEnv string) string {
 	if appEnv == "production" {
 		return "info"
@@ -187,7 +192,6 @@ func appBaseURL(port string) string {
 	}
 	return "http://localhost:" + port
 }
-
 
 func envOr(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
@@ -237,7 +241,7 @@ func loadSecretsKey() []byte {
 	if v == "" {
 		return nil
 	}
-	
+
 	// La decodificación y validación ocurre aquí, pero un error no impide
 	// el arranque: Validate() lo atrapará y fallará el boot si es inválido.
 	// Esto permite que Load() siempre devuelva un Config.

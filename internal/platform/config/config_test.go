@@ -58,14 +58,14 @@ func TestValidateSecretsKey(t *testing.T) {
 			key[i] = byte(i)
 		}
 		encoded := "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
-		
+
 		t.Setenv("OPENCARRITO_SECRETS_KEY", encoded)
 		cfg := Load()
-		
+
 		if err := cfg.Validate(); err != nil {
 			t.Errorf("Validate() with valid key should pass, got error: %v", err)
 		}
-		
+
 		if cfg.SecretsKey == nil {
 			t.Error("SecretsKey should be loaded")
 		}
@@ -73,13 +73,13 @@ func TestValidateSecretsKey(t *testing.T) {
 			t.Errorf("SecretsKey length = %d, want 32", len(cfg.SecretsKey))
 		}
 	})
-	
+
 	t.Run("key too short", func(t *testing.T) {
 		encoded := "AAECAwQFBgcICQoLDA0ODw=="
-		
+
 		t.Setenv("OPENCARRITO_SECRETS_KEY", encoded)
 		cfg := Load()
-		
+
 		err := cfg.Validate()
 		if err == nil {
 			t.Error("Validate() with 16 byte key should fail")
@@ -88,18 +88,27 @@ func TestValidateSecretsKey(t *testing.T) {
 			t.Errorf("Validate() error = %v, want error about OPENCARRITO_SECRETS_KEY", err)
 		}
 	})
-	
+
 	t.Run("no key", func(t *testing.T) {
 		cfg := Config{
 			AppEnv: "development",
 		}
-		
+
 		if err := cfg.validateSecretsKey(); err != nil {
 			t.Errorf("validateSecretsKey() without key should pass, got error: %v", err)
 		}
-		
+
 		if cfg.SecretsKey != nil {
 			t.Error("SecretsKey should be nil when not configured")
 		}
 	})
+}
+
+func TestLoad_PublicRateLimits(t *testing.T) {
+	t.Setenv("PUBLIC_API_RATE_LIMIT_PER_MIN", "15")
+	t.Setenv("PUBLIC_ORDER_RATE_LIMIT_PER_MIN", "4")
+	c := Load()
+	if c.PublicAPIRateLimitPerMin != 15 || c.PublicOrderRateLimitPerMin != 4 {
+		t.Fatalf("límites = %d y %d", c.PublicAPIRateLimitPerMin, c.PublicOrderRateLimitPerMin)
+	}
 }

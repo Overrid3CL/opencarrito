@@ -3,6 +3,7 @@ import {
   Building2,
   KeyRound,
   Receipt,
+  Store,
   ScrollText,
   ShieldCheck,
   TriangleAlert,
@@ -77,6 +78,15 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: Blocks,
     menuGroup: 'workspace',
     permissions: [PERM.settingsManage],
+  },
+  {
+    code: 'store',
+    title: 'Tienda',
+    description: 'Nombre público, entrega, dominios y claves del widget.',
+    url: '/settings/store',
+    icon: Store,
+    menuGroup: 'workspace',
+    permissions: [PERM.storeManage],
   },
   {
     code: 'audit',

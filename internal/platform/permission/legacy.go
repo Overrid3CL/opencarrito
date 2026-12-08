@@ -26,6 +26,8 @@ var legacyAdminKeys = []string{
 	"team.view", "team.manage",
 	// api keys
 	"apikey.manage",
+	// tienda (datos, dominios y claves publicables)
+	"store.manage",
 	// audit log
 	"audit.view",
 	// public links (anyone holding one sees the shared data: owner and admin only)
