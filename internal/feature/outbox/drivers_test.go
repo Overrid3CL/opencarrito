@@ -23,6 +23,58 @@ func (m *recMailer) Send(_ context.Context, msg mail.Message) error {
 	return nil
 }
 
+func TestEmailSender_CuerpoHTML(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"doctype en minúsculas", "<!doctype html><p>Hola</p>"},
+		{"mayúsculas y espacios delante", " \n<!DOCTYPE html><p>Hola</p>"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			m := &recMailer{}
+			_, err := outbox.NewEmailSender(m).Send(context.Background(), outbox.SendMessage{
+				Recipient: "ana@x.cl", Subject: "Recibimos tu pago", Body: tc.body,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(m.sent) != 1 {
+				t.Fatalf("sent = %+v", m.sent)
+			}
+			got := m.sent[0]
+			if got.To != "ana@x.cl" || got.Subject != "Recibimos tu pago" {
+				t.Fatalf("destinatario o asunto = %+v", got)
+			}
+			if got.HTML != tc.body {
+				t.Fatalf("HTML = %q, want the original body", got.HTML)
+			}
+			if got.Body != "" {
+				t.Fatalf("Body = %q, want empty so the mailer derives the text version", got.Body)
+			}
+		})
+	}
+}
+
+func TestEmailSender_CuerpoDeTexto(t *testing.T) {
+	m := &recMailer{}
+	body := "Hola.\nPedido 12 listo."
+	_, err := outbox.NewEmailSender(m).Send(context.Background(), outbox.SendMessage{
+		Recipient: " ana@x.cl ", Subject: "Asunto", Body: body,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.sent) != 1 {
+		t.Fatalf("sent = %+v", m.sent)
+	}
+	got := m.sent[0]
+	if got.To != "ana@x.cl" || got.Subject != "Asunto" || got.Body != body || got.HTML != "" {
+		t.Fatalf("plain text changed behavior: %+v", got)
+	}
+}
+
 func TestEmailSender_DeliversThroughMailer(t *testing.T) {
 	m := &recMailer{}
 	_, err := outbox.NewEmailSender(m).Send(context.Background(), outbox.SendMessage{
