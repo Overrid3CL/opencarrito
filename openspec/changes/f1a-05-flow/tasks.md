@@ -2,11 +2,11 @@
 
 ## 1. Verificar la documentación de Flow (bloquea todo lo demás)
 
-- [ ] 1.1 Leer la documentación oficial de la API de Flow y escribir
+- [x] 1.1 Leer la documentación oficial de la API de Flow y escribir
       `docs/pasarelas/flow.md` con la estructura de `design.md`. Cada dato con su enlace.
-- [ ] 1.2 Comparar con la tabla «Lo que creemos de Flow» de `design.md` y anotar
+- [x] 1.2 Comparar con la tabla «Lo que creemos de Flow» de `design.md` y anotar
       en el PR cada diferencia.
-- [ ] 1.3 Revisar la lista «Detente y pregunta» de `design.md`. Si alguna condición
+- [x] 1.3 Revisar la lista «Detente y pregunta» de `design.md`. Si alguna condición
       se cumple, o si no pudiste abrir la documentación, **detente aquí** y
       escribe en el issue. No sigas con la sección 3.
 
@@ -62,9 +62,9 @@ La compra contra el ambiente de pruebas de Flow **no** es parte de este change:
 es `f1a-12-verificar-flow`. Este PR se mezcla sin ella. El agente **no**
 inventa su resultado.
 
-- [ ] 6.1 Escribir en `docs/pasarelas/flow.md`, sección «Datos de prueba», el
+- [x] 6.1 Escribir en `docs/pasarelas/flow.md`, sección «Datos de prueba», el
       procedimiento paso a paso para la compra de prueba.
-- [ ] 6.2 Escribir en `docs/pasarelas/flow.md` la sección «Estado de
+- [x] 6.2 Escribir en `docs/pasarelas/flow.md` la sección «Estado de
       verificación» con el contenido de `design.md`.
 
 ## 7. Listo
