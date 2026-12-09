@@ -2,7 +2,7 @@
 
 ## 0. Aislamiento de estilos (corrección del diseño, después de la sección 4)
 
-- [ ] 0.1 `src/ui/mount.ts`: `all: initial !important` en línea sobre
+- [x] 0.1 `src/ui/mount.ts`: `all: initial !important` en línea sobre
       `#opencarrito-root` y contenedor `<div class="oc-root">`, según «Interfaz»
       de `design.md`.
 - [ ] 0.2 `src/ui/styles.css`: regla `.oc-root` como segunda regla, con la

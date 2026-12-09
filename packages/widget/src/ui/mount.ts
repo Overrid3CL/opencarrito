@@ -10,6 +10,7 @@ export function mountWidget(store: Store, options: { testMode: boolean }) {
     host.id = 'opencarrito-root'
     document.body.appendChild(host)
   }
+  host.style.setProperty('all', 'initial', 'important')
   if (host.shadowRoot) return
 
   const shadow = host.attachShadow({ mode: 'open' })
@@ -17,6 +18,7 @@ export function mountWidget(store: Store, options: { testMode: boolean }) {
   style.textContent = styles
   shadow.appendChild(style)
   const container = document.createElement('div')
+  container.className = 'oc-root'
   shadow.appendChild(container)
   render(h(App, { store, testMode: options.testMode }), container)
 }
