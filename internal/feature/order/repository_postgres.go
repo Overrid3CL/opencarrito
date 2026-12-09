@@ -217,8 +217,16 @@ func scanOrder(row rowScanner) (Order, error) {
 	return o, nil
 }
 
+type itemQueryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
 func (r *PostgresRepository) loadItems(ctx context.Context, orgID, orderID string) ([]pricing.PricedLine, error) {
-	rows, err := r.db.QueryContext(ctx, `
+	return queryItems(ctx, r.db, orgID, orderID)
+}
+
+func queryItems(ctx context.Context, q itemQueryer, orgID, orderID string) ([]pricing.PricedLine, error) {
+	rows, err := q.QueryContext(ctx, `
 		SELECT product_id, name, unit_price, quantity, total, url, image_url
 		FROM order_items WHERE org_id = $1 AND order_id = $2 ORDER BY position`, orgID, orderID)
 	if err != nil {

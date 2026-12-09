@@ -8,7 +8,7 @@
 
 ## 2. Renderizado
 
-- [ ] 2.1 `internal/feature/order`: `ItemsTx` con test.
+- [x] 2.1 `internal/feature/order`: `ItemsTx` con test.
 - [ ] 2.2 `internal/feature/ordermail/{view.go,render.go}` y las dos plantillas.
 - [ ] 2.3 `render_test.go`: escenarios «Pedido con despacho», «Pedido con retiro»,
       «Tienda con correo de avisos», «Tienda sin correo de avisos», «Pedido de
