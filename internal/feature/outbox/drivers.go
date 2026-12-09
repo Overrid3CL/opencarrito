@@ -55,7 +55,12 @@ func (s *EmailSender) Send(ctx context.Context, msg SendMessage) (SendResult, er
 	if strings.TrimSpace(msg.Subject) == "" && strings.TrimSpace(msg.Body) == "" {
 		return SendResult{}, PermanentError(errEmailNoContent)
 	}
-	if err := s.mailer.Send(ctx, mail.Message{To: to, Subject: msg.Subject, Body: msg.Body}); err != nil {
+	out := mail.Message{To: to, Subject: msg.Subject, Body: msg.Body}
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(msg.Body)), "<!doctype html") {
+		// Body vacío: el mailer deriva el texto a partir del HTML, como ya hace.
+		out = mail.Message{To: to, Subject: msg.Subject, HTML: msg.Body}
+	}
+	if err := s.mailer.Send(ctx, out); err != nil {
 		// mail.Mailer no distingue 4xx de 5xx: se reintenta con backoff y, si el
 		// error persiste, el mensaje acaba en "dead" para revisión del operador.
 		return SendResult{}, RetryableError(err)

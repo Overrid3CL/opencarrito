@@ -311,6 +311,37 @@ func TestMarcaDeRevision_MarcarParaRevision(t *testing.T) {
 	}
 }
 
+func TestItemsTx_LeeLasLineasDentroDeLaTransaccion(t *testing.T) {
+	f := newFixture(t)
+	got, _, err := f.svc.Create(context.Background(), f.principal(false), input("polera-negra", 2, "delivery", 29970))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx := begin(t, f.db)
+	defer func() { _ = tx.Rollback() }()
+	locked, err := f.svc.GetForUpdate(context.Background(), tx, f.orgID, got.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(locked.Items) != 0 {
+		t.Fatalf("GetForUpdate trajo líneas: %+v", locked.Items)
+	}
+	items, err := f.svc.ItemsTx(context.Background(), tx, f.orgID, got.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Name != "Polera negra" || items[0].Quantity != 2 || items[0].Total != 25980 {
+		t.Fatalf("líneas %+v", items)
+	}
+	other, err := f.svc.ItemsTx(context.Background(), tx, "otra-organizacion", got.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(other) != 0 {
+		t.Fatalf("otra organización vio las líneas: %+v", other)
+	}
+}
+
 func TestGetForUpdate_SinLineas(t *testing.T) {
 	f := newFixture(t)
 	got, _, err := f.svc.Create(context.Background(), f.principal(false), input("polera-negra", 2, "delivery", 29970))

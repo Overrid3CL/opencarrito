@@ -23,6 +23,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
+	"github.com/Overrid3CL/opencarrito/internal/feature/ordermail"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
 	"github.com/Overrid3CL/opencarrito/internal/feature/payment"
@@ -187,6 +188,8 @@ func main() {
 		os.Exit(1)
 	}
 	paymentFeature.Fake = installDevGateway(payRegistry, cfg)
+	orderMail := ordermail.New(storeFeature.Service, orderFeature.Service, cfg.Auth.AppBaseURL)
+	paymentFeature.Service.OnPaid(orderMail.PaidHook)
 	publicAPIFeature.Gateways = payRegistry
 	publicAPIFeature.Routes.CreatePayment = paymentFeature.Public.Start
 	publicAPIFeature.Routes.PaymentReturn = paymentFeature.Public.Return

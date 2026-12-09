@@ -157,6 +157,11 @@ func (s *Service) GetForUpdate(ctx context.Context, tx *sql.Tx, orgID, id string
 	return s.repo.getForUpdate(ctx, tx, orgID, id)
 }
 
+// ItemsTx lee las líneas del pedido dentro de tx. GetForUpdate no las trae.
+func (s *Service) ItemsTx(ctx context.Context, tx *sql.Tx, orgID, orderID string) ([]pricing.PricedLine, error) {
+	return queryItems(ctx, tx, orgID, orderID)
+}
+
 // MarkPaid pasa el pedido a pagado dentro de la transacción del llamador.
 // Es el único código que hace ese cambio. Acepta pending_payment y expired.
 func (s *Service) MarkPaid(ctx context.Context, tx *sql.Tx, orgID, id string, paidAt time.Time) error {
