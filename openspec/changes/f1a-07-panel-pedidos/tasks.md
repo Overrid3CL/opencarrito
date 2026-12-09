@@ -17,7 +17,7 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 
 - [x] 2.1 `permissions.go`; claves en `permission/legacy.go` (admin y member) y
       `web/lib/permissions.ts`.
-- [ ] 2.2 `handler_panel.go`, `dto_panel.go`, `routes.go`; montar en `router.go`;
+- [x] 2.2 `handler_panel.go`, `dto_panel.go`, `routes.go`; montar en `router.go`;
       pasar `paymentFeature.Service` como `PaymentLister` en `cmd/api/main.go`.
 - [ ] 2.3 Tests de handler: «Usuario sin el permiso», «Estado inválido», «Pedido
       de otra organización», «Sin rutas de escritura», y las props de `Show` para

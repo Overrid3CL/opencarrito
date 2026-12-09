@@ -192,6 +192,7 @@ func main() {
 	publicAPIFeature.Routes.PaymentReturn = paymentFeature.Public.Return
 	publicAPIFeature.Routes.GatewayHook = paymentFeature.Public.Hook
 	orderFeature.Public.SetPaymentStatusSource(paymentFeature.Service)
+	orderFeature.Panel = order.NewPanelHandler(orderFeature.Service, paymentFeature.Service)
 
 	homeFeature, err := home.New(db)
 	if err != nil {
@@ -240,6 +241,7 @@ func main() {
 		Catalog:     catalogFeature,
 		PublicAPI:   publicAPIFeature,
 		Payment:     paymentFeature,
+		Order:       orderFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,
 		Assistant:   assistantFeature,

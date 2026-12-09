@@ -15,6 +15,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
+	"github.com/Overrid3CL/opencarrito/internal/feature/order"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
 	"github.com/Overrid3CL/opencarrito/internal/feature/payment"
@@ -60,6 +61,8 @@ type Features struct {
 	Payment *payment.Feature
 	// Catalog es /catalog (solo lectura) y el servicio que usa /api/v1/catalog.
 	Catalog *catalog.Feature
+	// Order es /orders (solo lectura) en el panel.
+	Order *order.Feature
 	// Search is the global search endpoint (GET /search, header Ctrl/Cmd+K).
 	// Optional; features register their sources on Search.Service.
 	Search *search.Feature
@@ -213,6 +216,9 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 			}
 			if features.Catalog != nil {
 				catalog.RegisterRoutes(r, features.Catalog.Handler)
+			}
+			if features.Order != nil && features.Order.Panel != nil {
+				order.RegisterRoutes(r, features.Order.Panel)
 			}
 			if features.Home != nil && features.Home.Handler != nil {
 				home.RegisterRoutes(r, features.Home.Handler)
