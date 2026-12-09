@@ -25,12 +25,24 @@ describe('styles', () => {
   })
 
   it('Estilos agresivos del sitio', () => {
-    expect(css.trimStart().startsWith(':host { all: initial')).toBe(true)
+    const rules = css
+      .split('}')
+      .map((rule) => rule.trim())
+      .filter((rule) => rule.length > 0)
+    expect(rules[0]?.startsWith(':host { all: initial')).toBe(true)
+    expect(rules[1]?.startsWith('.oc-root { all: initial')).toBe(true)
+    expect(css).not.toMatch(/\brem\b/)
+
     const store = createStore({ publicKey: TEST_KEY, events: createEventBus(), storage: emptyStorage() })
     stores.push(store)
     mountWidget(store, { testMode: false })
-    const style = document.getElementById('opencarrito-root')?.shadowRoot?.querySelector('style')
+    const host = document.getElementById('opencarrito-root')
+    const shadow = host?.shadowRoot
+    const style = shadow?.querySelector('style')
     expect(style?.textContent?.trimStart().startsWith(':host { all: initial')).toBe(true)
+    expect(shadow?.querySelector('.oc-root')).toBeTruthy()
+    expect(host?.style.getPropertyValue('all')).toBe('initial')
+    expect(host?.style.getPropertyPriority('all')).toBe('important')
   })
 
   it('Color de marca', () => {

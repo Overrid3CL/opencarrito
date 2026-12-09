@@ -7,7 +7,7 @@
       de `design.md`.
 - [x] 0.2 `src/ui/styles.css`: regla `.oc-root` como segunda regla, con la
       tipografía que estaba en `:host`; ninguna unidad `rem`.
-- [ ] 0.3 Tests de `design.md` → «Pruebas»: regla `.oc-root`, hoja sin `rem`,
+- [x] 0.3 Tests de `design.md` → «Pruebas»: regla `.oc-root`, hoja sin `rem`,
       clase del contenedor y prioridad `important` del estilo en línea.
 - [ ] 0.4 Volver a medir el tamaño y pegar la línea de `check-size.mjs` en el PR.
 
