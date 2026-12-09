@@ -47,4 +47,4 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 - [x] 4.3 `cd web && bunx playwright test`.
 - [x] 4.4 Capturas del listado y del detalle (con aviso de revisión) en el PR.
 - [x] 4.5 `openspec validate f1a-07-panel-pedidos --strict`.
-- [ ] 4.6 CI en verde.
+- [x] 4.6 CI en verde.
