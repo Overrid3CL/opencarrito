@@ -10,7 +10,7 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
       escenario de «Filtros y búsqueda» (incluida una búsqueda con `%` y `_` literales).
 - [x] 1.2 `internal/feature/payment/panel.go`: `ListByOrder` y `ListForPanel`. Test
       de «Pedido con un intento fallido y uno pagado».
-- [ ] 1.3 `isolation_test.go` de `order` y de `payment`: escenarios de
+- [x] 1.3 `isolation_test.go` de `order` y de `payment`: escenarios de
       «Aislamiento entre organizaciones».
 
 ## 2. Servidor

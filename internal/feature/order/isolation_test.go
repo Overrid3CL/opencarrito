@@ -1,7 +1,9 @@
 package order_test
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -55,6 +57,51 @@ func TestTokenDeOtraTiendaDeOtroModoDesconocidoOMalFormado(t *testing.T) {
 		}
 		if errorCore(t, rec) != first {
 			t.Fatalf("caso %d cuerpo %s distinto de %s", i, rec.Body.String(), first)
+		}
+	}
+}
+
+func TestAislamientoEntreOrganizaciones_PedidoDeOtraOrganizacion(t *testing.T) {
+	a := newFixture(t)
+	b := newFixture(t)
+	in := input("polera-negra", 2, "delivery", 29970)
+	other, _, err := b.svc.Create(context.Background(), b.principal(true), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = a.svc.GetByID(context.Background(), a.orgID, other.ID)
+	if !errors.Is(err, order.ErrNotFound) {
+		t.Fatalf("la organización A vio el pedido de B: %v", err)
+	}
+	got, err := b.svc.GetByID(context.Background(), b.orgID, other.ID)
+	if err != nil || got.ID != other.ID {
+		t.Fatalf("B no recuperó su pedido: %v", err)
+	}
+}
+
+func TestAislamientoEntreOrganizaciones_Listado(t *testing.T) {
+	a := newFixture(t)
+	b := newFixture(t)
+	inA := input("polera-negra", 2, "delivery", 29970)
+	inA.Customer.Email = "tienda-a@example.com"
+	inB := input("polera-negra", 2, "delivery", 29970)
+	inB.Customer.Email = "tienda-b@example.com"
+	if _, _, err := a.svc.Create(context.Background(), a.principal(true), inA); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := b.svc.Create(context.Background(), b.principal(true), inB); err != nil {
+		t.Fatal(err)
+	}
+	rows, total, err := a.svc.List(context.Background(), a.orgID, order.ListFilter{Livemode: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 1 || len(rows) != 1 || rows[0].CustomerEmail != "tienda-a@example.com" {
+		t.Fatalf("listado de A: %+v total %d", rows, total)
+	}
+	for _, row := range rows {
+		if row.CustomerEmail == "tienda-b@example.com" {
+			t.Fatal("el listado de A incluye un pedido de B")
 		}
 	}
 }
