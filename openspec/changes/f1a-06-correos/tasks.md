@@ -20,7 +20,7 @@
 
 ## 3. Encolado
 
-- [ ] 3.1 `ordermail.go`: `Service` y `PaidHook`.
+- [x] 3.1 `ordermail.go`: `Service` y `PaidHook`.
 - [ ] 3.2 Tests contra Postgres: «La transacción se revierte» (hacer `Rollback` y
       contar `outbound_messages`) y «Encolado repetido».
 - [ ] 3.3 `cmd/api/main.go`: registrar el hook.
