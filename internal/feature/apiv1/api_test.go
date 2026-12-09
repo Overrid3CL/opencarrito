@@ -76,7 +76,7 @@ func setup(t *testing.T) *env {
 	r := chi.NewRouter()
 	r.Use(appmw.RequestID)
 	r.Use(httpx.FormMiddleware) // as in production: must not eat /api bodies
-	apiv1.RegisterRoutes(r, apiv1.NewHandler(svc), auth.Middleware)
+	apiv1.RegisterRoutes(r, apiv1.NewHandler(svc, nil), auth.Middleware)
 
 	e := &env{
 		db: db, handler: r, repo: repo,

@@ -1,14 +1,17 @@
 package apiv1
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/apikey"
+	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
 	"github.com/Overrid3CL/opencarrito/internal/platform/httpx"
+	"github.com/Overrid3CL/opencarrito/internal/platform/scope"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -19,11 +22,20 @@ const (
 
 // Handler serves /api/v1. It reuses client.Service for every business rule; the
 // request context (organization, actor) is injected by the apikey middleware.
-type Handler struct {
-	clients *client.Service
+// CatalogService es la parte del catálogo que usa esta API.
+type CatalogService interface {
+	Sync(ctx context.Context, sc scope.Scope, products []catalog.Product) (catalog.SyncResult, error)
+	List(ctx context.Context, orgID string, includeArchived bool) ([]catalog.Product, error)
 }
 
-func NewHandler(clients *client.Service) *Handler { return &Handler{clients: clients} }
+type Handler struct {
+	clients *client.Service
+	catalog CatalogService
+}
+
+func NewHandler(clients *client.Service, catalog CatalogService) *Handler {
+	return &Handler{clients: clients, catalog: catalog}
+}
 
 // Me returns the organization and key behind the credential.
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {

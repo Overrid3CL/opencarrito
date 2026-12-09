@@ -1,0 +1,36 @@
+// Package catalog guarda el catálogo de productos de una organización: la fuente
+// de nombres y precios que el servidor usa para crear pedidos.
+package catalog
+
+import (
+	"database/sql"
+	_ "embed"
+
+	"github.com/Overrid3CL/opencarrito/internal/platform/config"
+	"github.com/Overrid3CL/opencarrito/internal/platform/database"
+)
+
+//go:embed migrations/310_catalog.sql
+var migration310 string
+
+func Migrations() []database.Migration {
+	return []database.Migration{
+		{Version: "310", Name: "catalog", SQL: migration310},
+	}
+}
+
+// Feature agrupa handler, servicio y repositorio para el cableado.
+type Feature struct {
+	Handler *Handler
+	Service *Service
+	Repo    *PostgresRepository
+}
+
+func New(db *sql.DB, _ config.Config) (*Feature, error) {
+	if err := database.RunMigrations(db, Migrations()); err != nil {
+		return nil, err
+	}
+	repo := NewPostgresRepository(db)
+	svc := NewService(repo)
+	return &Feature{Handler: NewHandler(svc), Service: svc, Repo: repo}, nil
+}

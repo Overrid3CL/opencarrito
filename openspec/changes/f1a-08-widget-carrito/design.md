@@ -162,11 +162,27 @@ ui/styles.css      importado como texto (?inline) e inyectado en el shadow root
 **Interfaz:**
 
 - `ui/mount.ts`: crea `<div id="opencarrito-root">` al final de `<body>` si no
-  existe, `attachShadow({ mode: 'open' })`, inserta `<style>` con `styles.css`
-  y monta Preact.
-- `:host { all: initial; }` como primera regla para cortar la herencia del sitio.
-  Las variables `--oc-*` se leen con `var(--oc-color-primary, #111827)` etc.,
-  de modo que el sitio las define en `:root` o en `#opencarrito-root`.
+  existe, le pone `style.setProperty('all', 'initial', 'important')`,
+  `attachShadow({ mode: 'open' })`, inserta `<style>` con `styles.css` y monta
+  Preact dentro de un contenedor `<div class="oc-root">`.
+- **Aislamiento en dos capas.** `:host { all: initial; }` sigue siendo la
+  primera regla, pero **no alcanza**: una regla del sitio que llegue al `div`
+  anfitrión (por ejemplo `* { font-size: 40px }`) le gana a `:host`, y el panel
+  hereda ese valor. Por eso:
+  1. El anfitrión lleva `all: initial !important` en línea (lo pone `mount.ts`).
+     Un estilo en línea con `!important` le gana a cualquier regla del sitio,
+     incluido `div { display: none !important }`.
+  2. La segunda regla de la hoja es
+     `.oc-root { all: initial; display: block; color: var(--oc-color-text, #111827); font-family: var(--oc-font-family, system-ui, sans-serif); font-size: 16px; line-height: 1.45; }`.
+     Los selectores del sitio no entran al shadow root, así que nada puede
+     pisar esta regla, y `all: initial` corta lo que venga heredado del anfitrión.
+     Las propiedades tipográficas que antes iban en `:host` van aquí.
+- **Sin `rem`.** `rem` se mide contra el `font-size` de `<html>` del sitio
+  (`html { font-size: 62.5% }` es habitual) y deforma el panel. La hoja usa
+  `px`, o `em` relativos a los 16 px de `.oc-root`.
+- Las variables `--oc-*` se leen con `var(--oc-color-primary, #111827)` etc.,
+  de modo que el sitio las define en `:root` o en `#opencarrito-root`
+  (`all: initial` no borra las propiedades personalizadas).
 - Panel lateral derecho, ancho máximo 420 px, 100 % en pantallas angostas, con
   un velo detrás. `role="dialog"`, `aria-modal="true"`, `aria-label="Carrito de compras"`.
 - Al abrir: guardar `document.activeElement`, `document.documentElement.style.overflow = 'hidden'`,
@@ -216,7 +232,11 @@ cantidad de {nombre}», «Disminuir cantidad de {nombre}», «Quitar {nombre}».
   del shadow root usar `document.getElementById('opencarrito-root')!.shadowRoot!`.
   jsdom no aplica CSS: los escenarios «Estilos agresivos del sitio» y «Color de
   marca» se prueban en `f1a-10` con Playwright; aquí se comprueba que la primera
-  regla de la hoja es `:host { all: initial` y que los colores usan `var(--oc-…)`.
+  regla de la hoja es `:host { all: initial`, que existe la regla `.oc-root`
+  y empieza por `all: initial`, que la hoja no contiene la unidad `rem`, que
+  los colores usan `var(--oc-…)`, que el contenedor montado tiene la clase
+  `oc-root` y que el anfitrión tiene `all: initial` en línea con prioridad
+  `important` (`host.style.getPropertyPriority('all')`).
 
 ### Tamaño
 
@@ -233,8 +253,14 @@ medido se informa en el PR.
 
 ## Risks / Trade-offs
 
-- **`:host { all: initial }`** corta la herencia, incluida la tipografía del
-  sitio. El comerciante la recupera con `--oc-font-family`.
+- **`all: initial`** en el anfitrión y en `.oc-root` corta la herencia, incluida
+  la tipografía del sitio. El comerciante la recupera con `--oc-font-family`.
+- **El aislamiento se comprobó en Chromium** con el CSS del escenario «Estilos
+  agresivos del sitio» y con uno más duro (`* { font-size: 40px !important;
+  text-transform: uppercase !important }`, `div { display: none !important }`,
+  `html` a 40 px): con las dos capas y sin `rem` el panel mide lo mismo que en
+  una página limpia. Solo con `:host { all: initial }` el botón «Continuar»
+  pasaba de 47 a 82 px de alto.
 - **`MutationObserver` en todo el documento** tiene costo en sitios que mutan
   mucho. Se agrupa por cuadro y solo consulta dos selectores.
 - **El precio mostrado es el del HTML**, que puede no coincidir con el

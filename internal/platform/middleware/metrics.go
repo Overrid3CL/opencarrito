@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Overrid3CL/opencarrito/internal/platform/publiclink"
+	"github.com/Overrid3CL/opencarrito/internal/platform/redact"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/prometheus/client_golang/prometheus"
@@ -38,7 +38,7 @@ func Metrics(next http.Handler) http.Handler {
 
 		route := chi.RouteContext(r.Context()).RoutePattern()
 		if route == "" {
-			route = publiclink.RedactPath(r.URL.Path)
+			route = redact.Path(r.URL.Path)
 		}
 		status := strconv.Itoa(ww.Status())
 		httpRequestsTotal.WithLabelValues(r.Method, route, status).Inc()

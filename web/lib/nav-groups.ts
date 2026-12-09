@@ -1,4 +1,4 @@
-/** Sidebar / breadcrumb label for the main field-service nav group (clients, subjects, work). */
+/** Sidebar / breadcrumb label for the main field-service nav group (clients, catalog, subjects, work). */
 export const OPERATION_NAV_GROUP_LABEL = 'Operación'
 
 /** Default landing when navigating to the operation group from breadcrumbs. */

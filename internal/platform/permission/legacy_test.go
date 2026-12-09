@@ -14,16 +14,18 @@ var wantAdminKeys = []string{
 	"apikey.manage",
 	"assistant.use",
 	"audit.view",
+	"catalog.view",
 	"client.archive", "client.create", "client.edit", "client.restore",
 	"client.view_internal_notes",
 	"publiclink.manage",
 	"settings.manage",
+	"store.manage",
 	"team.manage", "team.view",
 }
 
 // wantMemberKeys is the exact member snapshot: members may add clients and
 // nothing else (the pre-RBAC behaviour).
-var wantMemberKeys = []string{"client.create"}
+var wantMemberKeys = []string{"catalog.view", "client.create"}
 
 func TestLegacySetForRole(t *testing.T) {
 	withRegistry(t,
@@ -101,7 +103,7 @@ func TestLegacyMemberExcludesAdministrativeKeys(t *testing.T) {
 		"client.edit", "client.archive", "client.restore", "client.view_internal_notes",
 		"settings.manage", "settings.delete_org",
 		"team.view", "team.manage",
-		"apikey.manage", "audit.view", "publiclink.manage",
+		"apikey.manage", "audit.view", "publiclink.manage", "store.manage",
 	}
 	for _, key := range excluded {
 		t.Run(key, func(t *testing.T) {

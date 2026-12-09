@@ -17,6 +17,8 @@ import "github.com/Overrid3CL/opencarrito/internal/platform/orgctx"
 // registered key except settings.delete_org, which stays with the owner base
 // role (the sync test pins this difference).
 var legacyAdminKeys = []string{
+	// catalog (lo ve también un member: es de solo lectura)
+	"catalog.view",
 	// client
 	"client.create", "client.edit", "client.archive", "client.restore",
 	"client.view_internal_notes",
@@ -26,6 +28,8 @@ var legacyAdminKeys = []string{
 	"team.view", "team.manage",
 	// api keys
 	"apikey.manage",
+	// tienda (datos, dominios y claves publicables)
+	"store.manage",
 	// audit log
 	"audit.view",
 	// public links (anyone holding one sees the shared data: owner and admin only)
@@ -36,9 +40,10 @@ var legacyAdminKeys = []string{
 
 // legacyMemberKeys is the set of the built-in `member` role. In single-tenant
 // mode every user after the first joins the default organization as `member`,
-// and the UI always offered "Nuevo cliente" to every role, so members may
-// create clients and nothing else.
+// and the UI always offered "Nuevo cliente" to every role. Members may create
+// clients and see the catalog (solo lectura).
 var legacyMemberKeys = []string{
+	"catalog.view",
 	"client.create",
 }
 

@@ -18,13 +18,18 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/assistant"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
+	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
+	"github.com/Overrid3CL/opencarrito/internal/feature/order"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
+	"github.com/Overrid3CL/opencarrito/internal/feature/payment"
+	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
+	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/database"
@@ -156,6 +161,38 @@ func main() {
 		os.Exit(1)
 	}
 
+	storeFeature, err := store.New(db, cfg)
+	if err != nil {
+		slog.Error("store feature init failed", "err", err)
+		os.Exit(1)
+	}
+	catalogFeature, err := catalog.New(db, cfg)
+	if err != nil {
+		slog.Error("catalog feature init failed", "err", err)
+		os.Exit(1)
+	}
+	publicAPIFeature := publicapi.New(storeFeature.Service, cfg)
+	publicAPIFeature.Routes.Config = publicAPIFeature.ServeConfig
+	orderFeature, err := order.New(db, cfg, storeFeature.Service, catalogFeature.Service)
+	if err != nil {
+		slog.Error("order feature init failed", "err", err)
+		os.Exit(1)
+	}
+	publicAPIFeature.Routes.CreateOrder = orderFeature.Public.Create
+	publicAPIFeature.Routes.GetOrder = orderFeature.Public.Get
+	payRegistry := payment.NewRegistry()
+	paymentFeature, err := payment.New(db, cfg, orderFeature.Service, storeFeature.Service, payRegistry)
+	if err != nil {
+		slog.Error("payment feature init failed", "err", err)
+		os.Exit(1)
+	}
+	paymentFeature.Fake = installDevGateway(payRegistry, cfg)
+	publicAPIFeature.Gateways = payRegistry
+	publicAPIFeature.Routes.CreatePayment = paymentFeature.Public.Start
+	publicAPIFeature.Routes.PaymentReturn = paymentFeature.Public.Return
+	publicAPIFeature.Routes.GatewayHook = paymentFeature.Public.Hook
+	orderFeature.Public.SetPaymentStatusSource(paymentFeature.Service)
+
 	homeFeature, err := home.New(db)
 	if err != nil {
 		slog.Error("home feature init failed", "err", err)
@@ -198,7 +235,11 @@ func main() {
 		Outbox:      outboxFeature,
 		AuditLog:    auditLogFeature,
 		APIKeys:     apiKeyFeature,
-		APIV1:       apiv1.NewHandler(clientFeature.Service),
+		APIV1:       apiv1.NewHandler(clientFeature.Service, catalogFeature.Service),
+		Store:       storeFeature,
+		Catalog:     catalogFeature,
+		PublicAPI:   publicAPIFeature,
+		Payment:     paymentFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,
 		Assistant:   assistantFeature,
@@ -219,6 +260,8 @@ func main() {
 			rateLimitJobs,
 			publicLinkFeature.Jobs(),
 			outboxFeature.Jobs(),
+			orderFeature.Jobs(),
+			paymentFeature.Jobs(),
 			audit.CleanupJobs(auditLogFeature.Recorder, cfg.AuditRetentionDays), // vacío con AUDIT_RETENTION_DAYS=0
 		} {
 			if err := scheduler.RegisterAll(js...); err != nil {

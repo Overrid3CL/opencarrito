@@ -73,3 +73,7 @@
 170 rate_limit_counters
 215 assistant_usages
 230 outbound_messages
+300 stores
+310 catalog
+320 orders
+330 payments
