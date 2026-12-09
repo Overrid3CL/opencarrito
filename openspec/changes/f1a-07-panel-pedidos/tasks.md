@@ -42,9 +42,9 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 
 ## 4. Listo
 
-- [ ] 4.1 `make lint && make test`.
-- [ ] 4.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 4.3 `cd web && bunx playwright test`.
-- [ ] 4.4 Capturas del listado y del detalle (con aviso de revisión) en el PR.
-- [ ] 4.5 `openspec validate f1a-07-panel-pedidos --strict`.
+- [x] 4.1 `make lint && make test`.
+- [x] 4.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 4.3 `cd web && bunx playwright test`.
+- [x] 4.4 Capturas del listado y del detalle (con aviso de revisión) en el PR.
+- [x] 4.5 `openspec validate f1a-07-panel-pedidos --strict`.
 - [ ] 4.6 CI en verde.
