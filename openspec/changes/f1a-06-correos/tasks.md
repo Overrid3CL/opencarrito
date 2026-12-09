@@ -2,7 +2,7 @@
 
 ## 1. Outbox
 
-- [ ] 1.1 `internal/feature/outbox/drivers.go`: cuerpos HTML como HTML. Tests de
+- [x] 1.1 `internal/feature/outbox/drivers.go`: cuerpos HTML como HTML. Tests de
       los dos escenarios de «Cuerpos HTML enviados como HTML» con un `mail.Mailer`
       de prueba que captura el `mail.Message`.
 
