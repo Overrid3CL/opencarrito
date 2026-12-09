@@ -35,7 +35,7 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 - [x] 3.3 `web/pages/Orders/Show.tsx`: cabecera, aviso de revisión, aviso de
       prueba, líneas, totales, comprador, entrega, pagos con su bitácora.
 - [x] 3.4 Menú lateral y migas de pan.
-- [ ] 3.5 Prueba de punta a punta en `web/e2e/orders.spec.ts`: entrar con el login
+- [x] 3.5 Prueba de punta a punta en `web/e2e/orders.spec.ts`: entrar con el login
       de desarrollo, abrir `/orders` y `/orders?mode=test` y ver el estado vacío
       con su enlace a Configuración → Tienda. La prueba con un pedido real en el
       listado llega en `f1a-10-astro`, que trae los datos de ejemplo.
