@@ -5,7 +5,7 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 
 ## 1. Lecturas
 
-- [ ] 1.1 `internal/feature/order/list.go` y la consulta en el repositorio. Tests
+- [x] 1.1 `internal/feature/order/list.go` y la consulta en el repositorio. Tests
       contra Postgres de «Listado de pedidos», «Separación por modo» y cada
       escenario de «Filtros y búsqueda» (incluida una búsqueda con `%` y `_` literales).
 - [ ] 1.2 `internal/feature/payment/panel.go`: `ListByOrder` y `ListForPanel`. Test
