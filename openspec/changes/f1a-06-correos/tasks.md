@@ -10,7 +10,7 @@
 
 - [x] 2.1 `internal/feature/order`: `ItemsTx` con test.
 - [x] 2.2 `internal/feature/ordermail/{view.go,render.go}` y las dos plantillas.
-- [ ] 2.3 `render_test.go`: escenarios «Pedido con despacho», «Pedido con retiro»,
+- [x] 2.3 `render_test.go`: escenarios «Pedido con despacho», «Pedido con retiro»,
       «Tienda con correo de avisos», «Tienda sin correo de avisos», «Pedido de
       prueba», «Nombre con HTML» y «Sin recursos externos ni token». Además un
       caso con todos los campos opcionales vacíos y otro con nombres de 120 caracteres.
