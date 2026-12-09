@@ -30,7 +30,7 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 ## 3. Panel
 
 - [x] 3.1 `web/lib/orders.ts` con la tabla de textos de `design.md` y su test.
-- [ ] 3.2 `web/pages/Orders/Index.tsx`: tabla, selector de modo, filtros,
+- [x] 3.2 `web/pages/Orders/Index.tsx`: tabla, selector de modo, filtros,
       búsqueda, paginación, estado vacío.
 - [ ] 3.3 `web/pages/Orders/Show.tsx`: cabecera, aviso de revisión, aviso de
       prueba, líneas, totales, comprador, entrega, pagos con su bitácora.
