@@ -30,9 +30,9 @@
 
 ## 4. Listo
 
-- [ ] 4.1 `make lint && make test`.
-- [ ] 4.2 Comprobación manual con `MAIL_DRIVER=log`: completar una compra con la
+- [x] 4.1 `make lint && make test`.
+- [x] 4.2 Comprobación manual con `MAIL_DRIVER=log`: completar una compra con la
       pasarela simulada y pegar en el PR las dos líneas de log del envío. Adjuntar
       una captura de cada correo renderizado en un navegador (abrir los archivos de `testdata/`).
-- [ ] 4.3 `openspec validate f1a-06-correos --strict`.
+- [x] 4.3 `openspec validate f1a-06-correos --strict`.
 - [ ] 4.4 CI en verde.
