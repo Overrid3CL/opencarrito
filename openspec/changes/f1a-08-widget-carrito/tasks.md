@@ -9,7 +9,7 @@
       tipografía que estaba en `:host`; ninguna unidad `rem`.
 - [x] 0.3 Tests de `design.md` → «Pruebas»: regla `.oc-root`, hoja sin `rem`,
       clase del contenedor y prioridad `important` del estilo en línea.
-- [ ] 0.4 Volver a medir el tamaño y pegar la línea de `check-size.mjs` en el PR.
+- [x] 0.4 Volver a medir el tamaño y pegar la línea de `check-size.mjs` en el PR.
 
 ## 1. Núcleo puro (`packages/core`)
 
