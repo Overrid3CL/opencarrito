@@ -14,7 +14,7 @@
       «Tienda con correo de avisos», «Tienda sin correo de avisos», «Pedido de
       prueba», «Nombre con HTML» y «Sin recursos externos ni token». Además un
       caso con todos los campos opcionales vacíos y otro con nombres de 120 caracteres.
-- [ ] 2.4 Archivos dorados en `testdata/` para el correo del comprador y el del
+- [x] 2.4 Archivos dorados en `testdata/` para el correo del comprador y el del
       comerciante del escenario «Pedido con despacho»; el test compara byte a byte
       y se regenera con `-update`.
 

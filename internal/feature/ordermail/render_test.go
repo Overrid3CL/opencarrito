@@ -1,6 +1,10 @@
 package ordermail_test
 
 import (
+	"bytes"
+	"flag"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,6 +19,8 @@ const (
 	appBase = "http://localhost:8080"
 	orderID = "6f0c9a2e-7b14-4d3a-8e55-1c2b3a4d5e6f"
 )
+
+var update = flag.Bool("update", false, "reescribe los HTML esperados en testdata")
 
 func newMailer() *ordermail.Service {
 	return ordermail.New(nil, nil, appBase)
@@ -74,7 +80,7 @@ func renderDispatch(t *testing.T) (*ordermail.Mail, *ordermail.Mail) {
 }
 
 func TestRender_PedidoConDespacho(t *testing.T) {
-	buyer, _ := renderDispatch(t)
+	buyer, merchant := renderDispatch(t)
 	if buyer.To != "ana@example.com" {
 		t.Fatalf("destinatario %q", buyer.To)
 	}
@@ -94,6 +100,29 @@ func TestRender_PedidoConDespacho(t *testing.T) {
 		if !strings.Contains(buyer.HTML, want) {
 			t.Fatalf("falta %q en:\n%s", want, buyer.HTML)
 		}
+	}
+	assertGolden(t, "buyer_paid_dispatch.html", buyer.HTML)
+	assertGolden(t, "merchant_paid_dispatch.html", merchant.HTML)
+}
+
+func assertGolden(t *testing.T, name, got string) {
+	t.Helper()
+	path := filepath.Join("testdata", name)
+	if *update {
+		if err := os.MkdirAll("testdata", 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("leer %s: %v (go test ./internal/feature/ordermail -update)", path, err)
+	}
+	if !bytes.Equal(want, []byte(got)) {
+		t.Fatalf("%s no coincide byte a byte; regenera con go test ./internal/feature/ordermail -update", name)
 	}
 }
 
