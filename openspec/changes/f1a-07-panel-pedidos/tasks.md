@@ -15,7 +15,7 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 
 ## 2. Servidor
 
-- [ ] 2.1 `permissions.go`; claves en `permission/legacy.go` (admin y member) y
+- [x] 2.1 `permissions.go`; claves en `permission/legacy.go` (admin y member) y
       `web/lib/permissions.ts`.
 - [ ] 2.2 `handler_panel.go`, `dto_panel.go`, `routes.go`; montar en `router.go`;
       pasar `paymentFeature.Service` como `PaymentLister` en `cmd/api/main.go`.
