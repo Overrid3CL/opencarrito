@@ -32,7 +32,7 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 - [x] 3.1 `web/lib/orders.ts` con la tabla de textos de `design.md` y su test.
 - [x] 3.2 `web/pages/Orders/Index.tsx`: tabla, selector de modo, filtros,
       búsqueda, paginación, estado vacío.
-- [ ] 3.3 `web/pages/Orders/Show.tsx`: cabecera, aviso de revisión, aviso de
+- [x] 3.3 `web/pages/Orders/Show.tsx`: cabecera, aviso de revisión, aviso de
       prueba, líneas, totales, comprador, entrega, pagos con su bitácora.
 - [ ] 3.4 Menú lateral y migas de pan.
 - [ ] 3.5 Prueba de punta a punta en `web/e2e/orders.spec.ts`: entrar con el login
