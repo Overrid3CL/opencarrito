@@ -71,6 +71,17 @@ describe('resolveSettingsSections', () => {
     expect(only).toEqual(['store'])
   })
 
+  it('expone la sección Pagos con payment.manage', () => {
+    const section = SETTINGS_SECTIONS.find((s) => s.code === 'payments')
+    expect(section?.title).toBe('Pagos')
+    expect(section?.url).toBe('/settings/payments')
+    expect(section?.menuGroup).toBe('workspace')
+    expect(section?.permissions).toEqual([PERM.paymentManage])
+    expect(SETTINGS_SECTION_LABELS.payments).toBe('Pagos')
+    const only = resolveSettingsSections({ permissions: [PERM.paymentManage] }).map((s) => s.code)
+    expect(only).toEqual(['payments'])
+  })
+
   it('exposes the API keys section', () => {
     const section = resolveSettingsSections({
       permissions: ALL_PERMISSIONS,
@@ -122,7 +133,7 @@ describe('resolveSettingsSectionsByGroup', () => {
     const { workspace, advanced } = resolveSettingsSectionsByGroup({
       permissions: ALL_PERMISSIONS,
     })
-    expect(workspace.map((s) => s.code)).toEqual(['general', 'team', 'modules', 'store'])
+    expect(workspace.map((s) => s.code)).toEqual(['general', 'team', 'modules', 'store', 'payments'])
     expect(advanced.map((s) => s.code)).toEqual(['audit', 'api-keys', 'danger'])
   })
 

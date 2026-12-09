@@ -37,15 +37,15 @@
 
 ## 4. Panel
 
-- [ ] 4.1 `permissions.go`; clave en `permission/legacy.go`, `web/lib/permissions.ts`
+- [x] 4.1 `permissions.go`; clave en `permission/legacy.go`, `web/lib/permissions.ts`
       (`paymentManage`) y sección en `web/lib/settings-nav.ts`.
-- [ ] 4.2 `handler_settings.go`, `routes_settings.go`; montar en `router.go`.
+- [x] 4.2 `handler_settings.go`, `routes_settings.go`; montar en `router.go`.
       Tests: «Página de pagos» (inspeccionar las props serializadas buscando el
       secreto), «Auditoría», «Miembro sin permiso», «Habilitar sin credenciales»,
       los tres escenarios de «Modo real solo para pasarelas verificadas» (con
       una pasarela de prueba) y los dos de «Flow sin modo real hasta la compra
       de prueba» (con el adaptador real).
-- [ ] 4.3 `web/pages/Settings/Payments.tsx`, con el aviso del modo real cuando
+- [x] 4.3 `web/pages/Settings/Payments.tsx`, con el aviso del modo real cuando
       `liveAvailable` es falso.
 
 ## 5. Integración
@@ -69,9 +69,9 @@ inventa su resultado.
 
 ## 7. Listo
 
-- [ ] 7.1 `make lint && make test`.
-- [ ] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 7.3 `git grep -n -i "secretkey\|secret_key\|apikey" -- ':!*_test.go' ':!docs/'`:
+- [x] 7.1 `make lint && make test`.
+- [x] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 7.3 `git grep -n -i "secretkey\|secret_key\|apikey" -- ':!*_test.go' ':!docs/'`:
       revisar que ningún resultado sea un valor real ni un log. Pegar la salida en el PR.
-- [ ] 7.4 `openspec validate f1a-05-flow --strict`.
+- [x] 7.4 `openspec validate f1a-05-flow --strict`.
 - [ ] 7.5 CI en verde.

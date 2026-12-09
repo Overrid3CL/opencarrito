@@ -3,6 +3,7 @@ import {
   Building2,
   KeyRound,
   Receipt,
+  CreditCard,
   Store,
   ScrollText,
   ShieldCheck,
@@ -87,6 +88,15 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: Store,
     menuGroup: 'workspace',
     permissions: [PERM.storeManage],
+  },
+  {
+    code: 'payments',
+    title: 'Pagos',
+    description: 'Claves de cada pasarela, en modo de prueba y modo real.',
+    url: '/settings/payments',
+    icon: CreditCard,
+    menuGroup: 'workspace',
+    permissions: [PERM.paymentManage],
   },
   {
     code: 'audit',
