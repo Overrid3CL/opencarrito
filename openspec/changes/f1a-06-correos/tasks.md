@@ -35,4 +35,4 @@
       pasarela simulada y pegar en el PR las dos líneas de log del envío. Adjuntar
       una captura de cada correo renderizado en un navegador (abrir los archivos de `testdata/`).
 - [x] 4.3 `openspec validate f1a-06-correos --strict`.
-- [ ] 4.4 CI en verde.
+- [x] 4.4 CI en verde.
