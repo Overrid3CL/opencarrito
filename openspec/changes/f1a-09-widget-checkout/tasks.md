@@ -41,6 +41,13 @@ nombre de campo y código de error sale de ahí.
 - [ ] 3.6 Tests de «Navegación entre pasos».
 - [ ] 3.7 Eventos `order.created`, `order.paid`, `order.failed` en `events.ts`,
       con test de que ningún evento incluye el token.
+- [ ] 3.8 `ui/styles.css`: agregar `direction: ltr` a la regla `.oc-root`.
+      `all: initial` no restablece `direction` (CSS la excluye de `all`), así
+      que un sitio con `direction: rtl` invierte el panel. En la prueba hecha
+      en Chromium (26 propiedades sobre los 51 elementos del panel) fue la única
+      que entró desde el sitio. En el test «Estilos agresivos del sitio»,
+      comprobar que la regla `.oc-root` la contiene. Las
+      reglas nuevas de este change no usan `rem` (ese test ya lo impide).
 
 ## 4. Listo
 
