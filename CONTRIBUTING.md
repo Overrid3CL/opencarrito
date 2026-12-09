@@ -63,6 +63,7 @@ func init() {
 | `settings.delete_org` (owner-only) | sí | no | no | no |
 | `team.view`, `team.manage` (miembros, invitaciones y roles; bastan por sí solos) | sí | sí | no | no |
 | `apikey.manage` | sí | sí | no | no |
+| `payment.manage` (Configuración → Pagos) | sí | sí | no | no |
 | `audit.view` (pantalla y CSV) | sí | sí | no | no |
 | `publiclink.manage` (crear, listar y revocar enlaces públicos) | sí | sí | no | no |
 

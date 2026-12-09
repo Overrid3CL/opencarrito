@@ -131,6 +131,7 @@ Ver [`.env.example`](../../.env.example) (alineado con [`internal/platform/confi
 | Servidor | `PORT`, `APP_ENV`, `LOG_LEVEL`, timeouts HTTP |
 | Base de datos | `DB_*`, `DATABASE_URL`, `DB_SSLMODE`; pool: `DB_MAX_OPEN_CONNS` (25), `DB_MAX_IDLE_CONNS` (10), `DB_CONN_MAX_LIFETIME` (`5m`), `DB_CONN_MAX_IDLE_TIME` (`2m`) — el techo real es `max_connections` de Postgres dividido por las réplicas |
 | Sesión / CSRF | `SESSION_SECRET`, `SESSION_TTL`, `CSRF_SECRET` |
+| Cifrado de pasarelas | `OPENCARRITO_SECRETS_KEY` (32 bytes en base64; obligatoria en producción, opcional en desarrollo; `openssl rand -base64 32`) |
 | Demo / auth | `SEED_USER_*`, `ALLOW_REGISTRATION` (sin valor: abierto en desarrollo, **cerrado en producción**; un valor explícito siempre manda), `REQUIRE_EMAIL_VERIFICATION`, `MAX_LOGIN_ATTEMPTS`, `LOGIN_RATE_LIMIT_PER_MIN` |
 | Email | `MAIL_DRIVER` (`log`, `noop` o `resend`), `MAIL_FROM`, `RESEND_API_KEY`, `APP_BASE_URL` |
 | Plataforma | `METRICS_ENABLED`, `METRICS_TOKEN`, `RATE_LIMIT_PER_MIN`, `API_RATE_LIMIT_PER_MIN` (límite por API key de `/api/v1`, 120 por defecto), `RATE_LIMIT_STORE` (`memory` por defecto; `postgres` comparte los contadores entre réplicas, recomendado con más de una) |

@@ -113,6 +113,9 @@ echo -n "postgresql://opencarrito:PASSWORD@localhost/opencarrito?host=/cloudsql/
 echo -n "$(openssl rand -hex 32)" | gcloud secrets create SESSION_SECRET --data-file=-
 echo -n "$(openssl rand -hex 32)" | gcloud secrets create CSRF_SECRET --data-file=-
 
+# Clave maestra de credenciales de pasarela (32 bytes en base64)
+echo -n "$(openssl rand -base64 32)" | gcloud secrets create OPENCARRITO_SECRETS_KEY --data-file=-
+
 # Email (Resend)
 echo -n "re_XXXXXXXXXXXX" | gcloud secrets create RESEND_API_KEY --data-file=-
 
@@ -208,6 +211,7 @@ gcloud run deploy $SERVICE \
 DATABASE_URL=DATABASE_URL:latest,\
 SESSION_SECRET=SESSION_SECRET:latest,\
 CSRF_SECRET=CSRF_SECRET:latest,\
+OPENCARRITO_SECRETS_KEY=OPENCARRITO_SECRETS_KEY:latest,\
 RESEND_API_KEY=RESEND_API_KEY:latest,\
 STORAGE_R2_ACCOUNT_ID=R2_ACCOUNT_ID:latest,\
 STORAGE_R2_ACCESS_KEY_ID=R2_ACCESS_KEY_ID:latest,\

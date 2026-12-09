@@ -112,13 +112,16 @@ func (c Config) validateMail() error {
 func (c Config) validateSecretsKey() error {
 	v := os.Getenv("OPENCARRITO_SECRETS_KEY")
 	if v == "" {
+		if c.IsProduction() {
+			return fmt.Errorf("OPENCARRITO_SECRETS_KEY is required in production")
+		}
 		return nil
 	}
-	
+
 	_, err := secretbox.KeyFromBase64(v)
 	if err != nil {
 		return fmt.Errorf("OPENCARRITO_SECRETS_KEY must be 32 bytes in base64 encoding")
 	}
-	
+
 	return nil
 }

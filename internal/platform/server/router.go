@@ -199,6 +199,9 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 			if features.Store != nil {
 				store.RegisterSettingsRoutes(r, features.Store.Handler, features.Org.Resolver, secret, secure)
 			}
+			if features.Payment != nil && features.Payment.Settings != nil {
+				payment.RegisterSettingsRoutes(r, features.Payment.Settings, features.Org.Resolver, secret, secure)
+			}
 			if cfg.Multitenant {
 				organization.RegisterOnboardingRoutes(r, features.Org.Handler)
 			}
