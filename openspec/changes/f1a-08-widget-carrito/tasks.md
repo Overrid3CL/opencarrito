@@ -5,7 +5,7 @@
 - [x] 0.1 `src/ui/mount.ts`: `all: initial !important` en línea sobre
       `#opencarrito-root` y contenedor `<div class="oc-root">`, según «Interfaz»
       de `design.md`.
-- [ ] 0.2 `src/ui/styles.css`: regla `.oc-root` como segunda regla, con la
+- [x] 0.2 `src/ui/styles.css`: regla `.oc-root` como segunda regla, con la
       tipografía que estaba en `:host`; ninguna unidad `rem`.
 - [ ] 0.3 Tests de `design.md` → «Pruebas»: regla `.oc-root`, hoja sin `rem`,
       clase del contenedor y prioridad `important` del estilo en línea.
