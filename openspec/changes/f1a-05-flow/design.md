@@ -227,7 +227,11 @@ type PaymentsPageProps = {
 ```
 
 Los campos de credenciales se envían vacíos al navegador siempre; guardar
-reemplaza todas las credenciales de ese modo. Si `secretsKeyConfigured` es
+reemplaza todas las credenciales de ese modo. El formulario se envía como
+objeto plano (`router.post(url, { api_key, secret_key })`), nunca como
+`FormData`: `httpx.EnsureForm` no lee `multipart/form-data`. Al guardar bien,
+la página vacía los campos. Los errores de campo se muestran solo en el
+formulario del modo que se envió. Si `secretsKeyConfigured` es
 falso, la página muestra un aviso y deshabilita los formularios. Si
 `liveAvailable` es falso, la sección del modo real no muestra el botón de
 habilitar y muestra el texto «El modo real se podrá habilitar cuando esta
@@ -277,6 +281,9 @@ Reglas:
   monto, moneda y medio de pago si Flow lo informa. Nunca el correo ni datos de tarjeta.
 - Los errores tienen la forma `flow: create: http 400: code=<código de Flow>`.
   Nunca incluyen parámetros de la petición.
+  `payment.Service` registra ese error con `slog.Error` cuando falla la
+  creación de un cobro: es la única pista para diagnosticar credenciales mal
+  copiadas.
 - Usa `http.Client` de la biblioteca estándar o `internal/platform/httpclient`.
   Sin SDK de terceros.
 
@@ -320,6 +327,9 @@ las guías de despliegue de `docs/` que listen variables obligatorias.
 - **Modo real bloqueado:** tests de handler de «Modo real solo para pasarelas
   verificadas» con una pasarela de prueba que implementa `LiveGate`, y de «Flow
   sin modo real hasta la compra de prueba» con el adaptador real.
+- **Página de pagos en un navegador:** `web/e2e/payments.spec.ts` guarda y
+  habilita credenciales inventadas en el modo de prueba. Los tests de handler
+  no alcanzan: envían el formulario de otra forma que el navegador.
 - **Compra en el ambiente de pruebas de Flow:** no es parte de este change. Es
   `f1a-12-verificar-flow`. Aquí solo se deja escrito el procedimiento.
 

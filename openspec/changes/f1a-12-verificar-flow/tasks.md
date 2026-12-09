@@ -9,6 +9,13 @@
       credenciales, firmas ni correos reales, y anotar cualquier cosa que no
       haya ocurrido como dice `docs/pasarelas/flow.md`.
 
+- [ ] 1.4 Iniciar un segundo pago con Flow y **no** pagarlo. Pasados 30
+      minutos, anotar en el issue qué `status` devuelve `getStatus` (queda en
+      `payment_events.provider_status` y en los logs). `docs/pasarelas/flow.md`
+      no lo sabe: si Flow devuelve un valor fuera de 1 a 4, el adaptador lo
+      trata como error y el pago queda `pending` para siempre. Se corrige en
+      la sección 2.
+
 Si la compra no terminó con el pedido `paid`, **no** sigas con la sección 3:
 primero se corrige en la sección 2 y se repite la compra.
 
