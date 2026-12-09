@@ -1,5 +1,5 @@
 import { Link, usePage } from "@inertiajs/react";
-import { ArrowLeft, Home, Package, Settings, Shield, Users } from "lucide-react";
+import { ArrowLeft, Home, Package, Settings, Shield, ShoppingBag, Users } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AppLogo } from "@/components/app-logo";
 import { NavMain, type NavMainItem } from "@/components/nav-main";
@@ -147,6 +147,7 @@ function buildOperationNavItems(
   nav: NavProps,
   isAuthenticated: boolean,
   showCatalog: boolean,
+  showOrders: boolean,
 ): NavMainItem[] {
   const items: NavMainItem[] = [];
 
@@ -161,6 +162,13 @@ function buildOperationNavItems(
       url: "/clients",
       icon: <Users className="size-4" aria-hidden />,
     });
+    if (showOrders) {
+      items.push({
+        title: "Pedidos",
+        url: "/orders",
+        icon: <ShoppingBag className="size-4" aria-hidden />,
+      });
+    }
     if (showCatalog) {
       items.push({
         title: "Catálogo",
@@ -210,7 +218,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { auth, nav, appName } = usePage<PageProps>().props;
   const { can } = usePermissions();
   const user = auth.user;
-  const operationNavItems = buildOperationNavItems(nav, !!user, can(PERM.catalogView));
+  const operationNavItems = buildOperationNavItems(
+    nav,
+    !!user,
+    can(PERM.catalogView),
+    can(PERM.orderView),
+  );
   const orgSubtitle = nav.multitenant
     ? activeOrgName(nav.orgs, nav.activeOrgId)
     : null;

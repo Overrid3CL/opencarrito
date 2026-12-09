@@ -68,6 +68,21 @@ describe('resolvePageBreadcrumbs — /clients', () => {
   })
 })
 
+describe('resolvePageBreadcrumbs — /orders', () => {
+  it('Pedidos en la raíz del listado', () => {
+    const result = crumbs('/orders')
+    expect(result.map((c) => c.label)).toEqual(['Operación', 'Pedidos'])
+    expect(result[1].href).toBeUndefined()
+  })
+
+  it('Pedidos → Pedido 12', () => {
+    const result = crumbs(`/orders/${TEST_UUID}`, { orderNumber: 12 })
+    expect(result.map((c) => c.label)).toEqual(['Operación', 'Pedidos', 'Pedido 12'])
+    expect(result[1].href).toBe('/orders')
+    expect(result[2].href).toBeUndefined()
+  })
+})
+
 describe('resolvePageBreadcrumbs — /settings', () => {
   it('raíz: Configuración sin "Inicio"', () => {
     expect(labels('/settings')).toEqual(['Configuración'])
