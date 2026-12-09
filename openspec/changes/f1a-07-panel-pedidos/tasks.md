@@ -22,7 +22,7 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 - [x] 2.3 Tests de handler: «Usuario sin el permiso», «Estado inválido», «Pedido
       de otra organización», «Sin rutas de escritura», y las props de `Show` para
       «Pedido pagado con despacho» y «Pedido sin intentos».
-- [ ] 2.4 `internal/feature/order/handler_public.go`: antes de cada
+- [x] 2.4 `internal/feature/order/handler_public.go`: antes de cada
       `httpx.WriteAPIInternalError`, registrar el error con `slog.Error` (con la
       ruta ya pasada por `redact.Path`; nunca el token). Hoy un 500 de la API de
       pedidos no deja rastro en los logs. Test que captura la salida de `slog`.
