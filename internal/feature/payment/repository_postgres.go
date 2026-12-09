@@ -162,6 +162,53 @@ func (r *PostgresRepository) listDue(ctx context.Context, checkedBefore, created
 	return ids, rows.Err()
 }
 
+func (r *PostgresRepository) listByOrder(ctx context.Context, orgID, orderID string) ([]Payment, error) {
+	rows, err := r.db.QueryContext(ctx, selectPayment+`
+		WHERE org_id = $1 AND order_id = $2
+		ORDER BY attempt DESC`, orgID, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := make([]Payment, 0)
+	for rows.Next() {
+		p, err := scanPayment(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (r *PostgresRepository) listEvents(ctx context.Context, orgID, paymentID string) ([]Event, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT id, org_id, payment_id, source, kind, from_status, to_status, provider_status, created_at
+		FROM payment_events
+		WHERE org_id = $1 AND payment_id = $2
+		ORDER BY created_at ASC, id ASC`, orgID, paymentID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := make([]Event, 0)
+	for rows.Next() {
+		var e Event
+		if err := rows.Scan(&e.ID, &e.OrgID, &e.PaymentID, &e.Source, &e.Kind, &e.FromStatus, &e.ToStatus, &e.ProviderStatus, &e.CreatedAt); err != nil {
+			return nil, err
+		}
+		e.CreatedAt = e.CreatedAt.UTC()
+		out = append(out, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (r *PostgresRepository) lastStatus(ctx context.Context, orgID, orderID string) (string, bool, error) {
 	var status string
 	err := r.db.QueryRowContext(ctx, `

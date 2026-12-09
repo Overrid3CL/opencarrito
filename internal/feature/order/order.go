@@ -22,10 +22,11 @@ func Migrations() []database.Migration {
 	}
 }
 
-// Feature agrupa el servicio y los handlers públicos.
+// Feature agrupa el servicio, la API pública y el panel.
 type Feature struct {
 	Service *Service
 	Public  *PublicHandler
+	Panel   *PanelHandler
 }
 
 func New(db *sql.DB, _ config.Config, stores storeReader, products catalogReader) (*Feature, error) {

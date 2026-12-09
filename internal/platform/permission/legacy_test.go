@@ -17,6 +17,7 @@ var wantAdminKeys = []string{
 	"catalog.view",
 	"client.archive", "client.create", "client.edit", "client.restore",
 	"client.view_internal_notes",
+	"order.view",
 	"publiclink.manage",
 	"settings.manage",
 	"store.manage",
@@ -25,7 +26,7 @@ var wantAdminKeys = []string{
 
 // wantMemberKeys is the exact member snapshot: members may add clients and
 // nothing else (the pre-RBAC behaviour).
-var wantMemberKeys = []string{"catalog.view", "client.create"}
+var wantMemberKeys = []string{"catalog.view", "client.create", "order.view"}
 
 func TestLegacySetForRole(t *testing.T) {
 	withRegistry(t,

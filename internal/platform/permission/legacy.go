@@ -19,6 +19,8 @@ import "github.com/Overrid3CL/opencarrito/internal/platform/orgctx"
 var legacyAdminKeys = []string{
 	// catalog (lo ve también un member: es de solo lectura)
 	"catalog.view",
+	// pedidos (lo ve también un member: es de solo lectura)
+	"order.view",
 	// client
 	"client.create", "client.edit", "client.archive", "client.restore",
 	"client.view_internal_notes",
@@ -45,6 +47,7 @@ var legacyAdminKeys = []string{
 var legacyMemberKeys = []string{
 	"catalog.view",
 	"client.create",
+	"order.view",
 }
 
 // apiKeyKeys is the permission set of the api_key pseudo-role: empty. API

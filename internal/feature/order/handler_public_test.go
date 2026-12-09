@@ -1,8 +1,11 @@
 package order_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,6 +14,8 @@ import (
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
+	"github.com/Overrid3CL/opencarrito/internal/platform/config"
+	"github.com/go-chi/chi/v5"
 )
 
 func TestPedidoValido_JSONCompleto(t *testing.T) {
@@ -251,6 +256,72 @@ func TestLimite_DemasiadosPedidos(t *testing.T) {
 	rec := do(h, http.MethodPost, publicapi.Prefix+"/orders", f.testKey, orderBody)
 	if rec.Code != http.StatusTooManyRequests || codeOf(t, rec) != "rate_limited" {
 		t.Fatalf("status %d body %s", rec.Code, rec.Body.String())
+	}
+}
+
+type failingStatus struct{}
+
+func (failingStatus) LastStatus(context.Context, string, string) (string, bool, error) {
+	return "", false, errors.New("db down")
+}
+
+func TestErrorInternoRegistraLaRutaSinElToken(t *testing.T) {
+	token, _, err := order.NewToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	h := order.NewPublicHandler(nil)
+	req := httptest.NewRequest(http.MethodGet, publicapi.Prefix+"/orders/"+token, nil)
+	rec := httptest.NewRecorder()
+	h.Get(rec, req)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status %d %s", rec.Code, rec.Body.String())
+	}
+	log := buf.String()
+	if strings.Contains(log, token) {
+		t.Fatalf("el log conserva el token: %s", log)
+	}
+	if !strings.Contains(log, publicapi.Prefix+"/orders/[token]") {
+		t.Fatalf("la ruta no está redactada: %s", log)
+	}
+
+	f := newFixture(t)
+	buf.Reset()
+	created := do(f.router(100), http.MethodPost, publicapi.Prefix+"/orders", f.testKey, orderBody)
+	if created.Code != http.StatusCreated {
+		t.Fatalf("crear %d %s", created.Code, created.Body.String())
+	}
+	var body struct {
+		Token string `json:"token"`
+	}
+	if err := json.Unmarshal(created.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	buf.Reset()
+	pub := order.NewPublicHandler(f.svc)
+	pub.SetPaymentStatusSource(failingStatus{})
+	api := publicapi.New(f.stores, config.Config{
+		PublicAPIRateLimitPerMin:   1000,
+		PublicOrderRateLimitPerMin: 1000,
+	})
+	api.Routes.GetOrder = pub.Get
+	r := chi.NewRouter()
+	publicapi.Mount(r, api, nil)
+	got := do(r, http.MethodGet, publicapi.Prefix+"/orders/"+body.Token, f.testKey, "")
+	if got.Code != http.StatusInternalServerError {
+		t.Fatalf("consulta %d %s", got.Code, got.Body.String())
+	}
+	log = buf.String()
+	if strings.Contains(log, body.Token) {
+		t.Fatalf("el log de la consulta conserva el token: %s", log)
+	}
+	if !strings.Contains(log, "db down") || !strings.Contains(log, publicapi.Prefix+"/orders/[token]") {
+		t.Fatalf("log %s", log)
 	}
 }
 
