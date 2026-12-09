@@ -74,4 +74,4 @@ inventa su resultado.
 - [x] 7.3 `git grep -n -i "secretkey\|secret_key\|apikey" -- ':!*_test.go' ':!docs/'`:
       revisar que ningún resultado sea un valor real ni un log. Pegar la salida en el PR.
 - [x] 7.4 `openspec validate f1a-05-flow --strict`.
-- [ ] 7.5 CI en verde.
+- [x] 7.5 CI en verde.
