@@ -29,9 +29,10 @@ plantillas ni del outbox.
 package ordermail
 
 // Service renders and enqueues the e-mails of a paid order.
-type Service struct{ /* stores *store.Service, appBaseURL string */ }
+type Service struct{ /* stores *store.Service, orders *order.Service, appBaseURL string */ }
 
-func New(stores *store.Service, appBaseURL string) *Service
+// orders: PaidHook lee las líneas con orders.ItemsTx dentro de la transacción.
+func New(stores *store.Service, orders *order.Service, appBaseURL string) *Service
 
 // PaidHook is registered with payment.Service.OnPaid.
 func (s *Service) PaidHook(ctx context.Context, tx *sql.Tx, o order.Order, p payment.Payment) error
