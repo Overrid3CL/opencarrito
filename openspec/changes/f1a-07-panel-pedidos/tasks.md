@@ -8,7 +8,7 @@ Antes de empezar lee `internal/feature/client/handler.go` (método `Index`) y
 - [x] 1.1 `internal/feature/order/list.go` y la consulta en el repositorio. Tests
       contra Postgres de «Listado de pedidos», «Separación por modo» y cada
       escenario de «Filtros y búsqueda» (incluida una búsqueda con `%` y `_` literales).
-- [ ] 1.2 `internal/feature/payment/panel.go`: `ListByOrder` y `ListForPanel`. Test
+- [x] 1.2 `internal/feature/payment/panel.go`: `ListByOrder` y `ListForPanel`. Test
       de «Pedido con un intento fallido y uno pagado».
 - [ ] 1.3 `isolation_test.go` de `order` y de `payment`: escenarios de
       «Aislamiento entre organizaciones».

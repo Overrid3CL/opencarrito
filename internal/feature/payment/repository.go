@@ -27,4 +27,8 @@ type Repository interface {
 	// listDue no filtra por org_id: es mantenimiento de todo el sistema y no devuelve datos de una tienda.
 	listDue(ctx context.Context, checkedBefore, createdBefore time.Time) ([]string, error)
 	lastStatus(ctx context.Context, orgID, orderID string) (string, bool, error)
+	// listByOrder devuelve los intentos de un pedido, del más reciente al más antiguo.
+	listByOrder(ctx context.Context, orgID, orderID string) ([]Payment, error)
+	// listEvents devuelve la bitácora en orden cronológico, sin el detalle.
+	listEvents(ctx context.Context, orgID, paymentID string) ([]Event, error)
 }
