@@ -77,11 +77,17 @@ export default defineConfig({
       env: serverEnv,
     },
     {
-      command: 'bun run preview',
+      // Playwright arranca webServer antes de globalSetup; este comando hace
+      // migrate + seed + build y luego preview (ver e2e/serve-preview.mjs).
+      command: 'bun ./e2e/serve-preview.mjs',
       cwd: exampleDir,
       url: SHOP_URL,
       reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
+      timeout: 300_000,
+      env: {
+        ...serverEnv,
+        E2E_API_URL: API_URL,
+      },
     },
   ],
 })
