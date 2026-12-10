@@ -28,7 +28,7 @@ La revisión recorrió Configuración → Pagos en un navegador. Encontró esto:
 - [x] 0.6 Test de handler que envía las credenciales como JSON
       (`Content-Type: application/json`), que es lo que manda el navegador
       después de 0.1.
-- [ ] 0.7 `web/e2e/payments.spec.ts`: con el login de desarrollo, abrir
+- [x] 0.7 `web/e2e/payments.spec.ts`: con el login de desarrollo, abrir
       `/settings/payments`, escribir credenciales inventadas en el modo de
       prueba, guardar, ver «Configurado» y los campos vacíos, habilitar y ver
       «Habilitada». Comprobar que el modo real no ofrece «Habilitar». En

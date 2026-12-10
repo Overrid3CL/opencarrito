@@ -25,6 +25,9 @@ const serverEnv: Record<string, string> = {
   MULTITENANT: process.env.MULTITENANT || 'true',
   STORAGE_DRIVER: process.env.STORAGE_DRIVER || 'local',
   APP_BASE_URL: process.env.APP_BASE_URL || 'http://localhost:8080',
+  ...(process.env.OPENCARRITO_SECRETS_KEY
+    ? { OPENCARRITO_SECRETS_KEY: process.env.OPENCARRITO_SECRETS_KEY }
+    : {}),
 }
 
 export default defineConfig({
