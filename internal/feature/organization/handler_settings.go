@@ -30,7 +30,7 @@ func (h *Handler) settingsProps(r *http.Request, org Organization) gonertia.Prop
 func (h *Handler) requireSettingsOrg(w http.ResponseWriter, r *http.Request) (orgctx.OrgMember, Organization, bool) {
 	member, ok := orgctx.OrgMemberFromContext(r.Context())
 	if !ok {
-		inertia.Redirect(w, r, "/clients", http.StatusSeeOther)
+		inertia.Redirect(w, r, "/", http.StatusSeeOther)
 		return orgctx.OrgMember{}, Organization{}, false
 	}
 	org, err := h.svc.GetOrgByID(r.Context(), member.OrgID)
@@ -188,6 +188,6 @@ func (h *Handler) DeleteSettingsOrg(w http.ResponseWriter, r *http.Request) {
 	if h.cfg.Multitenant {
 		inertia.Redirect(w, r, "/onboarding/organization", http.StatusSeeOther)
 	} else {
-		inertia.Redirect(w, r, "/clients", http.StatusSeeOther)
+		inertia.Redirect(w, r, "/", http.StatusSeeOther)
 	}
 }

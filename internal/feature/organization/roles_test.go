@@ -297,13 +297,13 @@ func TestCustomRole_GrantsAndRevokesRealRouteAccess(t *testing.T) {
 		})
 	})
 	router.Use(appmw.OptionalActiveOrg(f.repo, secret, false))
-	router.With(appmw.RequirePermission("client.edit")).Post("/clients/x/edit", func(w http.ResponseWriter, r *http.Request) {
+	router.With(appmw.RequirePermission("store.manage")).Post("/settings/store", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	call := func(userID string) int {
 		rec := httptest.NewRecorder()
 		orgcookie.Set(rec, f.orgID, secret, false)
-		req := httptest.NewRequest(http.MethodPost, "/clients/x/edit", nil)
+		req := httptest.NewRequest(http.MethodPost, "/settings/store", nil)
 		for _, c := range rec.Result().Cookies() {
 			req.AddCookie(c)
 		}
@@ -314,12 +314,12 @@ func TestCustomRole_GrantsAndRevokesRealRouteAccess(t *testing.T) {
 	}
 
 	if code := call(f.memberA); code != http.StatusForbidden {
-		t.Fatalf("a plain member cannot edit clients, got %d", code)
+		t.Fatalf("a plain member cannot manage store, got %d", code)
 	}
-	role := f.createRole(t, owner, "Editor de clientes", "member", "client.edit")
+	role := f.createRole(t, owner, "Editor de tienda", "member", "store.manage")
 	assertErr(t, f.svc.AssignMemberRole(f.ctx, owner, f.memberA, role.ID), nil)
 	if code := call(f.memberA); code != http.StatusNoContent {
-		t.Fatalf("custom role with client.edit must allow the route, got %d", code)
+		t.Fatalf("custom role with store.manage must allow the route, got %d", code)
 	}
 	if code := call(f.memberB); code != http.StatusForbidden {
 		t.Fatalf("other members stay denied, got %d", code)
@@ -330,10 +330,10 @@ func TestCustomRole_GrantsAndRevokesRealRouteAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	if code := call(f.memberA); code != http.StatusForbidden {
-		t.Fatalf("after revoking client.edit the route must be denied immediately, got %d", code)
+		t.Fatalf("after revoking store.manage the route must be denied immediately, got %d", code)
 	}
 	// Y devolverlo lo concede otra vez.
-	if err := f.svc.SetRolePermissions(f.ctx, owner, role.ID, []string{"client.edit", "client.create"}); err != nil {
+	if err := f.svc.SetRolePermissions(f.ctx, owner, role.ID, []string{"store.manage", "catalog.view"}); err != nil {
 		t.Fatal(err)
 	}
 	if code := call(f.memberA); code != http.StatusNoContent {
@@ -374,7 +374,7 @@ func TestAntiEscalation_AdminCannotGrantWhatItLacks(t *testing.T) {
 	}
 
 	// Dentro de lo que sí tiene, crea.
-	role := f.createRole(t, admin, "Soporte", "member", "client.edit")
+	role := f.createRole(t, admin, "Soporte", "member", "store.manage")
 	if got := f.actor(t, f.memberA); got.Role != "member" {
 		t.Fatal("fixture drift")
 	}
@@ -387,7 +387,7 @@ func TestAntiEscalation_AdminCannotGrantWhatItLacks(t *testing.T) {
 		t.Fatalf("owner must be untouched: %+v", m)
 	}
 	// El rol owner nunca se edita.
-	assertErr(t, f.svc.SetRolePermissions(f.ctx, f.actor(t, f.ownerID), owner.ID, []string{"client.edit"}), organization.ErrOwnerImmutable)
+	assertErr(t, f.svc.SetRolePermissions(f.ctx, f.actor(t, f.ownerID), owner.ID, []string{"store.manage"}), organization.ErrOwnerImmutable)
 	_, err = f.svc.UpdateRole(f.ctx, f.actor(t, f.ownerID), organization.UpdateRoleInput{RoleID: owner.ID, Name: "Jefe"})
 	assertErr(t, err, organization.ErrOwnerImmutable)
 	assertErr(t, f.svc.DeleteRole(f.ctx, f.actor(t, f.ownerID), owner.ID, ""), organization.ErrOwnerImmutable)
@@ -400,42 +400,42 @@ func TestAntiEscalation_CustomRoleHolderWithTeamManage(t *testing.T) {
 	f := newRBAC(t)
 	owner := f.actor(t, f.ownerID)
 	// "RRHH" gestiona el equipo y edita clientes, pero es un rol base member.
-	rrhh := f.createRole(t, owner, "RRHH", "member", "team.manage", "team.view", "settings.manage", "client.edit")
+	rrhh := f.createRole(t, owner, "RRHH", "member", "team.manage", "team.view", "settings.manage", "store.manage")
 	if err := f.svc.AssignMemberRole(f.ctx, owner, f.memberA, rrhh.ID); err != nil {
 		t.Fatal(err)
 	}
 	actor := f.actor(t, f.memberA)
 
 	// Nadie edita ni borra el rol que él mismo tiene.
-	assertErr(t, f.svc.SetRolePermissions(f.ctx, actor, rrhh.ID, []string{"team.manage", "client.edit", "client.archive"}), organization.ErrOwnRole)
+	assertErr(t, f.svc.SetRolePermissions(f.ctx, actor, rrhh.ID, []string{"team.manage", "store.manage", "payment.manage"}), organization.ErrOwnRole)
 	_, err := f.svc.UpdateRole(f.ctx, actor, organization.UpdateRoleInput{RoleID: rrhh.ID, Name: "RRHH+"})
 	assertErr(t, err, organization.ErrOwnRole)
 	assertErr(t, f.svc.DeleteRole(f.ctx, actor, rrhh.ID, f.systemRole(t, "member").ID), organization.ErrOwnRole)
 	// Ni su propia membresía.
 	assertErr(t, f.svc.AssignMemberRole(f.ctx, actor, f.memberA, f.systemRole(t, "member").ID), organization.ErrSelfTarget)
 
-	// No concede permisos que no tiene (client.archive no está en su rol).
-	_, err = f.svc.CreateRole(f.ctx, actor, organization.CreateRoleInput{Name: "Archivador", Permissions: []string{"client.archive"}})
+	// No concede permisos que no tiene (payment.manage no está en su rol).
+	_, err = f.svc.CreateRole(f.ctx, actor, organization.CreateRoleInput{Name: "Archivador", Permissions: []string{"payment.manage"}})
 	assertErr(t, err, organization.ErrPrivilegeEscalation)
 	// Un rol con base admin hereda jerarquía sobre admins: solo owner o admin lo crean.
-	_, err = f.svc.CreateRole(f.ctx, actor, organization.CreateRoleInput{Name: "Pseudo admin", BaseRole: "admin", Permissions: []string{"client.edit"}})
+	_, err = f.svc.CreateRole(f.ctx, actor, organization.CreateRoleInput{Name: "Pseudo admin", BaseRole: "admin", Permissions: []string{"store.manage"}})
 	assertErr(t, err, organization.ErrForbiddenRole)
 	// No asigna el rol de sistema admin (excede sus permisos y su jerarquía) ni toca a un admin.
 	assertErr(t, f.svc.AssignMemberRole(f.ctx, actor, f.memberB, f.systemRole(t, "admin").ID), organization.ErrForbiddenRole)
 	assertErr(t, f.svc.AssignMemberRole(f.ctx, actor, f.adminID, rrhh.ID), organization.ErrForbiddenRole)
 	assertErr(t, f.svc.AssignMemberRole(f.ctx, actor, f.ownerID, rrhh.ID), organization.ErrForbiddenRole)
 	// Tampoco edita un rol que contiene permisos que él no tiene.
-	big := f.createRole(t, owner, "Contable", "member", "settings.manage", "client.edit", "client.archive")
-	assertErr(t, f.svc.SetRolePermissions(f.ctx, actor, big.ID, []string{"client.edit"}), organization.ErrPrivilegeEscalation)
+	big := f.createRole(t, owner, "Contable", "member", "settings.manage", "store.manage", "payment.manage")
+	assertErr(t, f.svc.SetRolePermissions(f.ctx, actor, big.ID, []string{"store.manage"}), organization.ErrPrivilegeEscalation)
 	assertErr(t, f.svc.AssignMemberRole(f.ctx, actor, f.memberB, big.ID), organization.ErrPrivilegeEscalation)
 	// Pero sí asigna un rol dentro de lo suyo.
-	small := f.createRole(t, owner, "Lector", "member", "client.edit")
+	small := f.createRole(t, owner, "Lector", "member", "store.manage")
 	if err := f.svc.AssignMemberRole(f.ctx, actor, f.memberB, small.ID); err != nil {
 		t.Fatalf("assigning a role within its own permissions must work: %v", err)
 	}
 	// Sin team.manage nada de esto funciona.
 	plain := f.actor(t, f.memberB)
-	plain.Perms = permission.NewSet("client.edit")
+	plain.Perms = permission.NewSet("store.manage")
 	_, err = f.svc.CreateRole(f.ctx, plain, organization.CreateRoleInput{Name: "Nada"})
 	assertErr(t, err, organization.ErrRolesForbidden)
 }
@@ -466,7 +466,7 @@ func TestRolesAreIsolatedBetweenOrganizations(t *testing.T) {
 	}
 	ownerBMember, _ := a.repo.ResolveMember(a.ctx, ownerB, orgB)
 	ownerBMember.Perms = permission.AllKnown()
-	roleB, err := a.svc.CreateRole(a.ctx, ownerBMember, organization.CreateRoleInput{Name: "Rol de B", Permissions: []string{"client.edit"}})
+	roleB, err := a.svc.CreateRole(a.ctx, ownerBMember, organization.CreateRoleInput{Name: "Rol de B", Permissions: []string{"store.manage"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -495,7 +495,7 @@ func TestRolesAreIsolatedBetweenOrganizations(t *testing.T) {
 		}
 	}
 	// Reasignar al borrar tampoco acepta destinos de otra organización.
-	own := a.createRole(t, ownerA, "Temporal", "member", "client.edit")
+	own := a.createRole(t, ownerA, "Temporal", "member", "store.manage")
 	if err := a.svc.AssignMemberRole(a.ctx, ownerA, a.memberA, own.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -505,12 +505,12 @@ func TestRolesAreIsolatedBetweenOrganizations(t *testing.T) {
 		roleB.ID, a.orgID, a.memberB); err == nil {
 		t.Fatal("DB must reject a member pointing to another organization's role")
 	}
-	if _, err := a.db.Exec(`INSERT INTO org_role_permissions (organization_id, role_id, permission_key) VALUES ($1,$2,'client.edit')`,
+	if _, err := a.db.Exec(`INSERT INTO org_role_permissions (organization_id, role_id, permission_key) VALUES ($1,$2,'store.manage')`,
 		a.orgID, roleB.ID); err == nil {
 		t.Fatal("DB must reject grants whose role belongs to another organization")
 	}
 	// Los grants de B siguen intactos.
-	if keys, err := a.roles.RoleGrants(a.ctx, roleB.ID); err != nil || len(keys) != 1 || keys[0] != "client.edit" {
+	if keys, err := a.roles.RoleGrants(a.ctx, roleB.ID); err != nil || len(keys) != 1 || keys[0] != "store.manage" {
 		t.Fatalf("B grants changed: %v err=%v", keys, err)
 	}
 }
@@ -520,7 +520,7 @@ func TestRolesAreIsolatedBetweenOrganizations(t *testing.T) {
 func TestDeleteRole_WithMembersNeedsReassignment(t *testing.T) {
 	f := newRBAC(t)
 	owner := f.actor(t, f.ownerID)
-	role := f.createRole(t, owner, "Vendedor", "member", "client.edit")
+	role := f.createRole(t, owner, "Vendedor", "member", "store.manage")
 	for _, u := range []string{f.memberA, f.memberB} {
 		if err := f.svc.AssignMemberRole(f.ctx, owner, u, role.ID); err != nil {
 			t.Fatal(err)
@@ -555,7 +555,7 @@ func TestDeleteRole_WithMembersNeedsReassignment(t *testing.T) {
 		if m.RoleID != "" || m.Role != "member" || memberRoleID(t, f.db, f.orgID, u) != target.ID {
 			t.Fatalf("member must land on the system member role: %+v", m)
 		}
-		if permission.MemberCan(m, "client.edit") {
+		if permission.MemberCan(m, "store.manage") {
 			t.Fatal("deleted role's grants must not linger in the cache")
 		}
 	}
@@ -598,14 +598,14 @@ func TestRoleMutationsAreAudited(t *testing.T) {
 	f := newRBAC(t)
 	ctx := authctx.WithUser(f.ctx, authctx.User{ID: f.ownerID, Email: "owner@test.local"})
 	owner := f.actor(t, f.ownerID)
-	role, err := f.svc.CreateRole(ctx, owner, organization.CreateRoleInput{Name: "Auditado", Permissions: []string{"client.edit"}})
+	role, err := f.svc.CreateRole(ctx, owner, organization.CreateRoleInput{Name: "Auditado", Permissions: []string{"store.manage"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.svc.UpdateRole(ctx, owner, organization.UpdateRoleInput{RoleID: role.ID, Name: "Auditado 2"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.SetRolePermissions(ctx, owner, role.ID, []string{"client.create"}); err != nil {
+	if err := f.svc.SetRolePermissions(ctx, owner, role.ID, []string{"catalog.view"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.svc.AssignMemberRole(ctx, owner, f.memberA, role.ID); err != nil {
@@ -626,7 +626,7 @@ func TestRoleMutationsAreAudited(t *testing.T) {
 	}
 	var granted string
 	if err := f.db.QueryRow(`SELECT metadata->>'granted' FROM audit_log WHERE org_id=$1 AND action=$2`,
-		f.orgID, audit.ActionRolePermissionsChanged).Scan(&granted); err != nil || !strings.Contains(granted, "client.create") {
+		f.orgID, audit.ActionRolePermissionsChanged).Scan(&granted); err != nil || !strings.Contains(granted, "catalog.view") {
 		t.Fatalf("permissions_changed metadata must list what was granted: %q err=%v", granted, err)
 	}
 }
@@ -636,7 +636,7 @@ func TestRoleMutationsAreAudited(t *testing.T) {
 func TestUpdateSettingsMemberRole_AcceptsCustomRoleID(t *testing.T) {
 	f := newRBAC(t)
 	owner := f.actor(t, f.ownerID)
-	role := f.createRole(t, owner, "Operador", "member", "client.edit")
+	role := f.createRole(t, owner, "Operador", "member", "store.manage")
 	h := organization.NewHandler(f.svc, config.Config{Session: config.SessionConfig{Secret: isoSecret}}, organization.HandlerDeps{})
 
 	post := func(form url.Values) int {
@@ -668,7 +668,7 @@ func TestUpdateSettingsMemberRole_AcceptsCustomRoleID(t *testing.T) {
 func TestAcceptInvitation_AppliesCustomRoleOnlyToNewMembers(t *testing.T) {
 	f := newRBAC(t)
 	owner := f.actor(t, f.ownerID)
-	role := f.createRole(t, owner, "Invitado VIP", "member", "client.edit")
+	role := f.createRole(t, owner, "Invitado VIP", "member", "store.manage")
 
 	invite := func(email, raw string) {
 		inv, err := f.svc.InviteMemberWithRole(f.ctx, owner, email, role.ID)
@@ -688,7 +688,7 @@ func TestAcceptInvitation_AppliesCustomRoleOnlyToNewMembers(t *testing.T) {
 	if _, err := f.svc.AcceptInvitation(f.ctx, "tok-new", newcomer, newcomer+"@test.local"); err != nil {
 		t.Fatalf("accept: %v", err)
 	}
-	if m := f.actor(t, newcomer); m.Role != "member" || m.RoleID != role.ID || !permission.MemberCan(m, "client.edit") {
+	if m := f.actor(t, newcomer); m.Role != "member" || m.RoleID != role.ID || !permission.MemberCan(m, "store.manage") {
 		t.Fatalf("new member must get the invited custom role: %+v", m)
 	}
 
@@ -707,11 +707,11 @@ func TestInvitationCannotCarryOwnerRoleOrExceedInviter(t *testing.T) {
 	admin := f.actor(t, f.adminID)
 	_, err := f.svc.InviteMemberWithRole(f.ctx, admin, "o@test.local", f.systemRole(t, "owner").ID)
 	assertErr(t, err, organization.ErrOwnerImmutable)
-	big := f.createRole(t, f.actor(t, f.ownerID), "Facturador", "member", "client.archive")
-	f.createRole(t, admin, "Soporte2", "member", "client.edit")
+	big := f.createRole(t, f.actor(t, f.ownerID), "Facturador", "member", "payment.manage")
+	f.createRole(t, admin, "Soporte2", "member", "store.manage")
 	_, err = f.svc.InviteMemberWithRole(f.ctx, admin, "p@test.local", big.ID)
 	if err != nil {
-		t.Fatalf("admin holds client.archive, so inviting with it is allowed: %v", err)
+		t.Fatalf("admin holds payment.manage, so inviting with it is allowed: %v", err)
 	}
 	// Un rol que el invitador no cubre se rechaza.
 	rrhh := f.createRole(t, f.actor(t, f.ownerID), "RRHH2", "member", "team.manage")

@@ -10,6 +10,11 @@ import (
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
+	_ "github.com/Overrid3CL/opencarrito/internal/feature/apikey"
+	_ "github.com/Overrid3CL/opencarrito/internal/feature/catalog"
+	_ "github.com/Overrid3CL/opencarrito/internal/feature/payment"
+	_ "github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
+	_ "github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/database"
@@ -46,7 +51,7 @@ func setupOrgRepo(t *testing.T) (Repository, *sql.DB, context.Context) {
 	t.Helper()
 	db := openOrgTestDB(t)
 
-	// Order matches migrateall.Catalog: auth → org → audit → client → PostClient
+	// Order matches migrateall.Catalog: auth → org → audit → client migrations → PostClient
 	all := append(auth.Migrations(), Migrations(db)...)
 	all = append(all, audit.Migrations()...)
 	all = append(all, client.Migrations()...)

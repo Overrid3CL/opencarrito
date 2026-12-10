@@ -210,8 +210,8 @@ func TestHandler_CreateOnboardingOrganization_CreatesOrgAndRedirects(t *testing.
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	loc := rec.Header().Get("Location")
-	if loc != "/clients" {
-		t.Fatalf("location=%q want /clients", loc)
+	if loc != "/" {
+		t.Fatalf("location=%q want /", loc)
 	}
 	foundCookie := false
 	for _, c := range rec.Result().Cookies() {

@@ -21,9 +21,6 @@ var legacyAdminKeys = []string{
 	"catalog.view",
 	// pedidos (lo ve también un member: es de solo lectura)
 	"order.view",
-	// client
-	"client.create", "client.edit", "client.archive", "client.restore",
-	"client.view_internal_notes",
 	// settings (the whole /settings area; deleting the org is owner-only)
 	"settings.manage",
 	// team (members and invitations)
@@ -41,12 +38,10 @@ var legacyAdminKeys = []string{
 }
 
 // legacyMemberKeys is the set of the built-in `member` role. In single-tenant
-// mode every user after the first joins the default organization as `member`,
-// and the UI always offered "Nuevo cliente" to every role. Members may create
-// clients and see the catalog (solo lectura).
+// mode every user after the first joins the default organization as `member`.
+// Members may see the catalog and orders (solo lectura).
 var legacyMemberKeys = []string{
 	"catalog.view",
-	"client.create",
 	"order.view",
 }
 

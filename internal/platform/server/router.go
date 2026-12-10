@@ -11,7 +11,6 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
 	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
-	"github.com/Overrid3CL/opencarrito/internal/feature/client"
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
@@ -41,7 +40,6 @@ type Features struct {
 	Auth   *auth.Feature
 	Home   *home.Feature
 	Org    *organization.Feature
-	Client *client.Handler
 	// Admin is the platform operator panel (/admin). Optional.
 	Admin *admin.Feature
 	// Outbox is the outbound-message outbox; with Admin set it mounts the
@@ -210,9 +208,6 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 		// 403 (single-tenant). Ver docs/multitenant-organizations.md.
 		r.Group(func(r chi.Router) {
 			r.Use(appmw.RequireActiveOrg(cfg.Multitenant, activeOrgRecoverer(cfg, features.Org)))
-			if features.Client != nil {
-				client.RegisterRoutes(r, features.Client)
-			}
 			if features.Catalog != nil {
 				catalog.RegisterRoutes(r, features.Catalog.Handler)
 			}

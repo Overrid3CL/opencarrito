@@ -32,12 +32,12 @@ func TestRun_IdempotentDemoData(t *testing.T) {
 	if _, err := Run(ctx, db, Options{Config: seedCfg}); err != nil {
 		t.Fatalf("first seed: %v", err)
 	}
-	// Running twice must be idempotent (no duplicate users/orgs/clients).
+	// Running twice must be idempotent (no duplicate users/orgs).
 	if _, err := Run(ctx, db, Options{Config: seedCfg}); err != nil {
 		t.Fatalf("second seed: %v", err)
 	}
 
-	var users, clients int
+	var users int
 	var userRole, orgLegal, memberRole string
 
 	if err := db.QueryRowContext(ctx,
@@ -59,16 +59,8 @@ func TestRun_IdempotentDemoData(t *testing.T) {
 		 WHERE o.slug = 'demo' AND LOWER(u.email) = LOWER($1)`, seedCfg.Auth.SeedUserEmail).Scan(&memberRole); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.QueryRowContext(ctx,
-		`SELECT COUNT(1) FROM clients c JOIN organizations o ON o.id = c.org_id WHERE o.slug = 'demo'`).Scan(&clients); err != nil {
-		t.Fatal(err)
-	}
-
 	if users != 1 {
 		t.Fatalf("users: got %d", users)
-	}
-	if clients != 3 {
-		t.Fatalf("clients: got %d", clients)
 	}
 	if userRole != "admin" {
 		t.Fatalf("user role: got %q want admin", userRole)
@@ -81,7 +73,7 @@ func TestRun_IdempotentDemoData(t *testing.T) {
 	}
 }
 
-func TestRun_ResetKeepsUserClearsClients(t *testing.T) {
+func TestRun_ResetKeepsUser(t *testing.T) {
 	cfg := config.Load()
 	db, err := database.Open(cfg.Database)
 	if err != nil {
@@ -99,22 +91,15 @@ func TestRun_ResetKeepsUserClearsClients(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var demoUsers, clients int
+	var demoUsers int
 	if err := db.QueryRowContext(ctx,
 		`SELECT COUNT(1) FROM users WHERE LOWER(email) = LOWER($1)`, seedCfg.Auth.SeedUserEmail,
 	).Scan(&demoUsers); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.QueryRowContext(ctx,
-		`SELECT COUNT(1) FROM clients c JOIN organizations o ON o.id = c.org_id WHERE o.slug = 'demo'`).Scan(&clients); err != nil {
-		t.Fatal(err)
-	}
 
 	if demoUsers != 1 {
 		t.Fatalf("reset must not delete demo user, got %d", demoUsers)
-	}
-	if clients != 3 {
-		t.Fatalf("after reset+seed expected 3 clients; got %d", clients)
 	}
 }
 

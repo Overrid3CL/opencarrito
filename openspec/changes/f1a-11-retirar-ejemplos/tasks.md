@@ -22,19 +22,19 @@ y `cd web && bunx tsc -b` deben pasar antes de seguir. Un commit por sección.
 
 ## 3. Servidor: clientes
 
-- [ ] 3.1 `internal/feature/apiv1`: quitar `/clients`; `docs/openapi.yaml` y
+- [x] 3.1 `internal/feature/apiv1`: quitar `/clients`; `docs/openapi.yaml` y
       `docs/api.md`. `TestRoutesMatchOpenAPI` en verde.
-- [ ] 3.2 Quitar `client` de `cmd/api/main.go` y `router.go` (rutas, búsqueda,
+- [x] 3.2 Quitar `client` de `cmd/api/main.go` y `router.go` (rutas, búsqueda,
       enlaces públicos).
-- [ ] 3.3 `internal/feature/home`: quitar el conteo de clientes.
-- [ ] 3.4 `internal/platform/seed`: quitar la siembra de clientes; ajustar `seed_test.go`.
-- [ ] 3.5 Adaptar `internal/feature/organization/repository_postgres_test.go`.
-- [ ] 3.6 Reducir `internal/feature/client/` a `client.go` (migraciones) y `migrations/`.
-- [ ] 3.7 `internal/platform/testutil/db/helpers.go`: quitar los ayudantes sin uso.
-- [ ] 3.8 Quitar las claves `client.*` de `permission/legacy.go`. `TestSystemRoleKeysMatchRegistry` en verde.
-- [ ] 3.9 `internal/platform/money`: `grep -rn "platform/money\"" --include=*.go .`;
+- [x] 3.3 `internal/feature/home`: quitar el conteo de clientes.
+- [x] 3.4 `internal/platform/seed`: quitar la siembra de clientes; ajustar `seed_test.go`.
+- [x] 3.5 Adaptar `internal/feature/organization/repository_postgres_test.go`.
+- [x] 3.6 Reducir `internal/feature/client/` a `client.go` (migraciones) y `migrations/`.
+- [x] 3.7 `internal/platform/testutil/db/helpers.go`: quitar los ayudantes sin uso.
+- [x] 3.8 Quitar las claves `client.*` de `permission/legacy.go`. `TestSystemRoleKeysMatchRegistry` en verde.
+- [x] 3.9 `internal/platform/money`: `grep -rn "platform/money\"" --include=*.go .`;
       si no hay importadores, borrar el paquete y `web/lib/money*.ts` si tampoco se usan.
-- [ ] 3.10 `go test ./internal/platform/migrateall/...`: el golden **no** cambió.
+- [x] 3.10 `go test ./internal/platform/migrateall/...`: el golden **no** cambió.
       `git diff --stat -- internal/platform/migrateall` vacío. Pegar en el PR.
 
 ## 4. Panel

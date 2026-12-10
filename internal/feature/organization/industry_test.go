@@ -352,7 +352,7 @@ func TestResolveMember_CarriesTheIndustry_TerminologyIsolatedPerOrganization(t *
 		if member.IndustryCode != org.IndustryCode {
 			t.Fatalf("ResolveMember industry = %q, want %q", member.IndustryCode, org.IndustryCode)
 		}
-		req := httptest.NewRequest(http.MethodGet, "/clients", nil)
+		req := httptest.NewRequest(http.MethodGet, "/orders", nil)
 		req = req.WithContext(orgctx.WithOrgMember(req.Context(), member))
 		terminology.WithTerminology(terminology.StaticStore{})(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 			plural = terminology.T(r.Context(), terminology.KeyClientPlural)

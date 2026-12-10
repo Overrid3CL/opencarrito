@@ -85,7 +85,7 @@ func TestWorkOSAuthKitFlow(t *testing.T) {
 
 	t.Run("login uses s256 pkce", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/login?next=/clients", nil)
+		req := httptest.NewRequest(http.MethodGet, "/login?next=/orders", nil)
 		authn.HandleLogin(rec, req)
 		if rec.Code != http.StatusFound {
 			t.Fatalf("status %d", rec.Code)
@@ -117,7 +117,7 @@ func TestWorkOSAuthKitFlow(t *testing.T) {
 
 	t.Run("callback seals session", func(t *testing.T) {
 		login := httptest.NewRecorder()
-		authn.HandleLogin(login, httptest.NewRequest(http.MethodGet, "/login?next=/clients", nil))
+		authn.HandleLogin(login, httptest.NewRequest(http.MethodGet, "/login?next=/orders", nil))
 		state := cookieValue(login, workosStateCookie)
 
 		rec := httptest.NewRecorder()
@@ -127,7 +127,7 @@ func TestWorkOSAuthKitFlow(t *testing.T) {
 		if rec.Code != http.StatusFound {
 			t.Fatalf("status %d body %s", rec.Code, rec.Body.String())
 		}
-		if rec.Header().Get("Location") != "/clients" {
+		if rec.Header().Get("Location") != "/orders" {
 			t.Fatalf("next %q", rec.Header().Get("Location"))
 		}
 		if gotVerifier != cookieValue(login, workosVerifierCookie) {

@@ -111,7 +111,7 @@ func (h *Handler) filter(orgID string, q query) audit.Filter {
 func (h *Handler) member(w http.ResponseWriter, r *http.Request) (orgctx.OrgMember, bool) {
 	m, ok := orgctx.OrgMemberFromContext(r.Context())
 	if !ok || m.OrgID == "" {
-		inertia.Redirect(w, r, "/clients", http.StatusSeeOther)
+		inertia.Redirect(w, r, "/", http.StatusSeeOther)
 		return orgctx.OrgMember{}, false
 	}
 	return m, true

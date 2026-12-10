@@ -11,7 +11,7 @@ package search
 // a consultar nada para mostrarla.
 type Hit struct {
 	ID string `json:"id"`
-	// Título de la fila: el nombre del cliente, el número de documento.
+	// Título de la fila: el título de la entidad encontrada.
 	Title string `json:"title"`
 	// Línea secundaria opcional: RUT, correo, etc.
 	Subtitle string `json:"subtitle,omitempty"`

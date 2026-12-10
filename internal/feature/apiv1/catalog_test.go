@@ -158,7 +158,7 @@ func newCatalogEnv(t *testing.T) *catalogEnv {
 	r := chi.NewRouter()
 	r.Use(appmw.RequestID)
 	r.Use(httpx.FormMiddleware)
-	apiv1.RegisterRoutes(r, apiv1.NewHandler(nil, cat), auth.Middleware)
+	apiv1.RegisterRoutes(r, apiv1.NewHandler(cat), auth.Middleware)
 	return &catalogEnv{handler: r, read: mk(apikey.ScopeRead), write: mk(apikey.ScopeReadWrite)}
 }
 
