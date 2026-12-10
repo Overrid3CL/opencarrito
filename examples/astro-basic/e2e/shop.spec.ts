@@ -40,9 +40,13 @@ test.describe('tienda de ejemplo', () => {
 
     await loginPanel(page)
     await page.goto(`${API_URL}/orders?mode=test`)
-    await expect(page.getByRole('link', { name: String(orderNumber), exact: true })).toBeVisible()
-    await expect(page.locator('body')).toContainText('Pagado')
+    const orderRow = page
+      .getByRole('row')
+      .filter({ has: page.getByRole('link', { name: String(orderNumber), exact: true }) })
+    await expect(orderRow).toBeVisible()
+    await expect(orderRow).toContainText('Pagado')
   })
+
 
   test('Rechazo y reintento', async ({ page }) => {
     await page.goto('/')
@@ -125,12 +129,26 @@ test.describe('tienda de ejemplo', () => {
     await openCart(page)
     await continueFromCart(page)
     await fillDetails(page, { method: 'delivery' })
+
+    const paymentRequests: string[] = []
+    page.on('request', (req) => {
+      if (req.url().includes('/payments')) paymentRequests.push(req.url())
+    })
+    const orderResponsePromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === 'POST' &&
+        res.url().includes('/api/public/v1/orders'),
+    )
+
     await pay(page)
 
-    await expect(shadow(page).getByText('Ya no está disponible')).toBeVisible()
+    const orderResponse = await orderResponsePromise
+    expect(orderResponse.status()).toBe(422)
+    const body = (await orderResponse.json()) as { error?: { code?: string } }
+    expect(body.error?.code).toBe('cart_invalid')
+    expect(paymentRequests).toEqual([])
 
-    await loginPanel(page)
-    await page.goto(`${API_URL}/orders?mode=test`)
-    await expect(page.locator('body')).not.toContainText('Producto fantasma')
+    await expect(shadow(page).getByText('Ya no está disponible')).toBeVisible()
   })
 })
+

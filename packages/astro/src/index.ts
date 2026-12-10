@@ -46,6 +46,8 @@ function formatConflicts(conflicts: ReturnType<typeof mergeFound>['conflicts']):
 export default function opencarrito(options: OpencarritoOptions): AstroIntegration {
   let validated: ValidatedOptions | undefined
   let site: string | undefined
+  /** Raíz del proyecto Astro (`config.root`), no `process.cwd()`. */
+  let projectRoot: string | undefined
 
   return {
     name: '@opencarrito/astro',
@@ -53,11 +55,15 @@ export default function opencarrito(options: OpencarritoOptions): AstroIntegrati
       'astro:config:setup': ({ config, injectScript }) => {
         validated = validateOptions(options)
         site = config.site ? String(config.site) : undefined
+        projectRoot = fileURLToPath(config.root)
         injectScript('head-inline', buildSnippet(validated.publicKey, validated.apiUrl))
       },
       'astro:build:done': async ({ dir, logger }) => {
         if (!validated) {
           throw new Error('[opencarrito] la integración no se configuró (falta astro:config:setup).')
+        }
+        if (!projectRoot) {
+          throw new Error('[opencarrito] no se pudo resolver la raíz del proyecto (config.root).')
         }
         const outDir = fileURLToPath(dir)
         const htmlFiles = await collectHtmlFiles(outDir)
@@ -89,7 +95,6 @@ export default function opencarrito(options: OpencarritoOptions): AstroIntegrati
         }
 
         const catalog = { products }
-        const projectRoot = process.cwd()
         const ocDir = join(projectRoot, '.opencarrito')
         await mkdir(ocDir, { recursive: true })
         const catalogPath = join(ocDir, 'catalog.json')

@@ -10,7 +10,6 @@
 
 import { PERM, hasPerm } from '@/lib/permissions'
 import type { SemanticBadgeVariant } from '@/lib/semantic-styles'
-import { term as resolveTerm } from '@/lib/terminology'
 import type { NavProps } from '@/types'
 
 export type SearchHit = {
@@ -25,9 +24,9 @@ export type SearchHit = {
 }
 
 export type SearchGroup = {
-  /** Clave de la fuente en el servidor ("clients"). */
+  /** Clave de la fuente en el servidor ("orders"). */
   key: string
-  /** Encabezado del grupo ("Clientes"). */
+  /** Encabezado del grupo ("Pedidos"). */
   label: string
   hits: SearchHit[]
 }
@@ -136,7 +135,7 @@ export function filterByTerm<T>(items: T[], term: string, label: (item: T) => st
   return items.filter((item) => normalizeTerm(label(item)).includes(needle))
 }
 
-export type QuickLinkIcon = 'home' | 'clients' | 'settings'
+export type QuickLinkIcon = 'home' | 'orders' | 'catalog' | 'store' | 'settings'
 
 export type QuickLink = {
   title: string
@@ -146,16 +145,22 @@ export type QuickLink = {
 
 /**
  * Accesos rápidos a pantallas, con las mismas reglas de visibilidad que el
- * sidebar (`app-sidebar.tsx`): Inicio y Clientes para cualquier miembro y
- * Configuración solo con el permiso `settings.manage`. Si agregas o restringes una entrada del
- * sidebar, refleja el cambio aquí.
+ * sidebar (`app-sidebar.tsx`): Inicio siempre; Pedidos, Catálogo y Tienda
+ * según permiso. Si agregas o restringes una entrada del sidebar, refleja el
+ * cambio aquí.
  */
 export function buildQuickLinks(nav: NavProps, isAuthenticated: boolean): QuickLink[] {
   if (!isAuthenticated) return []
-  const links: QuickLink[] = [
-    { title: 'Inicio', url: '/', icon: 'home' },
-    { title: resolveTerm(nav.terms, 'clientPlural'), url: '/clients', icon: 'clients' },
-  ]
+  const links: QuickLink[] = [{ title: 'Inicio', url: '/', icon: 'home' }]
+  if (hasPerm(nav, PERM.orderView)) {
+    links.push({ title: 'Pedidos', url: '/orders', icon: 'orders' })
+  }
+  if (hasPerm(nav, PERM.catalogView)) {
+    links.push({ title: 'Catálogo', url: '/catalog', icon: 'catalog' })
+  }
+  if (hasPerm(nav, PERM.storeManage)) {
+    links.push({ title: 'Tienda', url: '/settings/store', icon: 'store' })
+  }
   if (hasPerm(nav, PERM.settingsManage)) {
     links.push({ title: 'Configuración', url: '/settings', icon: 'settings' })
   }

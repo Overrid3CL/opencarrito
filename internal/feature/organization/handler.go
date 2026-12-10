@@ -63,7 +63,7 @@ func (h *Handler) ShowOnboardingOrganization(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if len(orgs) > 0 {
-		inertia.Redirect(w, r, "/clients", http.StatusSeeOther)
+		inertia.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	if err := inertia.Render(w, r, "Onboarding/CreateOrganization", onboardingProps("", industry.Default)); err != nil {
@@ -92,7 +92,7 @@ func (h *Handler) CreateOnboardingOrganization(w http.ResponseWriter, r *http.Re
 		return
 	}
 	if len(orgs) > 0 {
-		inertia.Redirect(w, r, "/clients", http.StatusSeeOther)
+		inertia.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	name := r.FormValue("name")
@@ -112,7 +112,7 @@ func (h *Handler) CreateOnboardingOrganization(w http.ResponseWriter, r *http.Re
 	orgcookie.Set(w, org.ID, h.secret(), h.cfg.CookiesSecure())
 	inertia.SetFlash(w, h.cfg, flash.Success, "Espacio de trabajo creado", "La nueva organización está lista para usar.")
 	slog.Info("onboarding org created", "org", org.ID, "user", user.ID)
-	inertia.Redirect(w, r, "/clients", http.StatusSeeOther)
+	inertia.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (h *Handler) SwitchActiveOrg(w http.ResponseWriter, r *http.Request) {
@@ -120,16 +120,16 @@ func (h *Handler) SwitchActiveOrg(w http.ResponseWriter, r *http.Request) {
 	orgID := r.FormValue("org_id")
 	if orgID == "" {
 		orgcookie.Clear(w, h.cfg.CookiesSecure())
-		inertia.Redirect(w, r, "/clients", http.StatusSeeOther)
+		inertia.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	if _, err := h.svc.repo.ResolveMember(r.Context(), user.ID, orgID); err != nil {
 		inertia.SetFlash(w, h.cfg, flash.Danger, "Sin acceso", "No tienes permiso para unirte a esa organización.")
-		inertia.Redirect(w, r, "/clients", http.StatusSeeOther)
+		inertia.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	orgcookie.Set(w, orgID, h.secret(), h.cfg.CookiesSecure())
-	inertia.Redirect(w, r, sameOriginPath(r.Referer(), r, "/clients"), http.StatusSeeOther)
+	inertia.Redirect(w, r, sameOriginPath(r.Referer(), r, "/"), http.StatusSeeOther)
 }
 
 func (h *Handler) ShowAcceptInvitation(w http.ResponseWriter, r *http.Request) {
@@ -161,5 +161,5 @@ func (h *Handler) AcceptInvitation(w http.ResponseWriter, r *http.Request) {
 	}
 	orgcookie.Set(w, org.ID, h.secret(), h.cfg.CookiesSecure())
 	inertia.SetFlash(w, h.cfg, flash.Success, "¡Bienvenido!", "Te has unido a "+org.Name+".")
-	inertia.Redirect(w, r, "/clients", http.StatusSeeOther)
+	inertia.Redirect(w, r, "/", http.StatusSeeOther)
 }

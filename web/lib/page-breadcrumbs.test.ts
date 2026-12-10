@@ -23,7 +23,7 @@ describe('resolvePageBreadcrumbs — raíz', () => {
   })
 
   it('trailing slash is normalized', () => {
-    expect(labels('/clients/')).toEqual(labels('/clients'))
+    expect(labels('/orders/')).toEqual(labels('/orders'))
   })
 
   it('returns empty for unknown area', () => {
@@ -31,42 +31,6 @@ describe('resolvePageBreadcrumbs — raíz', () => {
   })
 })
 
-describe('resolvePageBreadcrumbs — /clients', () => {
-  it('index: Operación + Clientes (sin link)', () => {
-    const result = crumbs('/clients')
-    expect(result[0].label).toBe('Operación')
-    expect(result[1].label).toBe('Clientes')
-    expect(result[1].href).toBeUndefined()
-  })
-
-  it('create: termina en Nuevo', () => {
-    expect(labels('/clients/create')).toContain('Nuevo')
-  })
-
-  it('create: terminalLabel override', () => {
-    const result = crumbs('/clients/create', { terminalLabel: 'Cliente rápido' })
-    expect(result[result.length - 1].label).toBe('Cliente rápido')
-  })
-
-  it('show: nombre del cliente desde ctx', () => {
-    const ctx: BreadcrumbContext = { client: { id: TEST_UUID, name: 'Empresa ABC' } }
-    expect(labels(`/clients/${TEST_UUID}`, ctx)).toContain('Empresa ABC')
-  })
-
-  it('show: fallback "Cliente" cuando no hay ctx', () => {
-    expect(labels(`/clients/${TEST_UUID}`)).toContain('Cliente')
-  })
-
-  it('edit: incluye Editar al final', () => {
-    expect(labels(`/clients/${TEST_UUID}/edit`)).toContain('Editar')
-  })
-
-  it('usa el vocabulario del rubro en la raíz y en el fallback del detalle', () => {
-    const salud: NavProps = { ...nav, terms: { clientPlural: 'Pacientes', client: 'Paciente' } }
-    expect(labels('/clients', undefined, salud)).toEqual(['Operación', 'Pacientes'])
-    expect(labels(`/clients/${TEST_UUID}`, undefined, salud)).toEqual(['Operación', 'Pacientes', 'Paciente'])
-  })
-})
 
 describe('resolvePageBreadcrumbs — /orders', () => {
   it('Pedidos en la raíz del listado', () => {

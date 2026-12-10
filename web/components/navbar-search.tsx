@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react'
-import { Home, Search, Settings, TriangleAlert, Users } from 'lucide-react'
+import { Home, Package, Search, Settings, ShoppingBag, Store, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/command'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useGlobalSearch } from '@/hooks/use-global-search'
-import { useTerminology } from '@/hooks/use-terminology'
 import {
   buildQuickLinks,
   filterByTerm,
@@ -29,7 +28,9 @@ import type { PageProps } from '@/types'
 
 const QUICK_LINK_ICON: Record<QuickLinkIcon, typeof Home> = {
   home: Home,
-  clients: Users,
+  orders: ShoppingBag,
+  catalog: Package,
+  store: Store,
   settings: Settings,
 }
 
@@ -55,7 +56,6 @@ export function NavbarSearch() {
   const [open, setOpen] = useState(false)
   const [term, setTerm] = useState('')
   const { auth, nav } = usePage<PageProps>().props
-  const { lower } = useTerminology()
   const isMac = useIsMac()
   const { results, loading, error } = useGlobalSearch(term, open)
 
@@ -106,7 +106,7 @@ export function NavbarSearch() {
       >
         <Search className="size-4 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-left">
-          Buscar {lower('clientPlural')} o secciones
+          Buscar en la tienda o secciones
         </span>
         <kbd className="pointer-events-none hidden shrink-0 items-center gap-0.5 rounded border border-border px-1.5 font-mono text-xs font-medium select-none lg:inline-flex">
           {isMac ? '⌘' : 'Ctrl'} K
@@ -127,7 +127,7 @@ export function NavbarSearch() {
         open={open}
         onOpenChange={setOpen}
         title="Buscar"
-        description={`Busca un ${lower('client')} o salta a una sección. Usa las flechas y Enter.`}
+        description="Busca en la organización o salta a una sección. Usa las flechas y Enter."
       >
         {/* `shouldFilter={false}`: los resultados del servidor no tienen por qué
             coincidir literalmente con lo tecleado (p. ej. un RUT sin puntos) y
@@ -173,7 +173,7 @@ export function NavbarSearch() {
                       value={`${group.key}-${hit.id}`}
                       onSelect={() => go(hit.href)}
                     >
-                      <Users className="size-4" aria-hidden />
+                      <Search className="size-4" aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{hit.title}</span>
                         {hit.subtitle ? (

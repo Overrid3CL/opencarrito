@@ -145,7 +145,7 @@ describe('resolveSettingsSectionsByGroup', () => {
 describe('canAccessSettings / settingsEntryUrl', () => {
   it('is false without permissions and true with any section permission', () => {
     expect(canAccessSettings({})).toBe(false)
-    expect(canAccessSettings({ permissions: [PERM.clientCreate] })).toBe(false)
+    expect(canAccessSettings({ permissions: [PERM.orderView] })).toBe(false)
     expect(canAccessSettings({ permissions: [PERM.auditView] })).toBe(true)
   })
 
@@ -175,7 +175,7 @@ describe('findSettingsSection', () => {
     expect(code('/settings/members?page=2')).toBe('team')
     expect(code('/settings')).toBeUndefined()
     expect(code('/settings/generalx')).toBeUndefined()
-    expect(code('/clients')).toBeUndefined()
+    expect(code('/orders')).toBeUndefined()
   })
 })
 
@@ -186,7 +186,7 @@ describe('isSettingsPath', () => {
     expect(isSettingsPath('/settings/roles/1')).toBe(true)
     expect(isSettingsPath('/settings?x=1')).toBe(true)
     expect(isSettingsPath('/settingsx')).toBe(false)
-    expect(isSettingsPath('/clients')).toBe(false)
+    expect(isSettingsPath('/orders')).toBe(false)
     expect(isSettingsPath('/')).toBe(false)
   })
 })
@@ -200,9 +200,9 @@ describe('readLastAppPath / rememberLastAppPath', () => {
 
   it('remembers and reads back an internal path', () => {
     const storage = fakeStorage()
-    rememberLastAppPath(storage, '/clients?page=2')
-    expect(storage.data[LAST_APP_PATH_KEY]).toBe('/clients?page=2')
-    expect(readLastAppPath(storage)).toBe('/clients?page=2')
+    rememberLastAppPath(storage, '/orders?page=2')
+    expect(storage.data[LAST_APP_PATH_KEY]).toBe('/orders?page=2')
+    expect(readLastAppPath(storage)).toBe('/orders?page=2')
   })
 
   it('never stores settings paths or external-looking values', () => {
@@ -229,7 +229,7 @@ describe('readLastAppPath / rememberLastAppPath', () => {
       },
     }
     expect(readLastAppPath(broken)).toBe('/')
-    expect(() => rememberLastAppPath(broken, '/clients')).not.toThrow()
+    expect(() => rememberLastAppPath(broken, '/orders')).not.toThrow()
   })
 })
 

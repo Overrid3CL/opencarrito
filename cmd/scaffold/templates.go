@@ -203,7 +203,7 @@ import (
 )
 
 // RegisterRoutes monta las rutas del feature. Regístralo en router.go DENTRO del grupo
-// protegido por appmw.RequireActiveOrg (junto a client y home): así ningún handler se
+// protegido por appmw.RequireActiveOrg (junto a home, catalog y order): así ningún handler se
 // ejecuta sin organización activa validada.
 //
 // Cada ruta se protege con appmw.RequirePermission(<clave>), no comparando roles. Las

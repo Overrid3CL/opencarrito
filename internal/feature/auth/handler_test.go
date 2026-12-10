@@ -10,8 +10,8 @@ func TestRedirectTarget_RejectsOpenRedirect(t *testing.T) {
 	if got := redirectTarget(req, "/"); got != "/" {
 		t.Fatalf("got %q", got)
 	}
-	req = httptest.NewRequest("GET", "/login?next=/clients", nil)
-	if got := redirectTarget(req, "/"); got != "/clients" {
+	req = httptest.NewRequest("GET", "/login?next=/orders", nil)
+	if got := redirectTarget(req, "/"); got != "/orders" {
 		t.Fatalf("got %q", got)
 	}
 }

@@ -29,18 +29,11 @@ func RegisterRoutes(r chi.Router, h *Handler, auth func(http.Handler) http.Handl
 
 		r.Get("/openapi.yaml", serveSpec)
 		r.Get("/me", h.Me)
-
-		r.Get("/clients", h.ListClients)
-		r.Get("/clients/{id}", h.GetClient)
 		r.Get("/catalog", h.GetCatalog)
 
 		r.Group(func(r chi.Router) {
 			r.Use(func(next http.Handler) http.Handler { return apikey.RequireWrite(next) })
 			r.Put("/catalog", h.PutCatalog)
-			r.Post("/clients", h.CreateClient)
-			r.Patch("/clients/{id}", h.UpdateClient)
-			r.Post("/clients/{id}/archive", h.ArchiveClient)
-			r.Post("/clients/{id}/restore", h.RestoreClient)
 		})
 	})
 }

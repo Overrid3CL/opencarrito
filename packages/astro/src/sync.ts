@@ -25,14 +25,38 @@ export type SyncOptions = {
   logger: SyncLogger
 }
 
-function readErrorCode(body: string): string | undefined {
+type ParsedAPIError = {
+  code?: string
+  fields?: Record<string, string>
+}
+
+function readAPIError(body: string): ParsedAPIError {
   try {
-    const parsed = JSON.parse(body) as { error?: { code?: string } }
-    return parsed.error?.code
+    const parsed = JSON.parse(body) as {
+      error?: { code?: string; fields?: Record<string, string> }
+    }
+    return {
+      code: parsed.error?.code,
+      fields: parsed.error?.fields,
+    }
   } catch {
-    return undefined
+    return {}
   }
 }
+
+function formatRejection(status: number, body: string): string {
+  const { code, fields } = readAPIError(body)
+  const lines = [
+    `[opencarrito] el servidor rechazó el catálogo (HTTP ${status}, error.code=${code ?? 'unknown'}).`,
+  ]
+  if (fields) {
+    for (const [field, message] of Object.entries(fields)) {
+      lines.push(`  ${field}: ${message}`)
+    }
+  }
+  return lines.join('\n')
+}
+
 
 /** Envía el catálogo según el modo de sincronización. */
 export async function syncCatalog(
@@ -81,11 +105,9 @@ export async function syncCatalog(
 
   const text = await response.text()
   if (response.status !== 200) {
-    const code = readErrorCode(text) ?? 'unknown'
-    throw new Error(
-      `[opencarrito] el servidor rechazó el catálogo (HTTP ${response.status}, error.code=${code}).`,
-    )
+    throw new Error(formatRejection(response.status, text))
   }
+
 
   let result: SyncResult
   try {

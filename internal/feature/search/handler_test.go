@@ -40,7 +40,7 @@ func do(h http.Handler, target, userID, orgID string) *httptest.ResponseRecorder
 }
 
 func TestHandler_DevuelveJSONSinCache(t *testing.T) {
-	src := &fakeSource{key: "clients", label: "Clientes", hits: hits("c", 2)}
+	src := &fakeSource{key: "orders", label: "Pedidos", hits: hits("c", 2)}
 	rec := do(router(t, nil, 0, src), "/search?q=ana", "u1", "o1")
 
 	if rec.Code != http.StatusOK {
@@ -53,7 +53,7 @@ func TestHandler_DevuelveJSONSinCache(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Query != "ana" || len(got.Groups) != 1 || got.Groups[0].Key != "clients" || len(got.Groups[0].Hits) != 2 {
+	if got.Query != "ana" || len(got.Groups) != 1 || got.Groups[0].Key != "orders" || len(got.Groups[0].Hits) != 2 {
 		t.Fatalf("%+v", got)
 	}
 }

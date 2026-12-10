@@ -29,7 +29,7 @@ export async function createOrg(page: Page, orgName: string) {
   await page.waitForURL('**/onboarding/organization')
   await page.fill('input[name="name"]', orgName)
   await page.click('button[type="submit"]')
-  await page.waitForURL('**/clients**')
+  await page.waitForURL(url => url.pathname === '/' || url.pathname === '/orders' || url.pathname === '/catalog')
 }
 
 /** Simulates logout by clearing session cookies (equivalent to session invalidation). */

@@ -53,10 +53,6 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'tax_rate.updated': 'Editó un impuesto',
   'tax_rate.deleted': 'Eliminó un impuesto',
   'tax_rate.default_set': 'Cambió el impuesto predeterminado',
-  'client.created': 'Creó un cliente',
-  'client.updated': 'Editó un cliente',
-  'client.archived': 'Archivó un cliente',
-  'client.restored': 'Restauró un cliente',
   'api_key.created': 'Creó una API key',
   'api_key.revoked': 'Revocó una API key',
   'store.updated': 'Actualizó la tienda',
@@ -90,7 +86,6 @@ export function auditActorLabel(entry: Pick<AuditEntryDTO, 'actorType' | 'actorL
 }
 
 const ENTITY_HREFS: Record<string, (id: string) => string | undefined> = {
-  client: (id) => (id ? `/clients/${id}` : undefined),
   organization: () => '/settings/general',
   member: () => '/settings/members',
   invitation: () => '/settings/members',
@@ -113,7 +108,6 @@ export function auditEntityHref(
 }
 
 const ENTITY_TYPE_LABELS: Record<string, string> = {
-  client: 'Cliente',
   organization: 'Organización',
   member: 'Miembro',
   invitation: 'Invitación',
@@ -135,7 +129,6 @@ const FIELD_LABELS: Record<string, string> = {
   province: 'provincia',
   email: 'correo',
   phone: 'teléfono',
-  client_type: 'tipo',
   tax_id: 'identificador fiscal',
   primary_address: 'dirección principal',
   internal_notes: 'notas internas',

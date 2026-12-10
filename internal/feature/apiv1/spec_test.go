@@ -50,7 +50,7 @@ func specOperations(t *testing.T) (ops map[string]bool, base string) {
 func registeredRoutes(t *testing.T) map[string]bool {
 	t.Helper()
 	r := chi.NewRouter()
-	apiv1.RegisterRoutes(r, apiv1.NewHandler(nil, nil), func(next http.Handler) http.Handler { return next })
+	apiv1.RegisterRoutes(r, apiv1.NewHandler(nil), func(next http.Handler) http.Handler { return next })
 	routes := map[string]bool{}
 	err := chi.Walk(r, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		routes[method+" "+strings.TrimRight(route, "/")] = true

@@ -61,8 +61,8 @@ func TestSystemSlugForBase(t *testing.T) {
 }
 
 func TestSanitizeRoleKeys(t *testing.T) {
-	got, err := sanitizeRoleKeys([]string{" client.edit ", "client.create", "client.edit", ""})
-	if err != nil || !reflect.DeepEqual(got, []string{"client.create", "client.edit"}) {
+	got, err := sanitizeRoleKeys([]string{" store.manage ", "catalog.view", "store.manage", ""})
+	if err != nil || !reflect.DeepEqual(got, []string{"catalog.view", "store.manage"}) {
 		t.Fatalf("got %v err=%v", got, err)
 	}
 	if _, err := sanitizeRoleKeys([]string{"nope.nope"}); err != ErrUnknownPermission {
@@ -74,11 +74,11 @@ func TestSanitizeRoleKeys(t *testing.T) {
 }
 
 func TestRequireCovers(t *testing.T) {
-	admin := orgctx.OrgMember{Role: "admin", Perms: permission.NewSet("client.edit")}
-	if err := requireCovers(admin, permission.NewSet("client.edit")); err != nil {
+	admin := orgctx.OrgMember{Role: "admin", Perms: permission.NewSet("store.manage")}
+	if err := requireCovers(admin, permission.NewSet("store.manage")); err != nil {
 		t.Fatalf("subset must pass: %v", err)
 	}
-	if err := requireCovers(admin, permission.NewSet("client.edit", "client.archive")); err != ErrPrivilegeEscalation {
+	if err := requireCovers(admin, permission.NewSet("store.manage", "payment.manage")); err != ErrPrivilegeEscalation {
 		t.Fatalf("superset must fail: %v", err)
 	}
 	owner := orgctx.OrgMember{Role: "owner"}

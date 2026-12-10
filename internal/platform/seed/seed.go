@@ -49,8 +49,9 @@ type Result struct {
 	EnabledModules []string
 }
 
-// Run applies migrations, ensures the demo user, org, and field-service demo data.
-// With Reset=true, deletes demo field-service rows for the demo org (users are never removed).
+// Run applies migrations and ensures the demo user and organization.
+// Reset is kept for CLI compatibility; after f1a-11 it is a no-op because the
+// sample client seed was removed (users are never removed).
 func Run(ctx context.Context, db *sql.DB, opts Options) (Result, error) {
 	cfg := opts.Config
 	if cfg.AppEnv == "" {
@@ -91,15 +92,8 @@ func Run(ctx context.Context, db *sql.DB, opts Options) (Result, error) {
 		return Result{}, err
 	}
 
-	if opts.Reset {
-		if err := resetClientsData(ctx, db, orgID); err != nil {
-			return Result{}, err
-		}
-	}
-
-	if err := TenantDemoData(ctx, db, orgID, userID); err != nil {
-		return Result{}, err
-	}
+	_ = userID
+	_ = opts.Reset // la siembra de clientes de ejemplo se retiró en f1a-11; Reset queda como no-op.
 	customerEmail := strings.ToLower(strings.TrimSpace(cfg.Auth.SeedUserEmail))
 
 	enabledModules, err := ensureDemoModules(ctx, db, orgID)
@@ -116,9 +110,12 @@ func Run(ctx context.Context, db *sql.DB, opts Options) (Result, error) {
 	}, nil
 }
 
-// TenantDemoData inserts demo clients for an org (opencarrito seed).
+// TenantDemoData is kept for callers that previously seeded demo clients.
+// After f1a-11 it is a no-op: the seed only ensures user and organization.
 func TenantDemoData(ctx context.Context, db *sql.DB, orgID, userID string) error {
-	return seedClients(ctx, db, orgID, userID)
+	_, _, _ = ctx, db, orgID
+	_ = userID
+	return nil
 }
 
 // wipeAllTenants elimina TODOS los tenants y usuarios. Usa TRUNCATE ... CASCADE

@@ -20,7 +20,7 @@ func RequireModule(reader OrgModulesReader, moduleCode string) func(http.Handler
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			member, ok := orgctx.OrgMemberFromContext(r.Context())
 			if !ok {
-				redirectToClients(w, r)
+				redirectHome(w, r)
 				return
 			}
 			if reader == nil {

@@ -21,11 +21,6 @@ export type PermissionSource = Pick<NavProps, 'permissions'>
  * `internal/platform/permission/legacy.go`.
  */
 export const PERM = {
-  clientCreate: 'client.create',
-  clientEdit: 'client.edit',
-  clientArchive: 'client.archive',
-  clientRestore: 'client.restore',
-  clientViewInternalNotes: 'client.view_internal_notes',
   settingsManage: 'settings.manage',
   settingsDeleteOrg: 'settings.delete_org',
   teamView: 'team.view',
@@ -37,7 +32,6 @@ export const PERM = {
   orderView: 'order.view',
   auditView: 'audit.view',
   publicLinkManage: 'publiclink.manage',
-  assistantUse: 'assistant.use',
 } as const satisfies Record<string, PermissionKey>
 
 /** ¿El usuario tiene `key`? Sin `nav` o sin permisos publicados se niega. */

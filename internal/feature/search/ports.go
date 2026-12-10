@@ -14,9 +14,9 @@ import "context"
 //   - Devuelve como mucho `limit` filas; Service igual las recorta.
 //   - Respeta ctx: el servicio lo cancela al vencer el timeout.
 type Source interface {
-	// Key identifica la fuente y el grupo en la respuesta ("clients").
+	// Key identifica la fuente y el grupo en la respuesta ("orders").
 	Key() string
-	// Label es el encabezado del grupo en la UI ("Clientes"). Recibe el ctx de la
+	// Label es el encabezado del grupo en la UI ("Pedidos"). Recibe el ctx de la
 	// petición para que una fuente pueda hablar el vocabulario de la organización
 	// (terminology.T(ctx, ...): "Pacientes" en un rubro de salud).
 	Label(ctx context.Context) string

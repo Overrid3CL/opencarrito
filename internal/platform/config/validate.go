@@ -65,9 +65,6 @@ func (c Config) Validate() error {
 	if err := c.Storage.validate(c.AppEnv); err != nil {
 		return err
 	}
-	if err := c.validateAssistant(); err != nil {
-		return err
-	}
 	if err := c.validateOutbox(); err != nil {
 		return err
 	}

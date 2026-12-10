@@ -80,8 +80,6 @@ type Config struct {
 	Session SessionConfig
 	WorkOS  WorkOSConfig
 	Storage StorageConfig
-	// Assistant configura el puerto de IA (ASSISTANT_*). Ver docs/asistente-ia.md.
-	Assistant AssistantConfig
 	// Outbox ajusta el outbox de mensajes salientes (OUTBOX_*). Ver docs/outbox.md.
 	Outbox OutboxConfig
 	// Legal identifica al responsable en /terms y /privacy (LEGAL_*).
@@ -148,7 +146,6 @@ func Load() Config {
 			WebhookSecret:  os.Getenv("WORKOS_WEBHOOK_SECRET"),
 		},
 		Storage:     loadStorageConfig(appEnv),
-		Assistant:   loadAssistantConfig(),
 		Outbox:      loadOutboxConfig(),
 		Legal:       loadLegalConfig(),
 		PublicLinks: loadPublicLinkConfig(),

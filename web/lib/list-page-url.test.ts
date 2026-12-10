@@ -3,22 +3,22 @@ import { parseListSearchParams } from '@/lib/list-page-url'
 
 describe('parseListSearchParams', () => {
   it('extracts specified keys from URL query string', () => {
-    const result = parseListSearchParams('/clients?page=2&q=acme', ['page', 'q'])
+    const result = parseListSearchParams('/orders?page=2&q=acme', ['page', 'q'])
     expect(result).toEqual({ page: '2', q: 'acme' })
   })
 
   it('ignores keys not in the requested list', () => {
-    const result = parseListSearchParams('/clients?page=1&hidden=x', ['page'])
+    const result = parseListSearchParams('/orders?page=1&hidden=x', ['page'])
     expect(result).toEqual({ page: '1' })
   })
 
   it('omits keys not present in the URL', () => {
-    const result = parseListSearchParams('/clients', ['page', 'q'])
+    const result = parseListSearchParams('/orders', ['page', 'q'])
     expect(result).toEqual({})
   })
 
   it('handles full URLs', () => {
-    const result = parseListSearchParams('http://localhost/clients?q=foo', ['q'])
+    const result = parseListSearchParams('http://localhost/orders?q=foo', ['q'])
     expect(result).toEqual({ q: 'foo' })
   })
 
@@ -28,7 +28,7 @@ describe('parseListSearchParams', () => {
   })
 
   it('returns empty object for empty keys list', () => {
-    const result = parseListSearchParams('/clients?page=1', [])
+    const result = parseListSearchParams('/orders?page=1', [])
     expect(result).toEqual({})
   })
 })

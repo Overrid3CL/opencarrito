@@ -15,11 +15,9 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/admin"
 	"github.com/Overrid3CL/opencarrito/internal/feature/apikey"
 	"github.com/Overrid3CL/opencarrito/internal/feature/apiv1"
-	"github.com/Overrid3CL/opencarrito/internal/feature/assistant"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
 	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
-	"github.com/Overrid3CL/opencarrito/internal/feature/client"
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
@@ -108,21 +106,6 @@ func main() {
 	appmw.ConfigureGrants(grants)
 	orgFeature.Service.SetGrants(grants)
 
-	clientFeature, err := client.New(db, cfg, client.NewOptions{})
-	if err != nil {
-		slog.Error("client feature init failed", "err", err)
-		os.Exit(1)
-	}
-
-	// Asistente de IA (apagado sin ASSISTANT_DRIVER/ASSISTANT_API_KEY). Cada caso
-	// de uso registra su fuente de contexto; ver docs/asistente-ia.md.
-	assistantFeature, err := assistant.New(db, cfg, assistant.Options{})
-	if err != nil {
-		slog.Error("assistant feature init failed", "err", err)
-		os.Exit(1)
-	}
-	assistantFeature.Service.RegisterSource(client.NewAssistantSource(clientFeature.Service))
-	clientFeature.Handler.SetAssistant(assistantFeature.Service)
 
 	authOpts := auth.Options{Config: cfg, Mailer: mailer, AvatarStore: avatarStore}
 	if !cfg.Multitenant {
@@ -214,7 +197,6 @@ func main() {
 	// Búsqueda global (Ctrl/Cmd+K): cada feature registra aquí su fuente. Una
 	// feature nueva agrega una línea MustRegister (ver AGENTS.md).
 	searchFeature := search.New()
-	searchFeature.Service.MustRegister(client.NewSearchSource(clientFeature.Service))
 
 	// Enlaces públicos firmados: cada feature registra el resolver de su recurso
 	// (docs/enlaces-publicos.md).
@@ -223,7 +205,6 @@ func main() {
 		slog.Error("publiclink feature init failed", "err", err)
 		os.Exit(1)
 	}
-	publicLinkFeature.Service.MustRegisterResolver(client.NewPublicLinkResolver(clientFeature.Repo))
 
 	var limiter ratelimit.Limiter = ratelimit.NewMemory()
 	var rateLimitJobs []jobs.Job
@@ -237,12 +218,11 @@ func main() {
 		Auth:        authFeature,
 		Home:        homeFeature,
 		Org:         orgFeature,
-		Client:      clientFeature.Handler,
 		Admin:       adminFeature,
 		Outbox:      outboxFeature,
 		AuditLog:    auditLogFeature,
 		APIKeys:     apiKeyFeature,
-		APIV1:       apiv1.NewHandler(clientFeature.Service, catalogFeature.Service),
+		APIV1:       apiv1.NewHandler(catalogFeature.Service),
 		Store:       storeFeature,
 		Catalog:     catalogFeature,
 		PublicAPI:   publicAPIFeature,
@@ -250,7 +230,6 @@ func main() {
 		Order:       orderFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,
-		Assistant:   assistantFeature,
 		Legal: legal.NewHandler(legal.Entity{
 			LegalName: cfg.Legal.LegalName,
 			Address:   cfg.Legal.Address,

@@ -167,12 +167,12 @@ func RequireOrgMember(resolver orgctx.OrgResolver, secret []byte, secure bool, a
 				orgID = orgcookie.Get(r, secret)
 			}
 			if orgID == "" {
-				redirectToClients(w, r)
+				redirectHome(w, r)
 				return
 			}
 			member, err := resolver.ResolveMember(r.Context(), user.ID, orgID)
 			if err != nil {
-				redirectToClients(w, r)
+				redirectHome(w, r)
 				return
 			}
 			if len(allowedRoles) > 0 && !roleAllowed(member.Role, allowedRoles) {
@@ -198,6 +198,6 @@ func forbid(w http.ResponseWriter, r *http.Request) {
 	inertia.RenderForbidden(w, r, "No tienes permisos para acceder a este recurso de la organización.")
 }
 
-func redirectToClients(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/clients", http.StatusFound)
+func redirectHome(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, "/", http.StatusFound)
 }

@@ -165,4 +165,49 @@ describe('syncCatalog', () => {
       },
     )
   })
+
+  it('422 con fields: el mensaje incluye cada campo y no la clave', async () => {
+    await withServer(
+      (_req, res) => {
+        res.writeHead(422, { 'Content-Type': 'application/json' })
+        res.end(
+          JSON.stringify({
+            error: {
+              code: 'validation_failed',
+              message: 'Los datos enviados no son válidos.',
+              fields: {
+                'products[0].price': 'El precio debe ser un entero en pesos, entre 1 y 999999999999.',
+                'products[1].id': 'Ese identificador está repetido en la lista.',
+              },
+            },
+          }),
+        )
+      },
+      async (apiUrl) => {
+        const secret = 'sk_clave_secreta_de_fields_test'
+        const { logger } = collectLogger()
+        let message = ''
+        try {
+          await syncCatalog(products, {
+            apiUrl,
+            sync: 'required',
+            secretKeyEnv: 'OPENCARRITO_SECRET_KEY',
+            env: { OPENCARRITO_SECRET_KEY: secret },
+            logger,
+          })
+        } catch (err) {
+          message = String(err)
+        }
+        expect(message).toMatch(/error\.code=validation_failed/)
+        expect(message).toContain(
+          '  products[0].price: El precio debe ser un entero en pesos, entre 1 y 999999999999.',
+        )
+        expect(message).toContain(
+          '  products[1].id: Ese identificador está repetido en la lista.',
+        )
+        expect(message).not.toContain(secret)
+      },
+    )
+  })
 })
+

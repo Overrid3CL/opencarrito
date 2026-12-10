@@ -1,11 +1,12 @@
+// Package client keeps ONLY the database migrations of the sample "clients"
+// feature that came with the base. The feature itself was removed in
+// f1a-11-retirar-ejemplos; the migrations stay because later migrations depend
+// on these tables and applied migrations are never edited.
 package client
 
 import (
-	"database/sql"
 	_ "embed"
 
-	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
-	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/database"
 )
 
@@ -45,33 +46,4 @@ func Migrations() []database.Migration {
 			})
 		}},
 	}
-}
-
-// Feature groups handler, service, and repository for wiring.
-type Feature struct {
-	Handler *Handler
-	Service *Service
-	Repo    *PostgresRepository
-}
-
-type NewOptions struct {
-	StrictEmail bool
-}
-
-func New(db *sql.DB, cfg config.Config, opts NewOptions) (*Feature, error) {
-	if err := database.RunMigrations(db, Migrations()); err != nil {
-		return nil, err
-	}
-	repo := NewPostgresRepository(db)
-	svc := NewService(repo, ServiceOptions{
-		Audit:       audit.NewLogger(db),
-		AuditLog:    audit.NewRecorder(db),
-		StrictEmail: opts.StrictEmail,
-	})
-	h := NewHandler(svc, repo, cfg)
-	return &Feature{
-		Handler: h,
-		Service: svc,
-		Repo:    repo,
-	}, nil
 }
