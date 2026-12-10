@@ -183,6 +183,8 @@ func main() {
 	orderFeature.Public.SetPaymentStatusSource(paymentFeature.Service)
 	orderFeature.Panel = order.NewPanelHandler(orderFeature.Service, paymentFeature.Service)
 	orderFeature.Panel.SetConfig(cfg)
+	orderFeature.Service.OnFulfilled(orderMail.FulfilledHook)
+	orderFeature.Service.OnCancelled(orderMail.CancelledHook)
 
 	homeFeature, err := home.New(db)
 	if err != nil {

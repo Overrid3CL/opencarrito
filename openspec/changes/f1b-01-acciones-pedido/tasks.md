@@ -55,13 +55,13 @@ ese change ya está en `main`, mezcla `main` antes de empezar.
 
 ## 3. Correos
 
-- [ ] 3.1 Plantillas `buyer_fulfilled.html` y `buyer_cancelled.html`;
+- [x] 3.1 Plantillas `buyer_fulfilled.html` y `buyer_cancelled.html`;
       `render.go` con una función por correo; `FulfilledHook` y `CancelledHook`
       en `ordermail.go`; registrarlos en `cmd/api/main.go`.
-- [ ] 3.2 Tests de render con archivos golden en `testdata/`: cada escenario de
+- [x] 3.2 Tests de render con archivos golden en `testdata/`: cada escenario de
       «Correo de pedido despachado», «Correo de pedido cancelado» y «Reglas
       comunes de los correos nuevos».
-- [ ] 3.3 Test de los ganchos: «Sin aviso», «Retiro en tienda», «Dos veces»
+- [x] 3.3 Test de los ganchos: «Sin aviso», «Retiro en tienda», «Dos veces»
       (la clave de idempotencia impide el segundo correo).
 
 ## 4. Panel: páginas

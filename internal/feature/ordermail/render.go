@@ -12,7 +12,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 )
 
-//go:embed templates/buyer_paid.html templates/merchant_paid.html
+//go:embed templates/*.html
 var templateFS embed.FS
 
 var mailTemplates = template.Must(template.New("ordermail").Funcs(template.FuncMap{
@@ -46,6 +46,35 @@ func (s *Service) Render(st store.Store, o order.Order) (buyer, merchant *Mail, 
 		HTML:    merchantHTML,
 	}
 	return buyer, merchant, nil
+}
+
+// RenderFulfilled arma el correo de pedido despachado.
+func (s *Service) RenderFulfilled(st store.Store, o order.Order) (*Mail, error) {
+	v := buildView(st, o, "")
+	html, err := renderTemplate("buyer_fulfilled.html", v)
+	if err != nil {
+		return nil, err
+	}
+	return &Mail{
+		To:      o.Customer.Email,
+		Subject: withTestPrefix(o, fmt.Sprintf("Tu pedido %d de %s va en camino", o.Number, st.PublicName)),
+		HTML:    html,
+	}, nil
+}
+
+// RenderCancelled arma el correo de pedido cancelado.
+func (s *Service) RenderCancelled(st store.Store, o order.Order, wasPaid bool) (*Mail, error) {
+	v := buildView(st, o, "")
+	v.WasPaid = wasPaid
+	html, err := renderTemplate("buyer_cancelled.html", v)
+	if err != nil {
+		return nil, err
+	}
+	return &Mail{
+		To:      o.Customer.Email,
+		Subject: withTestPrefix(o, fmt.Sprintf("Cancelamos tu pedido %d de %s", o.Number, st.PublicName)),
+		HTML:    html,
+	}, nil
 }
 
 func withTestPrefix(o order.Order, subject string) string {
