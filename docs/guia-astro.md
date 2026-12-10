@@ -29,11 +29,23 @@ En **Configuración → Tienda → Dominios**, agrega el host de tu sitio
 
 ## 4. Instala la integración
 
-En la raíz de tu proyecto Astro (con bun):
+`@opencarrito/astro` **todavía no está publicado en npm**; `bun add
+@opencarrito/astro` no lo encuentra. Por ahora la integración solo se puede usar
+desde una copia de este repositorio, con el sitio dentro del workspace igual que
+`examples/astro-basic`. En el `package.json` del sitio:
 
-```bash
-bun add @opencarrito/astro
+```json
+{
+  "dependencies": {
+    "@opencarrito/astro": "workspace:*",
+    "astro": "^7.0.0",
+    "vite": "^8.4.0"
+  }
+}
 ```
+
+`vite` va declarado porque `astro.config.mjs` importa `loadEnv` de ahí. Después,
+`bun install` en la raíz del repositorio.
 
 En `astro.config.mjs`:
 
@@ -126,6 +138,12 @@ Al terminar, la integración:
 3. En el panel, revisa **Pedidos** con el filtro de modo de prueba.
 
 ## 8. Pasa a la clave real
+
+**Aún no disponible.** Para cobrar de verdad la tienda necesita una pasarela
+habilitada en modo real, y la única que existe, Flow, está bloqueada en ese modo
+hasta que se verifique con una compra en su ambiente de pruebas. Con la clave
+`pk_live_…` el checkout no ofrece ningún medio de pago. Cuando se desbloquee,
+los pasos son:
 
 1. Cambia `PUBLIC_OPENCARRITO_KEY` a la clave `pk_live_…`.
 2. Confirma que el dominio de producción está autorizado.
