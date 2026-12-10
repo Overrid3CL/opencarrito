@@ -14,6 +14,9 @@ WORKDIR /app
 
 COPY package.json bun.lock ./
 COPY packages/ ./packages/
+# El workspace raíz incluye examples/*; hace falta el package.json para
+# que bun install --frozen-lockfile coincida con bun.lock.
+COPY examples/astro-basic/package.json ./examples/astro-basic/package.json
 
 RUN bun install --frozen-lockfile && bun run build:packages
 
