@@ -5,7 +5,7 @@ nombre de campo y código de error sale de ahí.
 
 ## 1. Núcleo puro (`packages/core`)
 
-- [ ] 1.1 `src/rut.ts` y test con los vectores de
+- [x] 1.1 `src/rut.ts` y test con los vectores de
       `openspec/changes/f0-04-primitivas-comercio/specs/rut/spec.md` (o de
       `openspec/specs/rut/spec.md` si ya está archivado).
 - [ ] 1.2 `src/regions.ts` y test que compara con el contrato.

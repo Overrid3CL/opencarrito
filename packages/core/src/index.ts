@@ -16,3 +16,5 @@ export type { Cart, CartResult, Line } from './cart'
 export { formatCLP } from './money'
 
 export { STORAGE_VERSION, deserialize, serialize, storageKey } from './storage'
+
+export { normalizeRut } from './rut'
