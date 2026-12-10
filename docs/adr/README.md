@@ -17,6 +17,7 @@ nuevo que lo declara «sustituido».
 | [0009](0009-api-publica.md) | API pública bajo `/api/public/v1` con clave publicable | Aceptada |
 | [0010](0010-widget.md) | Widget en TypeScript y Preact dentro de Shadow DOM | Aceptada |
 | [0011](0011-procedencia-del-codigo.md) | Procedencia del código y de los datos | Aceptada |
+| [0012](0012-webhooks-salientes.md) | Webhooks salientes | Aceptada |
 
 ## Plantilla
 

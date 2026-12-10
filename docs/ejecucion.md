@@ -1,4 +1,4 @@
-# Plan de ejecución — F0 y F1a
+# Plan de ejecución — F0, F1a y F1b
 
 Cómo se reparte el trabajo. Cada fila es un change en `openspec/changes/<id>/`
 y se entrega en un pull request.
@@ -49,6 +49,38 @@ Aparte  16                        (cuando haya cuenta de Flow; no bloquea a nadi
   credenciales del ambiente de pruebas de Flow. Ningún otro change lo espera,
   pero F1a no está lista sin él: hasta entonces Flow solo funciona en modo de prueba.
 - Un change no empieza hasta que **todas** sus dependencias están mezcladas en `main`.
+
+## F1b
+
+Primera tanda, ya especificada:
+
+| # | Change | Depende de | Qué deja funcionando | Migraciones |
+|---|---|---|---|---|
+| 17 | `f1b-01-acciones-pedido` | 10, 11 | Cancelar un pedido y marcarlo como despachado, con correo al comprador | 340–344 |
+| 18 | `f1b-02-webhook-pedido-pagado` | 8 | Webhook firmado `order.paid` hacia el sistema del comerciante | 345–349 |
+| 19 | `f1b-03-publicar-astro` | 14 | `@opencarrito/astro` instalable desde npm (la primera publicación necesita al dueño del repositorio) | — |
+
+Segunda tanda, **sin especificar todavía**. Las cuatro cambian cómo se calcula
+el total de un pedido y parte del contrato público, así que antes necesitan un
+ADR común. Los números y los rangos quedan reservados:
+
+| # | Change | Qué dejará funcionando | Migraciones |
+|---|---|---|---|
+| 20 | `f1b-04-variantes` | Campos personalizados con modificador de precio (talla, color) | 350–354 |
+| 21 | `f1b-05-cupones` | Cupones de código | 355–359 |
+| 22 | `f1b-06-despacho-por-zona` | Costo de despacho por región y comuna, con tramos de peso | 360–364 |
+| 23 | `f1b-07-datos-factura` | Datos de factura en el checkout | 365–369 |
+
+```
+17 · 18 · 19      (hasta tres agentes; 19 no comparte archivos con los otros dos)
+20 → 21 → 22 → 23 (en cadena, cuando estén especificados)
+```
+
+- 17 y 18 tocan los mismos archivos compartidos entre sí y con 15
+  (`f1a-11-retirar-ejemplos`). Se mezclan de a uno. Si 15 todavía no está en
+  `main`, va primero: es el que más líneas mueve en esos archivos.
+- 17, 18 y 19 no dependen de 16 (`f1a-12-verificar-flow`): se prueban con la
+  pasarela simulada.
 
 ## Archivos compartidos
 
