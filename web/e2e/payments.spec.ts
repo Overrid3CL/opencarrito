@@ -5,11 +5,6 @@ test.describe('Pagos', () => {
   test('guarda y habilita Flow en modo de prueba; el modo real no ofrece Habilitar', async ({
     page,
   }) => {
-    test.skip(
-      !process.env.OPENCARRITO_SECRETS_KEY,
-      'OPENCARRITO_SECRETS_KEY es obligatoria para guardar credenciales',
-    )
-
     await setupOrg(page)
     await page.goto('/settings/payments')
     await expect(page.getByRole('heading', { name: 'Pagos', exact: true })).toBeVisible()

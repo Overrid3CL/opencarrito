@@ -1,0 +1,40 @@
+---
+import type { Product } from '../data/products'
+
+type Props = {
+  product: Product
+  quantity?: number
+}
+
+const { product, quantity = 1 } = Astro.props
+const url = `/productos/${product.id}`
+---
+
+<button
+  type="button"
+  class="opencarrito-add-item buy"
+  data-item-id={product.id}
+  data-item-name={product.name}
+  data-item-price={String(product.price)}
+  data-item-url={url}
+  data-item-description={product.description}
+  data-item-quantity={String(quantity)}
+>
+  Agregar al carrito
+</button>
+
+<style>
+  .buy {
+    appearance: none;
+    border: 1px solid #1a1a1a;
+    background: #1a1a1a;
+    color: #f7f4ef;
+    padding: 0.65rem 1rem;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .buy:hover {
+    background: #333;
+  }
+</style>

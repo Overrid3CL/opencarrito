@@ -18,5 +18,11 @@ web/playwright-report/
 /static/widget/*
 !/static/widget/.gitkeep
 /packages/*/node_modules/
+/packages/astro/.tmp-sites/
 /examples/*/node_modules/
 /examples/*/dist/
+/examples/*/.env
+/examples/*/.opencarrito/
+/examples/*/.astro/
+/examples/*/test-results/
+/examples/*/playwright-report/

@@ -1,4 +1,4 @@
-.PHONY: dev dev-web build run test migrate lint lint-web lint-all seed seed-tenant-demo feature onboard-tenant platform-admin
+.PHONY: dev dev-web build run test migrate lint lint-web lint-all seed seed-tenant-demo seed-shop-demo e2e-shop feature onboard-tenant platform-admin
 
 dev-web:
 	cd web && bun dev
@@ -34,6 +34,12 @@ lint-all: lint lint-web
 
 seed-tenant-demo:
 	go run ./cmd/seed-tenant-demo
+
+seed-shop-demo:
+	go run ./cmd/seed-shop-demo
+
+e2e-shop:
+	cd examples/astro-basic && bun run e2e
 
 seed: seed-tenant-demo
 

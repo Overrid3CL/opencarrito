@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,6 +10,9 @@ const skipServer = process.env.E2E_SKIP_SERVER === '1'
 // Use pre-built binary if available (CI), otherwise fall back to go run
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../')
 const serverBinary = fs.existsSync(path.join(rootDir, 'server')) ? './server' : 'go run ./cmd/api'
+
+const secretsKey =
+  process.env.OPENCARRITO_SECRETS_KEY || randomBytes(32).toString('base64')
 
 const serverEnv: Record<string, string> = {
   APP_ENV: process.env.APP_ENV || 'development',
@@ -25,9 +29,7 @@ const serverEnv: Record<string, string> = {
   MULTITENANT: process.env.MULTITENANT || 'true',
   STORAGE_DRIVER: process.env.STORAGE_DRIVER || 'local',
   APP_BASE_URL: process.env.APP_BASE_URL || 'http://localhost:8080',
-  ...(process.env.OPENCARRITO_SECRETS_KEY
-    ? { OPENCARRITO_SECRETS_KEY: process.env.OPENCARRITO_SECRETS_KEY }
-    : {}),
+  OPENCARRITO_SECRETS_KEY: secretsKey,
 }
 
 export default defineConfig({

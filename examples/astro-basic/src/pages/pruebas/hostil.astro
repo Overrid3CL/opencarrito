@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro'
+import BuyButton from '../../components/BuyButton.astro'
+import { products } from '../../data/products'
+
+const product = products[0]!
+---
+
+<Base title="Prueba hostil · Tienda Demo">
+  <h1>Página hostil</h1>
+  <p>Estilos agresivos para comprobar el aislamiento del widget.</p>
+  <BuyButton product={product} />
+</Base>
+
+<style is:global>
+  button {
+    display: none !important;
+  }
+
+  * {
+    font-size: 40px !important;
+  }
+</style>

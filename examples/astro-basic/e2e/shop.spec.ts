@@ -1,0 +1,136 @@
+import { expect, test } from '@playwright/test'
+import {
+  addProduct,
+  continueFromCart,
+  fillDetails,
+  loginPanel,
+  openCart,
+  pay,
+  shadow,
+  waitForWidget,
+} from './helpers'
+
+const API_URL = process.env.E2E_API_URL || 'http://127.0.0.1:8080'
+
+test.describe('tienda de ejemplo', () => {
+  test('Compra aprobada', async ({ page }) => {
+    await page.goto('/')
+    await addProduct(page, 'Cuaderno de lino')
+    await openCart(page)
+
+    await shadow(page)
+      .getByRole('button', { name: 'Aumentar cantidad de Cuaderno de lino' })
+      .click()
+    await expect(shadow(page).locator('.oc-qty')).toHaveText('2')
+
+    await continueFromCart(page)
+    await fillDetails(page, { method: 'delivery' })
+    await expect(shadow(page).locator('.oc-step-title', { hasText: 'Resumen' })).toBeVisible()
+    await pay(page)
+
+    await page.getByRole('button', { name: 'Aprobar' }).click()
+    await expect(shadow(page).getByText('¡Gracias por tu compra!')).toBeVisible({
+      timeout: 30_000,
+    })
+    const orderText = await shadow(page).getByText(/Pedido N\.º \d+/).innerText()
+    const orderNumber = orderText.match(/\d+/)?.[0]
+    expect(orderNumber).toBeTruthy()
+
+    await expect(page.locator('.opencarrito-items-count')).toHaveText('0')
+
+    await loginPanel(page)
+    await page.goto(`${API_URL}/orders?mode=test`)
+    await expect(page.getByRole('link', { name: String(orderNumber), exact: true })).toBeVisible()
+    await expect(page.locator('body')).toContainText('Pagado')
+  })
+
+  test('Rechazo y reintento', async ({ page }) => {
+    await page.goto('/')
+    await addProduct(page, 'Lápiz de carbón')
+    await openCart(page)
+    await continueFromCart(page)
+    await fillDetails(page, { method: 'delivery' })
+    await pay(page)
+
+    await page.getByRole('button', { name: 'Rechazar' }).click()
+    await expect(shadow(page).getByText('El pago no se completó')).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(page.locator('.opencarrito-items-count')).not.toHaveText('0')
+
+    await shadow(page).getByRole('button', { name: 'Intentar de nuevo' }).click()
+    await expect(shadow(page).locator('.oc-step-title', { hasText: 'Resumen' })).toBeVisible()
+    await pay(page)
+    await page.getByRole('button', { name: 'Aprobar' }).click()
+    await expect(shadow(page).getByText('¡Gracias por tu compra!')).toBeVisible({
+      timeout: 30_000,
+    })
+    const orderText = await shadow(page).getByText(/Pedido N\.º \d+/).innerText()
+    const orderNumber = orderText.match(/\d+/)?.[0]
+    expect(orderNumber).toBeTruthy()
+
+    await loginPanel(page)
+    await page.goto(`${API_URL}/orders?mode=test`)
+    await page.getByRole('link', { name: String(orderNumber), exact: true }).click()
+    await expect(page.locator('body')).toContainText('Intento 1')
+    await expect(page.locator('body')).toContainText('Intento 2')
+  })
+
+  test('Precio manipulado', async ({ page }) => {
+    await page.goto('/')
+    await waitForWidget(page)
+    await page.evaluate(() => {
+      const button = document.querySelector<HTMLButtonElement>(
+        '.opencarrito-add-item[data-item-id="cuaderno-lino"]',
+      )
+      if (button) button.setAttribute('data-item-price', '1')
+    })
+    await addProduct(page, 'Cuaderno de lino')
+    await openCart(page)
+    await continueFromCart(page)
+    await fillDetails(page, { method: 'delivery' })
+    await pay(page)
+
+    await expect(shadow(page).getByText('Los precios cambiaron')).toBeVisible()
+    await shadow(page).getByRole('button', { name: /Confirmar y pagar/ }).click()
+
+    await page.getByRole('button', { name: 'Aprobar' }).click()
+    await expect(shadow(page).getByText('¡Gracias por tu compra!')).toBeVisible({
+      timeout: 30_000,
+    })
+    const orderText = await shadow(page).getByText(/Pedido N\.º \d+/).innerText()
+    const orderNumber = orderText.match(/\d+/)?.[0]
+    expect(orderNumber).toBeTruthy()
+
+    await loginPanel(page)
+    await page.goto(`${API_URL}/orders?mode=test`)
+    await page.getByRole('link', { name: String(orderNumber), exact: true }).click()
+    // Catálogo: 8990 + despacho 3990 = 12980
+    await expect(page.locator('body')).toContainText('$12.980')
+  })
+
+  test('Botón inventado', async ({ page }) => {
+    await page.goto('/')
+    await waitForWidget(page)
+    await page.evaluate(() => {
+      const button = document.createElement('button')
+      button.className = 'opencarrito-add-item'
+      button.setAttribute('data-item-id', 'producto-fantasma')
+      button.setAttribute('data-item-name', 'Producto fantasma')
+      button.setAttribute('data-item-price', '1000')
+      button.textContent = 'Inventado'
+      document.body.appendChild(button)
+    })
+    await page.getByRole('button', { name: 'Inventado' }).click()
+    await openCart(page)
+    await continueFromCart(page)
+    await fillDetails(page, { method: 'delivery' })
+    await pay(page)
+
+    await expect(shadow(page).getByText('Ya no está disponible')).toBeVisible()
+
+    await loginPanel(page)
+    await page.goto(`${API_URL}/orders?mode=test`)
+    await expect(page.locator('body')).not.toContainText('Producto fantasma')
+  })
+})
