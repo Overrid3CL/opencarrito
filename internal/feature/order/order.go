@@ -8,6 +8,7 @@ import (
 	_ "embed"
 	"time"
 
+	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/database"
 	"github.com/Overrid3CL/opencarrito/internal/platform/jobs"
@@ -38,6 +39,7 @@ func New(db *sql.DB, _ config.Config, stores storeReader, products catalogReader
 		return nil, err
 	}
 	svc := NewService(NewPostgresRepository(db), stores, products)
+	svc.SetAudit(audit.NewRecorder(db))
 	return &Feature{Service: svc, Public: NewPublicHandler(svc)}, nil
 }
 
