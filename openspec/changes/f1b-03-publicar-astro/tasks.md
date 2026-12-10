@@ -20,7 +20,7 @@ cambiar el código fuente, detente y avisa en el PR.
 - [x] 2.1 `packages/astro/fixtures/pack-site/` y `scripts/pack-smoke.mjs`, con
       los seis pasos de `design.md`. Cada comprobación que falle MUST terminar
       el script con código distinto de 0 y un mensaje que diga cuál fue.
-- [ ] 2.2 Demuestra que la prueba detecta un paquete roto: en una copia local,
+- [x] 2.2 Demuestra que la prueba detecta un paquete roto: en una copia local,
       vuelve a poner `@opencarrito/core` en `dependencies` y comprueba que
       `pack:smoke` falla; luego cambia `files` por `["dist"]` y comprueba que
       también falla. Deshaz ambos cambios y pega las dos salidas en el PR.
