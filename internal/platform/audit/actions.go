@@ -51,11 +51,17 @@ const (
 	ActionPaymentGatewayEnabled     = "payment.gateway_enabled"
 	ActionPaymentGatewayDisabled    = "payment.gateway_disabled"
 
+	// Acciones de pedido en el panel. metadata lleva number y livemode;
+	// en cancelación también was_paid. Nunca datos del comprador ni el motivo.
+	ActionOrderCancelled       = "order.cancelled"
+	ActionOrderFulfilled       = "order.fulfilled"
+	ActionOrderTrackingUpdated = "order.tracking_updated"
+
 	// Webhooks salientes. metadata lleva el modo y, al guardar, enabled y el
 	// host de la dirección; nunca el secreto ni la URL completa.
-	ActionWebhookEndpointUpdated  = "webhook.endpoint_updated"
-	ActionWebhookSecretRotated    = "webhook.secret_rotated"
-	ActionWebhookDeliveryRetried  = "webhook.delivery_retried"
+	ActionWebhookEndpointUpdated = "webhook.endpoint_updated"
+	ActionWebhookSecretRotated   = "webhook.secret_rotated"
+	ActionWebhookDeliveryRetried = "webhook.delivery_retried"
 
 	// Enlaces públicos firmados (docs/enlaces-publicos.md). metadata lleva el tipo
 	// de recurso, su id y la expiración; nunca el token ni su hash.
@@ -82,6 +88,7 @@ const (
 	EntityStoreKey     = "store_publishable_key"
 	EntityGateway         = "gateway"
 	EntityPublicLink      = "public_link"
+	EntityOrder           = "order"
 	EntityWebhookEndpoint = "webhook_endpoint"
 
 	EntityOutboundMessage = "outbound_message"
@@ -101,6 +108,7 @@ func AllActions() []string {
 		ActionAPIKeyCreated, ActionAPIKeyRevoked,
 		ActionStoreUpdated, ActionStoreDomainAdded, ActionStoreDomainRemoved, ActionStoreKeyRotated,
 		ActionPaymentCredentialsUpdated, ActionPaymentGatewayEnabled, ActionPaymentGatewayDisabled,
+		ActionOrderCancelled, ActionOrderFulfilled, ActionOrderTrackingUpdated,
 		ActionWebhookEndpointUpdated, ActionWebhookSecretRotated, ActionWebhookDeliveryRetried,
 		ActionPublicLinkCreated, ActionPublicLinkRevoked,
 		ActionPlatformOutboundMessageRetried,

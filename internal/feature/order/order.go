@@ -8,6 +8,7 @@ import (
 	_ "embed"
 	"time"
 
+	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/database"
 	"github.com/Overrid3CL/opencarrito/internal/platform/jobs"
@@ -16,9 +17,13 @@ import (
 //go:embed migrations/320_orders.sql
 var migration320 string
 
+//go:embed migrations/340_order_fulfillment.sql
+var migration340 string
+
 func Migrations() []database.Migration {
 	return []database.Migration{
 		{Version: "320", Name: "orders", SQL: migration320},
+		{Version: "340", Name: "order_fulfillment", SQL: migration340},
 	}
 }
 
@@ -34,6 +39,7 @@ func New(db *sql.DB, _ config.Config, stores storeReader, products catalogReader
 		return nil, err
 	}
 	svc := NewService(NewPostgresRepository(db), stores, products)
+	svc.SetAudit(audit.NewRecorder(db))
 	return &Feature{Service: svc, Public: NewPublicHandler(svc)}, nil
 }
 

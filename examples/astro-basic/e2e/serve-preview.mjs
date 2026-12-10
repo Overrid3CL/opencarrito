@@ -48,5 +48,9 @@ run('go', [
   `--env-file=${path.join(exampleDir, '.env')}`,
   `--api-url=${API_URL}`,
 ])
+// Bun carga el .env al arrancar este script; si reutilizamos una clave ya
+// revocada por el seed, el sync del catálogo responde 401. Forzamos la nueva.
+delete process.env.OPENCARRITO_SECRET_KEY
+delete process.env.PUBLIC_OPENCARRITO_KEY
 run('bun', ['run', 'build'], exampleDir)
 run('bun', ['run', 'preview'], exampleDir)

@@ -31,6 +31,7 @@ export const PERM = {
   webhookManage: 'webhook.manage',
   catalogView: 'catalog.view',
   orderView: 'order.view',
+  orderManage: 'order.manage',
   auditView: 'audit.view',
   publicLinkManage: 'publiclink.manage',
 } as const satisfies Record<string, PermissionKey>

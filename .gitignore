@@ -20,6 +20,7 @@ web/playwright-report/
 /packages/*/node_modules/
 /packages/astro/dist/
 /packages/astro/.tmp-sites/
+/packages/astro/*.tgz
 /examples/*/node_modules/
 /examples/*/dist/
 /examples/*/.env

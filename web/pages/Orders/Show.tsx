@@ -1,13 +1,16 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Head } from '@inertiajs/react'
 import AppLayout from '@/layouts/AppLayout'
 import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { formatCLP } from '@/lib/clp'
 import { formatQuotationDateTime } from '@/lib/format-datetime'
 import {
   NO_PAYMENTS_MESSAGE,
   TEST_ORDER_NOTICE,
+  fulfillmentActionLabel,
+  fulfillmentLabel,
   orderStatusLabel,
   paymentEventKindLabel,
   paymentSourceLabel,
@@ -17,6 +20,8 @@ import {
 } from '@/lib/orders'
 import { tableDataRowClassName, tableHeaderRowClassName } from '@/lib/table-styles'
 import type { PageProps } from '@/types'
+import { CancelDialog } from './CancelDialog'
+import { FulfillDialog } from './FulfillDialog'
 
 type Item = {
   id: string
@@ -34,6 +39,12 @@ type Address = {
   comuna: string
   region: string
   regionName: string
+}
+
+type Tracking = {
+  carrier: string
+  number: string
+  url: string
 }
 
 type OrderDetail = {
@@ -57,6 +68,12 @@ type OrderDetail = {
   originHost: string
   needsReview: boolean
   reviewReason?: string
+  fulfillmentStatus: string
+  fulfilledAt?: string
+  tracking: Tracking | null
+  cancelledAt?: string
+  cancelReason?: string
+  can: { cancel: boolean; fulfill: boolean; editTracking: boolean }
 }
 
 type PanelEvent = {
@@ -91,6 +108,15 @@ type Props = PageProps<{
 
 function Show({ order, payments }: Props) {
   const attempts = payments ?? []
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [fulfillOpen, setFulfillOpen] = useState(false)
+  const [trackingOpen, setTrackingOpen] = useState(false)
+  const deliveryLabel = fulfillmentLabel(
+    order.status,
+    order.fulfillmentStatus,
+    order.shippingMethod,
+  )
+
   return (
     <>
       <Head title={`Pedido ${order.number}`} />
@@ -103,6 +129,21 @@ function Show({ order, payments }: Props) {
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <Badge variant="outline">{orderStatusLabel(order.status)}</Badge>
         {order.needsReview ? <Badge variant="destructive">Requiere revisión</Badge> : null}
+        {order.can.fulfill ? (
+          <Button size="sm" onClick={() => setFulfillOpen(true)}>
+            {fulfillmentActionLabel(order.shippingMethod)}
+          </Button>
+        ) : null}
+        {order.can.editTracking ? (
+          <Button size="sm" variant="outline" onClick={() => setTrackingOpen(true)}>
+            Editar seguimiento
+          </Button>
+        ) : null}
+        {order.can.cancel ? (
+          <Button size="sm" variant="destructive" onClick={() => setCancelOpen(true)}>
+            Cancelar pedido
+          </Button>
+        ) : null}
       </div>
 
       {!order.livemode ? (
@@ -203,6 +244,56 @@ function Show({ order, payments }: Props) {
                 {order.address.comuna}, {order.address.regionName}
               </address>
             ) : null}
+            {order.status === 'paid' ? (
+              <div className="space-y-1 text-sm">
+                <p>
+                  {deliveryLabel}
+                  {order.fulfilledAt
+                    ? ` el ${formatQuotationDateTime(order.fulfilledAt)}`
+                    : ''}
+                </p>
+                {order.tracking ? (
+                  <dl className="space-y-1">
+                    {order.tracking.carrier ? (
+                      <div>
+                        <dt className="text-muted-foreground">Transportista</dt>
+                        <dd>{order.tracking.carrier}</dd>
+                      </div>
+                    ) : null}
+                    {order.tracking.number ? (
+                      <div>
+                        <dt className="text-muted-foreground">Número</dt>
+                        <dd>{order.tracking.number}</dd>
+                      </div>
+                    ) : null}
+                    {order.tracking.url ? (
+                      <div>
+                        <dt className="text-muted-foreground">Seguimiento</dt>
+                        <dd>
+                          <a
+                            href={order.tracking.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline"
+                          >
+                            Ver enlace
+                          </a>
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                ) : null}
+              </div>
+            ) : null}
+            {order.status === 'cancelled' ? (
+              <div className="space-y-1 text-sm">
+                <p>
+                  Cancelado
+                  {order.cancelledAt ? ` el ${formatQuotationDateTime(order.cancelledAt)}` : ''}
+                </p>
+                {order.cancelReason ? <p>{order.cancelReason}</p> : null}
+              </div>
+            ) : null}
           </section>
 
           <section className="space-y-1 text-sm">
@@ -281,6 +372,28 @@ function Show({ order, payments }: Props) {
           </ol>
         )}
       </section>
+
+      <CancelDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        orderId={order.id}
+        status={order.status}
+      />
+      <FulfillDialog
+        open={fulfillOpen}
+        onOpenChange={setFulfillOpen}
+        orderId={order.id}
+        shippingMethod={order.shippingMethod}
+        mode="fulfill"
+      />
+      <FulfillDialog
+        open={trackingOpen}
+        onOpenChange={setTrackingOpen}
+        orderId={order.id}
+        shippingMethod={order.shippingMethod}
+        mode="tracking"
+        initial={order.tracking}
+      />
     </>
   )
 }

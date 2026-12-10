@@ -18,10 +18,12 @@ import { formatCLP } from '@/lib/clp'
 import { formatQuotationDateTime } from '@/lib/format-datetime'
 import {
   EMPTY_ORDERS_MESSAGE,
+  FULFILLMENT_FILTER_LABELS,
   ORDER_STATUS_LABELS,
   STORE_SETTINGS_HREF,
   STORE_SETTINGS_LABEL,
   TEST_MODE_NOTICE,
+  fulfillmentLabel,
   orderStatusLabel,
 } from '@/lib/orders'
 import { tableDataRowClassName, tableHeaderRowClassName } from '@/lib/table-styles'
@@ -36,11 +38,14 @@ type OrderRow = {
   customerEmail: string
   needsReview: boolean
   createdAt: string
+  fulfillmentStatus: string
+  shippingMethod: string
 }
 
 type Filters = {
   mode: 'live' | 'test'
   status: string
+  fulfillment: string
   review: boolean
   q: string
 }
@@ -53,28 +58,32 @@ type Props = PageProps<{
 
 const LIST_ONLY = ['orders', 'filters', 'pagination']
 
-const emptyFilters: Filters = { mode: 'live', status: '', review: false, q: '' }
-
 function Index({ orders, filters, pagination }: Props) {
   const rows = orders ?? []
-  const current = filters ?? emptyFilters
+  const mode: Filters['mode'] = filters?.mode === 'test' ? 'test' : 'live'
+  const status = filters?.status ?? ''
+  const fulfillment = filters?.fulfillment ?? ''
+  const review = Boolean(filters?.review)
+  const filterQ = filters?.q ?? ''
+  const current: Filters = { mode, status, fulfillment, review, q: filterQ }
   const page = pagination ?? { page: 1, perPage: 25, total: 0 }
-  const [query, setQuery] = useState(current.q)
+  const [query, setQuery] = useState(filterQ)
   const { reload } = useListReload('/orders', LIST_ONLY)
 
   useEffect(() => {
-    setQuery(current.q)
-  }, [current.q])
+    setQuery(filterQ)
+  }, [filterQ])
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
-      if (query.trim() === current.q) return
-      reload(listParams(current, 1, query.trim()))
+      if (query.trim() === filterQ) return
+      reload(listParams({ mode, status, fulfillment, review, q: filterQ }, 1, query.trim()))
     }, 300)
     return () => window.clearTimeout(handle)
-  }, [query, current, reload])
+  }, [query, filterQ, mode, status, fulfillment, review, reload])
 
-  const unfiltered = current.q === '' && current.status === '' && !current.review
+  const unfiltered =
+    current.q === '' && current.status === '' && current.fulfillment === '' && !current.review
   const showInstall = rows.length === 0 && unfiltered
 
   return (
@@ -157,6 +166,32 @@ function Index({ orders, filters, pagination }: Props) {
                   </SelectContent>
                 </Select>
                 <Select
+                  value={current.fulfillment || 'all'}
+                  onValueChange={(fulfillment) =>
+                    reload(
+                      listParams(
+                        {
+                          ...current,
+                          fulfillment: fulfillment === 'all' ? '' : fulfillment,
+                        },
+                        1,
+                        query.trim(),
+                      ),
+                    )
+                  }
+                >
+                  <SelectTrigger className="w-[180px]" aria-label="Entrega">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(FULFILLMENT_FILTER_LABELS).map(([value, label]) => (
+                      <SelectItem key={value || 'all'} value={value || 'all'}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
                   value={current.review ? 'review' : 'all'}
                   onValueChange={(review) =>
                     reload(listParams({ ...current, review: review === 'review' }, 1, query.trim()))
@@ -186,6 +221,7 @@ function Index({ orders, filters, pagination }: Props) {
                     <th className="px-3 py-2 text-left font-medium">Correo</th>
                     <th className="px-3 py-2 text-right font-medium">Total</th>
                     <th className="px-3 py-2 text-left font-medium">Estado</th>
+                    <th className="px-3 py-2 text-left font-medium">Entrega</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -213,6 +249,13 @@ function Index({ orders, filters, pagination }: Props) {
                         {formatCLP(order.total)}
                       </td>
                       <td className="px-3 py-2">{orderStatusLabel(order.status)}</td>
+                      <td className="px-3 py-2">
+                        {fulfillmentLabel(
+                          order.status,
+                          order.fulfillmentStatus,
+                          order.shippingMethod,
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -237,6 +280,7 @@ function listParams(filters: Filters, page: number, q: string) {
   return {
     mode: filters.mode === 'test' ? 'test' : 'live',
     status: filters.status,
+    fulfillment: filters.fulfillment,
     review: filters.review ? '1' : '',
     q,
     page,

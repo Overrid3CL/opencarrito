@@ -19,8 +19,9 @@ import "github.com/Overrid3CL/opencarrito/internal/platform/orgctx"
 var legacyAdminKeys = []string{
 	// catalog (lo ve también un member: es de solo lectura)
 	"catalog.view",
-	// pedidos (lo ve también un member: es de solo lectura)
+	// pedidos (ver lo tiene también un member; gestionar solo admin/owner)
 	"order.view",
+	"order.manage",
 	// settings (the whole /settings area; deleting the org is owner-only)
 	"settings.manage",
 	// team (members and invitations)

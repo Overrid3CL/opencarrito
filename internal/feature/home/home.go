@@ -7,8 +7,6 @@ type Feature struct {
 	Handler *Handler
 }
 
-func New(db *sql.DB) (*Feature, error) {
-	repo := NewRepository(db)
-	svc := NewService(repo)
-	return &Feature{Handler: NewHandler(svc)}, nil
+func New(_ *sql.DB) (*Feature, error) {
+	return &Feature{Handler: NewHandler(NewService())}, nil
 }

@@ -46,23 +46,55 @@ func (s *Service) PaidHook(ctx context.Context, tx *sql.Tx, o order.Order, p pay
 	if err != nil {
 		return err
 	}
-	if err := enqueue(ctx, tx, o, buyer, "buyer"); err != nil {
+	if err := enqueue(ctx, tx, o, buyer, "order:"+o.ID+":paid:buyer"); err != nil {
 		return err
 	}
 	if merchant != nil {
-		return enqueue(ctx, tx, o, merchant, "merchant")
+		return enqueue(ctx, tx, o, merchant, "order:"+o.ID+":paid:merchant")
 	}
 	return nil
 }
 
-func enqueue(ctx context.Context, tx *sql.Tx, o order.Order, m *Mail, who string) error {
+// FulfilledHook se registra con order.Service.OnFulfilled.
+func (s *Service) FulfilledHook(ctx context.Context, tx *sql.Tx, ev order.ActionEvent) error {
+	if !ev.NotifyBuyer || ev.Order.ShippingMethod != order.ShippingDelivery {
+		return nil
+	}
+	st, err := s.stores.Get(ctx, ev.Order.OrgID)
+	if err != nil {
+		return err
+	}
+	mail, err := s.RenderFulfilled(st, ev.Order)
+	if err != nil {
+		return err
+	}
+	return enqueue(ctx, tx, ev.Order, mail, "order:"+ev.Order.ID+":fulfilled:buyer")
+}
+
+// CancelledHook se registra con order.Service.OnCancelled.
+func (s *Service) CancelledHook(ctx context.Context, tx *sql.Tx, ev order.ActionEvent) error {
+	if !ev.NotifyBuyer {
+		return nil
+	}
+	st, err := s.stores.Get(ctx, ev.Order.OrgID)
+	if err != nil {
+		return err
+	}
+	mail, err := s.RenderCancelled(st, ev.Order, ev.WasPaid)
+	if err != nil {
+		return err
+	}
+	return enqueue(ctx, tx, ev.Order, mail, "order:"+ev.Order.ID+":cancelled:buyer")
+}
+
+func enqueue(ctx context.Context, tx *sql.Tx, o order.Order, m *Mail, key string) error {
 	_, _, err := outbox.Enqueue(ctx, tx, outbox.Message{
 		OrgID:          o.OrgID,
 		Channel:        outbox.ChannelEmail,
 		Recipient:      m.To,
 		Subject:        m.Subject,
 		Body:           m.HTML,
-		IdempotencyKey: "order:" + o.ID + ":paid:" + who,
+		IdempotencyKey: key,
 		ReferenceType:  "order",
 		ReferenceID:    o.ID,
 	})

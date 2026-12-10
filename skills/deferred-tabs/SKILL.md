@@ -401,5 +401,6 @@ After applying:
 
 ## Reference implementation
 
-`internal/feature/client/show_handler.go`  
-`web/components/clients/ClientDetailTabs.tsx`
+No hay una implementación de referencia viva en este repositorio: el ejemplo de
+clientes se retiró. Usa el patrón de este skill junto con
+`web/hooks/use-lazy-props.ts` cuando agregues pestañas diferidas a una ficha.

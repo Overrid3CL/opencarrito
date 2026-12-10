@@ -13,6 +13,12 @@ const (
 	StatusExpired        = "expired"
 	StatusCancelled      = "cancelled"
 
+	FulfillmentUnfulfilled = "unfulfilled"
+	FulfillmentFulfilled   = "fulfilled"
+
+	ShippingDelivery = "delivery"
+	ShippingPickup   = "pickup"
+
 	// TTL es cuánto puede pagarse un pedido sin pagar.
 	TTL = 2 * time.Hour
 )
@@ -32,24 +38,31 @@ type Address struct {
 }
 
 type Order struct {
-	ID             string
-	OrgID          string
-	Livemode       bool
-	Number         int64
-	Status         string
-	Currency       string
-	Totals         pricing.Totals
-	Customer       Customer
-	ShippingMethod string
-	Address        *Address
-	OriginHost     string
-	Items          []pricing.PricedLine
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	ExpiresAt      time.Time
-	PaidAt         *time.Time
-	NeedsReview    bool
-	ReviewReason   string
+	ID                string
+	OrgID             string
+	Livemode          bool
+	Number            int64
+	Status            string
+	Currency          string
+	Totals            pricing.Totals
+	Customer          Customer
+	ShippingMethod    string
+	Address           *Address
+	OriginHost        string
+	Items             []pricing.PricedLine
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	ExpiresAt         time.Time
+	PaidAt            *time.Time
+	NeedsReview       bool
+	ReviewReason      string
+	FulfillmentStatus string
+	FulfilledAt       *time.Time
+	TrackingCarrier   string
+	TrackingNumber    string
+	TrackingURL       string
+	CancelledAt       *time.Time
+	CancelReason      string
 }
 
 // Payable dice si ahora se puede iniciar un pago.

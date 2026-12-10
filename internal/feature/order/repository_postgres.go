@@ -137,6 +137,61 @@ func (r *PostgresRepository) flagForReview(ctx context.Context, tx *sql.Tx, orgI
 	return nil
 }
 
+func (r *PostgresRepository) cancel(ctx context.Context, tx *sql.Tx, orgID, id, reason string, cancelledAt time.Time) error {
+	res, err := tx.ExecContext(ctx, `
+		UPDATE orders SET status = 'cancelled', cancelled_at = $3, cancel_reason = $4, updated_at = $3
+		WHERE id = $1 AND org_id = $2`,
+		id, orgID, cancelledAt.UTC(), reason)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *PostgresRepository) fulfill(ctx context.Context, tx *sql.Tx, orgID, id string, fulfilledAt time.Time, carrier, number, url string) error {
+	res, err := tx.ExecContext(ctx, `
+		UPDATE orders SET fulfillment_status = 'fulfilled', fulfilled_at = $3,
+			tracking_carrier = $4, tracking_number = $5, tracking_url = $6, updated_at = $3
+		WHERE id = $1 AND org_id = $2`,
+		id, orgID, fulfilledAt.UTC(), carrier, number, url)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *PostgresRepository) updateTracking(ctx context.Context, tx *sql.Tx, orgID, id, carrier, number, url string, now time.Time) error {
+	res, err := tx.ExecContext(ctx, `
+		UPDATE orders SET tracking_carrier = $3, tracking_number = $4, tracking_url = $5, updated_at = $6
+		WHERE id = $1 AND org_id = $2`,
+		id, orgID, carrier, number, url, now.UTC())
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // expireDue no filtra por org_id: es mantenimiento de todo el sistema y no devuelve datos de ninguna tienda.
 func (r *PostgresRepository) expireDue(ctx context.Context, now time.Time) (int64, error) {
 	res, err := r.db.ExecContext(ctx, `
@@ -158,6 +213,10 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 	if f.Status != "" {
 		args = append(args, f.Status)
 		where += fmt.Sprintf(" AND status = $%d", len(args))
+	}
+	if f.Fulfillment != "" {
+		args = append(args, f.Fulfillment)
+		where += fmt.Sprintf(" AND status = 'paid' AND fulfillment_status = $%d", len(args))
 	}
 	if f.NeedsReview {
 		where += " AND needs_review"
@@ -186,7 +245,8 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 	offset := len(args) + 2
 	args = append(args, f.PerPage, (f.Page-1)*f.PerPage)
 	query := fmt.Sprintf(`
-		SELECT id, number, status, total, customer_name, customer_email, needs_review, created_at
+		SELECT id, number, status, total, customer_name, customer_email, needs_review, created_at,
+			fulfillment_status, shipping_method
 		FROM orders
 		WHERE %s
 		ORDER BY created_at DESC, id DESC
@@ -203,7 +263,10 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 			row   ListRow
 			minor int64
 		)
-		if err := rows.Scan(&row.ID, &row.Number, &row.Status, &minor, &row.CustomerName, &row.CustomerEmail, &row.NeedsReview, &row.CreatedAt); err != nil {
+		if err := rows.Scan(
+			&row.ID, &row.Number, &row.Status, &minor, &row.CustomerName, &row.CustomerEmail, &row.NeedsReview, &row.CreatedAt,
+			&row.FulfillmentStatus, &row.ShippingMethod,
+		); err != nil {
 			return nil, 0, err
 		}
 		row.Total = amount.Minor(minor)
@@ -221,7 +284,9 @@ const selectOrder = `
 		subtotal, shipping_total, total, tax_included,
 		customer_email, customer_name, customer_phone, customer_rut,
 		shipping_method, shipping_address, origin_host,
-		created_at, updated_at, expires_at, paid_at, needs_review, review_reason
+		created_at, updated_at, expires_at, paid_at, needs_review, review_reason,
+		fulfillment_status, fulfilled_at, tracking_carrier, tracking_number, tracking_url,
+		cancelled_at, cancel_reason
 	FROM orders`
 
 type rowScanner interface{ Scan(dest ...any) error }
@@ -241,13 +306,15 @@ func (r *PostgresRepository) scanOne(ctx context.Context, row rowScanner) (Order
 
 func scanOrder(row rowScanner) (Order, error) {
 	var (
-		o     Order
-		sub   int64
-		ship  int64
-		total int64
-		tax   int64
-		addr  []byte
-		paid  sql.NullTime
+		o         Order
+		sub       int64
+		ship      int64
+		total     int64
+		tax       int64
+		addr      []byte
+		paid      sql.NullTime
+		fulfilled sql.NullTime
+		cancelled sql.NullTime
 	)
 	err := row.Scan(
 		&o.ID, &o.OrgID, &o.Livemode, &o.Number, &o.Status, &o.Currency,
@@ -255,6 +322,8 @@ func scanOrder(row rowScanner) (Order, error) {
 		&o.Customer.Email, &o.Customer.Name, &o.Customer.Phone, &o.Customer.RUT,
 		&o.ShippingMethod, &addr, &o.OriginHost,
 		&o.CreatedAt, &o.UpdatedAt, &o.ExpiresAt, &paid, &o.NeedsReview, &o.ReviewReason,
+		&o.FulfillmentStatus, &fulfilled, &o.TrackingCarrier, &o.TrackingNumber, &o.TrackingURL,
+		&cancelled, &o.CancelReason,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Order{}, ErrNotFound
@@ -272,6 +341,14 @@ func scanOrder(row rowScanner) (Order, error) {
 	if paid.Valid {
 		t := paid.Time.UTC()
 		o.PaidAt = &t
+	}
+	if fulfilled.Valid {
+		t := fulfilled.Time.UTC()
+		o.FulfilledAt = &t
+	}
+	if cancelled.Valid {
+		t := cancelled.Time.UTC()
+		o.CancelledAt = &t
 	}
 	if len(addr) > 0 {
 		var a Address

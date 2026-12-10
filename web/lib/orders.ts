@@ -30,6 +30,19 @@ export const SHIPPING_METHOD_LABELS = {
   pickup: 'Retiro en tienda',
 } as const
 
+/** Etiquetas de entrega según el método de envío del pedido. */
+export const FULFILLMENT_LABELS = {
+  unfulfilled: 'Pendiente',
+  fulfilled_delivery: 'Despachado',
+  fulfilled_pickup: 'Entregado',
+} as const
+
+export const FULFILLMENT_FILTER_LABELS = {
+  '': 'Todas',
+  unfulfilled: 'Por despachar',
+  fulfilled: 'Entregados',
+} as const
+
 export const PAYMENT_EVENT_KIND_LABELS = {
   created: 'Creado',
   transition: 'Cambio de estado',
@@ -69,6 +82,26 @@ export function reviewReasonLabel(reason: string): string {
 
 export function shippingMethodLabel(method: string): string {
   return fromMap(SHIPPING_METHOD_LABELS, method)
+}
+
+/** Etiqueta de entrega para listado o detalle. Vacío si el pedido no está pagado. */
+export function fulfillmentLabel(
+  status: string,
+  fulfillmentStatus: string,
+  shippingMethod: string,
+): string {
+  if (status !== 'paid') return ''
+  if (fulfillmentStatus === 'unfulfilled') return FULFILLMENT_LABELS.unfulfilled
+  if (fulfillmentStatus === 'fulfilled') {
+    return shippingMethod === 'pickup'
+      ? FULFILLMENT_LABELS.fulfilled_pickup
+      : FULFILLMENT_LABELS.fulfilled_delivery
+  }
+  return fulfillmentStatus
+}
+
+export function fulfillmentActionLabel(shippingMethod: string): string {
+  return shippingMethod === 'pickup' ? 'Marcar como entregado' : 'Marcar como despachado'
 }
 
 export function paymentEventKindLabel(kind: string): string {

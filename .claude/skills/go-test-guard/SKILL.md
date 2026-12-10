@@ -92,7 +92,10 @@ web/
     helpers/
       auth.ts                # uniqueEmail(), uniqueOrgName(), registerUser, loginUser,
                              # createOrg, skipSubscription, clearSession, logoutViaUI
-    onboarding.spec.ts       # 7 tests — registro → org → trial → /clients, login, logout
+    onboarding.spec.ts       # registro → org → home, login, logout
+    orders.spec.ts           # panel de pedidos
+    catalog.spec.ts          # catálogo
+    payments.spec.ts         # configuración de pagos
 ```
 
 ### Correr tests E2E (requiere servidor levantado)

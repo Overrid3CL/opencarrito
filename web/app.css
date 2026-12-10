@@ -92,8 +92,6 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   --color-page-heading: var(--page-heading);
-
-  --color-ai-accent: var(--ai-accent);
 }
 
 :root {
@@ -148,8 +146,6 @@
   --sidebar-border: #dde3eb;
   --sidebar-ring: #a1a1aa;
   --page-heading: #0e1726;
-  /* Tailwind violet-500 — acento Asistente IA */
-  --ai-accent: #8b5cf6;
 }
 
 .dark {
@@ -203,7 +199,6 @@
   --sidebar-border: #3a4a60;
   --sidebar-ring: #71717a;
   --page-heading: var(--foreground);
-  --ai-accent: #a78bfa;
 }
 
 @layer base {

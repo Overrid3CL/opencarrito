@@ -7,8 +7,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/inertia"
 	"github.com/Overrid3CL/opencarrito/internal/platform/pagination"
+	"github.com/Overrid3CL/opencarrito/internal/platform/permission"
 	"github.com/Overrid3CL/opencarrito/internal/platform/scope"
 	"github.com/go-chi/chi/v5"
 )
@@ -19,10 +21,11 @@ type PaymentLister interface {
 	ListForPanel(ctx context.Context, orgID, orderID string) ([]PanelPayment, error)
 }
 
-// PanelHandler atiende el listado y el detalle de pedidos. Solo lee.
+// PanelHandler atiende el listado, el detalle y las acciones de pedidos.
 type PanelHandler struct {
 	svc      *Service
 	payments PaymentLister
+	cfg      config.Config
 }
 
 func NewPanelHandler(svc *Service, payments PaymentLister) *PanelHandler {
@@ -49,7 +52,8 @@ func (h *PanelHandler) Index(w http.ResponseWriter, r *http.Request) {
 	if err := inertia.Render(w, r, "Orders/Index", map[string]any{
 		"orders": toOrderListDTO(rows),
 		"filters": orderFiltersDTO{
-			Mode: mode, Status: normalizeStatus(f.Status), Review: f.NeedsReview, Q: f.Query,
+			Mode: mode, Status: normalizeStatus(f.Status), Fulfillment: normalizeFulfillment(f.Fulfillment),
+			Review: f.NeedsReview, Q: f.Query,
 		},
 		"pagination": orderPaginationDTO{Page: f.Page, PerPage: f.PerPage, Total: total},
 	}); err != nil {
@@ -79,7 +83,7 @@ func (h *PanelHandler) Show(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := inertia.Render(w, r, "Orders/Show", map[string]any{
-		"order":    toPanelOrder(o, pays),
+		"order":    toPanelOrder(o, pays, permission.Can(r.Context(), PermManage)),
 		"payments": pays,
 	}); err != nil {
 		inertia.RenderServerErrorErr(w, r, err)
@@ -105,6 +109,7 @@ func filterFromRequest(r *http.Request) ListFilter {
 	return ListFilter{
 		Livemode:    q.Get("mode") != "test",
 		Status:      q.Get("status"),
+		Fulfillment: q.Get("fulfillment"),
 		NeedsReview: q.Get("review") == "1",
 		Query:       clipQuery(q.Get("q")),
 		Page:        pagination.ParsePage(q.Get("page")),
