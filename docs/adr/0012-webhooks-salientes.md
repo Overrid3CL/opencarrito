@@ -23,8 +23,10 @@ quien hospeda Opencarrito.
    reconoce por el identificador del evento.
 2. **Un destino por tienda y por modo** (prueba y real), no una lista. Cada
    destino recibe todos los tipos de evento.
-3. **Firma según la especificación abierta Standard Webhooks.** Cada petición
-   lleva tres cabeceras:
+3. **Firma según la especificación abierta
+   [Standard Webhooks](https://www.standardwebhooks.com/)**
+   ([repositorio](https://github.com/standard-webhooks/standard-webhooks)).
+   Cada petición lleva tres cabeceras:
    - `webhook-id`: el identificador del evento, igual en todos los reintentos;
    - `webhook-timestamp`: segundos Unix del momento del envío;
    - `webhook-signature`: `v1,` seguido de la firma en base64.
