@@ -57,11 +57,11 @@
 
 ## 7. Listo
 
-- [ ] 7.1 Desde la raíz: `bun run lint:packages && bun run test:packages && bun run build:packages`.
-- [ ] 7.2 `make lint && make test`.
-- [ ] 7.3 `make e2e-shop` en local, en verde. Pegar el resumen de Playwright en el PR.
-- [ ] 7.4 `grep -rniE "snipcart" packages/ examples/ docs/guia-astro.md` no devuelve nada.
-- [ ] 7.5 `git status --short` no muestra `examples/astro-basic/.env` ni
+- [x] 7.1 Desde la raíz: `bun run lint:packages && bun run test:packages && bun run build:packages`.
+- [x] 7.2 `make lint && make test`.
+- [x] 7.3 `make e2e-shop` en local, en verde. Pegar el resumen de Playwright en el PR.
+- [x] 7.4 `grep -rniE "snipcart" packages/ examples/ docs/guia-astro.md` no devuelve nada.
+- [x] 7.5 `git status --short` no muestra `examples/astro-basic/.env` ni
       `.opencarrito/` (deben estar ignorados).
-- [ ] 7.6 `openspec validate f1a-10-astro --strict`.
-- [ ] 7.7 CI en verde, incluido `e2e-shop`.
+- [x] 7.6 `openspec validate f1a-10-astro --strict`.
+- [x] 7.7 CI en verde, incluido `e2e-shop`.
