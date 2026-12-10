@@ -138,6 +138,15 @@ func TestHandler_PrimeraVez(t *testing.T) {
 	if !strings.Contains(body, "whsec_") || !strings.Contains(body, "revealedSecret") {
 		t.Fatalf("debe mostrar el secreto una vez: %s", body)
 	}
+	var page struct {
+		URL string `json:"url"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+		t.Fatal(err)
+	}
+	if page.URL != "/settings/webhooks" {
+		t.Fatalf("url de Inertia = %q, quiero /settings/webhooks para que un reload no caiga en 405", page.URL)
+	}
 }
 
 func TestHandler_Despues(t *testing.T) {

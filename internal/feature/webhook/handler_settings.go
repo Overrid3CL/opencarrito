@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -63,7 +64,20 @@ func (h *SettingsHandler) Show(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	_ = inertia.Render(w, r, settingsPage, props)
+	h.renderPage(w, r, props)
+}
+
+// renderPage pinta Settings/Webhooks con url canónica /settings/webhooks para que
+// un POST a /{mode} o /{mode}/test no deje al navegador en una ruta sin GET.
+func (h *SettingsHandler) renderPage(w http.ResponseWriter, r *http.Request, props gonertia.Props) {
+	r2 := r.Clone(r.Context())
+	u := *r.URL
+	u.Path = settingsPath
+	u.RawPath = ""
+	u.RawQuery = ""
+	r2.URL = &u
+	r2.RequestURI = settingsPath
+	_ = inertia.Render(w, r2, settingsPage, props)
 }
 
 func (h *SettingsHandler) Save(w http.ResponseWriter, r *http.Request) {
@@ -104,7 +118,7 @@ func (h *SettingsHandler) Save(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
-		_ = inertia.Render(w, r, settingsPage, props)
+		h.renderPage(w, r, props)
 		return
 	}
 	inertia.SetFlash(w, h.cfg, flash.Success, "Webhook guardado", "Quedó actualizado el destino del "+modeLabel(livemode)+".")
@@ -146,7 +160,7 @@ func (h *SettingsHandler) RotateSecret(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	_ = inertia.Render(w, r, settingsPage, props)
+	h.renderPage(w, r, props)
 }
 
 func (h *SettingsHandler) SendTest(w http.ResponseWriter, r *http.Request) {
@@ -186,7 +200,7 @@ func (h *SettingsHandler) SendTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	props["testResult"] = testResultDTO{Mode: ModeName(livemode), Message: result}
-	_ = inertia.Render(w, r, settingsPage, props)
+	h.renderPage(w, r, props)
 }
 
 func (h *SettingsHandler) RetryDelivery(w http.ResponseWriter, r *http.Request) {
@@ -292,7 +306,11 @@ func (h *SettingsHandler) validation(w http.ResponseWriter, r *http.Request, sc 
 		h.fail(w, r, err)
 		return
 	}
-	_ = inertia.ValidationError(w, r, settingsPage, props, fields)
+	r2 := r.Clone(r.Context())
+	u := url.URL{Path: settingsPath}
+	r2.URL = &u
+	r2.RequestURI = settingsPath
+	_ = inertia.ValidationError(w, r2, settingsPage, props, fields)
 }
 
 func (h *SettingsHandler) fail(w http.ResponseWriter, r *http.Request, err error) {
