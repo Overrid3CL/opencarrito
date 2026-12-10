@@ -150,7 +150,7 @@ func TestSetOf(t *testing.T) {
 	if len(resolved.Perms) != 1 {
 		t.Fatal("SetOf must return a copy of the resolved perms")
 	}
-	if keys := SetOf(orgctx.OrgMember{Role: orgctx.RoleMember}).Keys(); !reflect.DeepEqual(keys, []string{"catalog.view", "client.create"}) {
+	if keys := SetOf(orgctx.OrgMember{Role: orgctx.RoleMember}).Keys(); !reflect.DeepEqual(keys, []string{"catalog.view", "client.create", "order.view"}) {
 		t.Fatalf("unresolved member keys = %v", keys)
 	}
 	if keys := SetOf(orgctx.OrgMember{Role: orgctx.RoleAPIKey}).Keys(); len(keys) != 0 {

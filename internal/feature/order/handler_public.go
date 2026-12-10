@@ -8,6 +8,7 @@ import (
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
 	"github.com/Overrid3CL/opencarrito/internal/platform/httpx"
+	"github.com/Overrid3CL/opencarrito/internal/platform/redact"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -31,6 +32,7 @@ func (h *PublicHandler) Create(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	p, ok := publicapi.PrincipalFrom(r.Context())
 	if !ok {
+		logInternal(r, errors.New("order: missing principal"))
 		httpx.WriteAPIInternalError(w, r)
 		return
 	}
@@ -57,6 +59,7 @@ func (h *PublicHandler) Get(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	p, ok := publicapi.PrincipalFrom(r.Context())
 	if !ok {
+		logInternal(r, errors.New("order: missing principal"))
 		httpx.WriteAPIInternalError(w, r)
 		return
 	}
@@ -66,6 +69,7 @@ func (h *PublicHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
+		logInternal(r, err)
 		httpx.WriteAPIInternalError(w, r)
 		return
 	}
@@ -74,7 +78,7 @@ func (h *PublicHandler) Get(w http.ResponseWriter, r *http.Request) {
 	if h.payments != nil {
 		last, hasLast, err = h.payments.LastStatus(r.Context(), p.OrgID, o.ID)
 		if err != nil {
-			slog.Error("order payment status", "err", err, "order_id", o.ID)
+			logInternal(r, err)
 			httpx.WriteAPIInternalError(w, r)
 			return
 		}
@@ -113,8 +117,15 @@ func writeCreateError(w http.ResponseWriter, r *http.Request, err error) {
 			Code: "total_changed", Message: "El total del pedido cambió. Confirma el detalle actualizado.", Preview: &preview,
 		})
 	default:
+		logInternal(r, err)
 		httpx.WriteAPIInternalError(w, r)
 	}
+}
+
+// logInternal deja rastro de un 500. La ruta pasa por redact.Path: el token del
+// pedido es una credencial y no puede quedar en el log.
+func logInternal(r *http.Request, err error) {
+	slog.Error("order api", "err", err, "path", redact.Path(r.URL.Path))
 }
 
 func writeExtra(w http.ResponseWriter, r *http.Request, status int, body apiError) {

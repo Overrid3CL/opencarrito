@@ -1,5 +1,42 @@
 # Tasks
 
+## 0. Correcciones de la revisión (después de la sección 5)
+
+La revisión recorrió Configuración → Pagos en un navegador. Encontró esto:
+
+- [ ] 0.1 **Guardar credenciales no funciona desde la página.**
+      `web/pages/Settings/Payments.tsx` envía un `FormData`, Inertia lo manda
+      como `multipart/form-data`, y `httpx.EnsureForm` solo lee formularios
+      `urlencoded` y JSON: el servidor recibe los campos vacíos y responde
+      «Este campo es obligatorio.». Enviar un objeto plano
+      (`router.post(url, { api_key: …, secret_key: … })`), como hacen las demás
+      páginas con `useForm`. No tocar `httpx.EnsureForm`.
+- [ ] 0.2 Vaciar los campos del formulario cuando el guardado termina bien
+      (`onSuccess`). Hoy la clave secreta queda escrita en el campo.
+- [ ] 0.3 Los errores de un campo se muestran solo en el formulario que se
+      envió. Hoy un error del modo de prueba aparece también bajo los campos
+      del modo real, porque las claves de error son las mismas.
+- [ ] 0.4 El aviso de «Credenciales guardadas» dice «modo de prueba» o «modo
+      real», no «modo test» ni «modo live».
+- [ ] 0.5 `internal/feature/payment/service_start.go`: cuando
+      `Gateway.Create` devuelve error, registrarlo con
+      `slog.Error("payment create", "payment_id", …, "gateway", …, "err", …)`.
+      Hoy el pago queda `failed` con `gateway_error` y el motivo de la pasarela
+      (por ejemplo `flow: create: http 401: code=…`) no queda en ningún lado:
+      unas credenciales mal copiadas no se pueden diagnosticar. Test que
+      captura la salida de `slog` y comprueba que no contiene las credenciales.
+- [ ] 0.6 Test de handler que envía las credenciales como JSON
+      (`Content-Type: application/json`), que es lo que manda el navegador
+      después de 0.1.
+- [ ] 0.7 `web/e2e/payments.spec.ts`: con el login de desarrollo, abrir
+      `/settings/payments`, escribir credenciales inventadas en el modo de
+      prueba, guardar, ver «Configurado» y los campos vacíos, habilitar y ver
+      «Habilitada». Comprobar que el modo real no ofrece «Habilitar». En
+      `.github/workflows/ci.yml`, job `e2e`, un paso antes de las pruebas:
+      `echo "OPENCARRITO_SECRETS_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"`.
+- [ ] 0.8 Volver a correr 7.1, 7.2 y `cd web && bunx playwright test`, y pegar
+      la salida en el PR.
+
 ## 1. Verificar la documentación de Flow (bloquea todo lo demás)
 
 - [x] 1.1 Leer la documentación oficial de la API de Flow y escribir

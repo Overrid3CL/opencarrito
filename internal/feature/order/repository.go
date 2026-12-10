@@ -24,4 +24,6 @@ type Repository interface {
 	flagForReview(ctx context.Context, tx *sql.Tx, orgID, id, reason string, now time.Time) error
 	// expireDue no filtra por org_id: es mantenimiento de todo el sistema y no devuelve datos de ninguna tienda.
 	expireDue(ctx context.Context, now time.Time) (int64, error)
+	// list filtra por org_id y livemode. Devuelve la página y el total.
+	list(ctx context.Context, orgID string, f ListFilter) ([]ListRow, int, error)
 }

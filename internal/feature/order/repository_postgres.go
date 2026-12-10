@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
@@ -150,6 +152,70 @@ func (r *PostgresRepository) expireDue(ctx context.Context, now time.Time) (int6
 	return res.RowsAffected()
 }
 
+func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilter) ([]ListRow, int, error) {
+	where := "org_id = $1 AND livemode = $2"
+	args := []any{orgID, f.Livemode}
+	if f.Status != "" {
+		args = append(args, f.Status)
+		where += fmt.Sprintf(" AND status = $%d", len(args))
+	}
+	if f.NeedsReview {
+		where += " AND needs_review"
+	}
+	if f.Query != "" {
+		if allDigits(f.Query) {
+			n, err := strconv.ParseInt(f.Query, 10, 64)
+			if err != nil {
+				return []ListRow{}, 0, nil
+			}
+			args = append(args, n)
+			where += fmt.Sprintf(" AND number = $%d", len(args))
+		} else {
+			args = append(args, "%"+escapeLike(f.Query)+"%")
+			n := len(args)
+			where += fmt.Sprintf(" AND (customer_email ILIKE $%d ESCAPE '\\' OR customer_name ILIKE $%d ESCAPE '\\')", n, n)
+		}
+	}
+
+	var total int
+	if err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM orders WHERE "+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	limit := len(args) + 1
+	offset := len(args) + 2
+	args = append(args, f.PerPage, (f.Page-1)*f.PerPage)
+	query := fmt.Sprintf(`
+		SELECT id, number, status, total, customer_name, customer_email, needs_review, created_at
+		FROM orders
+		WHERE %s
+		ORDER BY created_at DESC, id DESC
+		LIMIT $%d OFFSET $%d`, where, limit, offset)
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	out := make([]ListRow, 0)
+	for rows.Next() {
+		var (
+			row   ListRow
+			minor int64
+		)
+		if err := rows.Scan(&row.ID, &row.Number, &row.Status, &minor, &row.CustomerName, &row.CustomerEmail, &row.NeedsReview, &row.CreatedAt); err != nil {
+			return nil, 0, err
+		}
+		row.Total = amount.Minor(minor)
+		row.CreatedAt = row.CreatedAt.UTC()
+		out = append(out, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	return out, total, nil
+}
+
 const selectOrder = `
 	SELECT id, org_id, livemode, number, status, currency,
 		subtotal, shipping_total, total, tax_included,
@@ -217,8 +283,16 @@ func scanOrder(row rowScanner) (Order, error) {
 	return o, nil
 }
 
+type itemQueryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
 func (r *PostgresRepository) loadItems(ctx context.Context, orgID, orderID string) ([]pricing.PricedLine, error) {
-	rows, err := r.db.QueryContext(ctx, `
+	return queryItems(ctx, r.db, orgID, orderID)
+}
+
+func queryItems(ctx context.Context, q itemQueryer, orgID, orderID string) ([]pricing.PricedLine, error) {
+	rows, err := q.QueryContext(ctx, `
 		SELECT product_id, name, unit_price, quantity, total, url, image_url
 		FROM order_items WHERE org_id = $1 AND order_id = $2 ORDER BY position`, orgID, orderID)
 	if err != nil {

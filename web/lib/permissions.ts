@@ -34,6 +34,7 @@ export const PERM = {
   storeManage: 'store.manage',
   paymentManage: 'payment.manage',
   catalogView: 'catalog.view',
+  orderView: 'order.view',
   auditView: 'audit.view',
   publicLinkManage: 'publiclink.manage',
   assistantUse: 'assistant.use',

@@ -23,6 +23,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
+	"github.com/Overrid3CL/opencarrito/internal/feature/ordermail"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
 	"github.com/Overrid3CL/opencarrito/internal/feature/payment"
@@ -190,11 +191,14 @@ func main() {
 	paymentFeature.Fake = installDevGateway(payRegistry, cfg)
 	flowGW := flow.New(flow.Options{})
 	_ = payRegistry.Register(payment.Registration{Gateway: flowGW, Config: paymentFeature.Credentials.StoredConfig(flow.ID)})
+	orderMail := ordermail.New(storeFeature.Service, orderFeature.Service, cfg.Auth.AppBaseURL)
+	paymentFeature.Service.OnPaid(orderMail.PaidHook)
 	publicAPIFeature.Gateways = payRegistry
 	publicAPIFeature.Routes.CreatePayment = paymentFeature.Public.Start
 	publicAPIFeature.Routes.PaymentReturn = paymentFeature.Public.Return
 	publicAPIFeature.Routes.GatewayHook = paymentFeature.Public.Hook
 	orderFeature.Public.SetPaymentStatusSource(paymentFeature.Service)
+	orderFeature.Panel = order.NewPanelHandler(orderFeature.Service, paymentFeature.Service)
 
 	homeFeature, err := home.New(db)
 	if err != nil {
@@ -243,6 +247,7 @@ func main() {
 		Catalog:     catalogFeature,
 		PublicAPI:   publicAPIFeature,
 		Payment:     paymentFeature,
+		Order:       orderFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,
 		Assistant:   assistantFeature,

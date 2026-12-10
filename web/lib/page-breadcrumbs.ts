@@ -8,6 +8,8 @@ export type BreadcrumbItem = { label: string; href?: string }
 export type BreadcrumbContext = {
   client?: { id: string; name: string }
   accountTab?: string
+  /** Número del pedido, para la miga «Pedido 12». */
+  orderNumber?: number
   /** Override label for the current (last) crumb when auto-resolution is too generic */
   terminalLabel?: string
 }
@@ -99,6 +101,15 @@ function operationCrumb(): BreadcrumbItem {
   return { label: OPERATION_NAV_GROUP_LABEL, href: OPERATION_NAV_GROUP_HREF }
 }
 
+function resolveOrdersBreadcrumbs(segments: string[], ctx?: BreadcrumbContext): BreadcrumbItem[] {
+  const root = { label: 'Pedidos', href: '/orders' }
+  if (segments.length === 0) {
+    return [operationCrumb(), { label: 'Pedidos' }]
+  }
+  const label = ctx?.orderNumber != null ? `Pedido ${ctx.orderNumber}` : 'Pedido'
+  return [operationCrumb(), root, { label }]
+}
+
 function resolveClientsBreadcrumbs(segments: string[], terms: TermMap | undefined, ctx?: BreadcrumbContext) {
   const clientsLabel = term(terms, 'clientPlural')
   const root = { label: clientsLabel, href: '/clients' }
@@ -148,6 +159,8 @@ export function resolvePageBreadcrumbs(
   switch (area) {
     case 'clients':
       return resolveClientsBreadcrumbs(rest, nav?.terms, ctx)
+    case 'orders':
+      return resolveOrdersBreadcrumbs(rest, ctx)
     case 'settings':
       return resolveSettingsBreadcrumbs(normalized)
     case 'account':

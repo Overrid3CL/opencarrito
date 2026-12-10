@@ -39,6 +39,54 @@ func TestPagarElPedidoDeOtraTienda(t *testing.T) {
 	}
 }
 
+func TestAislamientoEntreOrganizaciones_PedidoDeOtraOrganizacion(t *testing.T) {
+	f := newFix(t)
+	o, token := f.placeOrder(t, false)
+	p, _ := f.start(t, token, false, payment.StartInput{Gateway: "fake", ReturnURL: returnURL})
+	orgB, _ := testdb.SeedOrg(t, f.db)
+	rows, err := f.pay.ListByOrder(context.Background(), orgB, o.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 0 {
+		t.Fatalf("B vio %d pagos de A", len(rows))
+	}
+	panel, err := f.pay.ListForPanel(context.Background(), orgB, o.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(panel) != 0 {
+		t.Fatalf("el panel de B recibió %d pagos", len(panel))
+	}
+	own, err := f.pay.ListByOrder(context.Background(), f.orgID, o.ID)
+	if err != nil || len(own) != 1 || own[0].ID != p.ID {
+		t.Fatalf("A no vio su pago: %v %+v", err, own)
+	}
+}
+
+func TestAislamientoEntreOrganizaciones_Listado(t *testing.T) {
+	a := newFix(t)
+	_, tokenA := a.placeOrder(t, false)
+	payA, _ := a.start(t, tokenA, false, payment.StartInput{Gateway: "fake", ReturnURL: returnURL})
+
+	b := newFix(t)
+	_, tokenB := b.placeOrder(t, false)
+	payB, _ := b.start(t, tokenB, false, payment.StartInput{Gateway: "fake", ReturnURL: returnURL})
+
+	rows, err := a.pay.ListByOrder(context.Background(), a.orgID, payA.OrderID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].ID != payA.ID {
+		t.Fatalf("listado de A: %+v", rows)
+	}
+	for _, row := range rows {
+		if row.ID == payB.ID || row.OrgID == b.orgID {
+			t.Fatal("el listado de pagos de A incluye un pago de B")
+		}
+	}
+}
+
 func TestLastStatus_NoCruzaOrganizaciones(t *testing.T) {
 	f := newFix(t)
 	o, token := f.placeOrder(t, false)
