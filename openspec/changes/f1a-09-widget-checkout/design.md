@@ -170,9 +170,30 @@ Transiciones por respuesta (resumen; la tabla completa va en los tests):
 | `result-pending` | 20 consultas | `result-timeout` | |
 | `result-loading` | `expired` o `cancelled` | `result-expired` | `clearPendingOrder` |
 | `result-loading` | 404 | `cart`, panel cerrado | |
-| `result-failed` | «Intentar de nuevo» | `review` | (reutiliza el pedido si sigue igual) |
+| `result-failed` | «Intentar de nuevo», hay configuración | `review` | (reutiliza el pedido si sigue igual) |
+| `result-failed` | «Intentar de nuevo», no hay configuración | `loading-config` → `review` | `fetchConfig` |
+| `loading-config` (reintento) | la configuración falla | `result-failed` con aviso de conexión | |
 
 En `submitting` se ignora todo clic en «Pagar» (requisito «Doble clic»).
+
+«Intentar de nuevo» nunca inicia el pago por sí solo: lleva al Resumen y el
+comprador pulsa «Pagar». Al volver de la pasarela la página se cargó de nuevo,
+así que la configuración no está en memoria y hay que pedirla antes de mostrar
+el Resumen. La primera versión de esta tabla no lo decía.
+
+### Arranque
+
+El script puede cargarse de forma síncrona en `<head>`, con `defer`, al final
+de `<body>` o insertado por otro script. En el primer caso `document.body`
+todavía no existe. El arranque tiene dos tiempos: quitar `opencarrito_order` de
+la URL ocurre al evaluar el script; montar el panel, activar los botones y
+publicar `window.Opencarrito` ocurre cuando existe `document.body`.
+
+### Validación del formulario
+
+El `<form>` del paso Datos lleva `noValidate`. La validación la hace
+`validateCheckout`, con mensajes propios junto a cada campo; la del navegador
+los taparía con globos en su idioma y solo para algunos campos.
 
 ### Lo que se guarda y dónde
 
