@@ -227,3 +227,107 @@ func TestHandler_FormularioYJSON(t *testing.T) {
 		t.Fatalf("ep %#v ok=%v err=%v", ep, ok, err)
 	}
 }
+
+func TestHandler_SinEntregas(t *testing.T) {
+	e := newSettingsEnv(t, "admin")
+	rec := settingsCall(e.h, http.MethodGet, "/settings/webhooks/", e.orgID, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d %s", rec.Code, rec.Body.String())
+	}
+	var page struct {
+		Props struct {
+			Deliveries []any `json:"deliveries"`
+		} `json:"props"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Props.Deliveries) != 0 {
+		t.Fatalf("deliveries = %#v, quiero vacío", page.Props.Deliveries)
+	}
+}
+
+func TestHandler_UnaEntregadaYUnaFallida(t *testing.T) {
+	e := newSettingsEnv(t, "admin")
+	now := "now()"
+	for _, row := range []struct {
+		id, status, err string
+		attempts        int
+	}{
+		{"msg_sent_1", "sent", "", 1},
+		{"msg_fail_1", "failed", "HTTP 500", 5},
+	} {
+		_, err := e.db.Exec(`
+			INSERT INTO outbound_messages (
+				id, org_id, channel, recipient, subject, body, data, status, attempts,
+				next_attempt_at, last_error, idempotency_key, created_at, updated_at
+			) VALUES ($1,$2,'webhook','https://example.com','order.paid','{"data":{"order":{"number":7}}}',
+				'{"event_id":"evt_x","livemode":false}'::jsonb,$3,$4,`+now+`,$5,$6,`+now+`,`+now+`)`,
+			row.id, e.orgID, row.status, row.attempts, row.err, "idem-"+row.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec := settingsCall(e.h, http.MethodGet, "/settings/webhooks/", e.orgID, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `"statusLabel":"Entregado"`) || !strings.Contains(body, `"statusLabel":"Falló"`) {
+		t.Fatalf("faltan etiquetas: %s", body)
+	}
+	if !strings.Contains(body, "HTTP 500") {
+		t.Fatalf("falta el error HTTP 500: %s", body)
+	}
+}
+
+func TestHandler_Reenvio(t *testing.T) {
+	e := newSettingsEnv(t, "admin")
+	id := "msg_retry_1"
+	_, err := e.db.Exec(`
+		INSERT INTO outbound_messages (
+			id, org_id, channel, recipient, subject, body, data, status, attempts,
+			next_attempt_at, last_error, idempotency_key, created_at, updated_at
+		) VALUES ($1,$2,'webhook','https://example.com','order.paid','{}','{"event_id":"evt_r"}'::jsonb,
+			'failed',5,now(),'HTTP 500','idem-retry',now(),now())`, id, e.orgID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := settingsCall(e.h, http.MethodPost, "/settings/webhooks/deliveries/"+id+"/retry", e.orgID, url.Values{})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status %d %s", rec.Code, rec.Body.String())
+	}
+	var st string
+	if err := e.db.QueryRow(`SELECT status FROM outbound_messages WHERE id = $1`, id).Scan(&st); err != nil {
+		t.Fatal(err)
+	}
+	if st != "pending" {
+		t.Fatalf("status = %s, quiero pending tras reenvío", st)
+	}
+}
+
+func TestHandler_EntregaDeOtraOrganizacion(t *testing.T) {
+	a := newSettingsEnv(t, "admin")
+	orgB, _ := testdb.SeedOrg(t, a.db)
+	id := "msg_b_only"
+	_, err := a.db.Exec(`
+		INSERT INTO outbound_messages (
+			id, org_id, channel, recipient, subject, body, data, status, attempts,
+			next_attempt_at, last_error, idempotency_key, created_at, updated_at
+		) VALUES ($1,$2,'webhook','https://example.com','order.paid','{}','{}'::jsonb,
+			'failed',5,now(),'HTTP 500','idem-b',now(),now())`, id, orgB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := settingsCall(a.h, http.MethodPost, "/settings/webhooks/deliveries/"+id+"/retry", a.orgID, url.Values{})
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status %d, quiero 404", rec.Code)
+	}
+	var st string
+	if err := a.db.QueryRow(`SELECT status FROM outbound_messages WHERE id = $1`, id).Scan(&st); err != nil {
+		t.Fatal(err)
+	}
+	if st != "failed" {
+		t.Fatalf("la entrega de B cambió a %s", st)
+	}
+}

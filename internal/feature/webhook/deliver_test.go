@@ -119,6 +119,19 @@ func TestDeliverer_NombreQueResuelveALaMaquinaLocal(t *testing.T) {
 	}
 }
 
+func TestDeliverer_ServicioDeMetadatos(t *testing.T) {
+	d := webhook.NewDeliverer(webhook.DelivererOptions{AllowPrivate: false, Timeout: 500 * time.Millisecond})
+	_, err := d.Deliver(context.Background(), webhook.Endpoint{
+		URL: "http://169.254.169.254/latest/meta-data/", Secret: vectorSecret, Enabled: true,
+	}, "evt_meta", []byte(`{}`))
+	if err == nil {
+		t.Fatal("esperaba rechazo del servicio de metadatos")
+	}
+	if !isDenied(err) {
+		t.Fatalf("err = %v, quiero destino no permitido", err)
+	}
+}
+
 func isDenied(err error) bool {
 	return err != nil && (err.Error() == "destino no permitido" ||
 		webhook.RetryableNetMessage(err) == "destino no permitido" ||

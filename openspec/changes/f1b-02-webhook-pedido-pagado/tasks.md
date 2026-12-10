@@ -86,11 +86,11 @@ Este change comparte archivos con `f1a-11-retirar-ejemplos` y con
 
 ## 7. Listo
 
-- [ ] 7.1 `make lint && make test`.
-- [ ] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 7.3 `cd web && bunx playwright test`.
-- [ ] 7.4 Capturas en el PR: la página con el secreto recién creado, la página
+- [x] 7.1 `make lint && make test`.
+- [x] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 7.3 `cd web && bunx playwright test`.
+- [x] 7.4 Capturas en el PR: la página con el secreto recién creado, la página
       después, el resultado del evento de prueba y la lista de entregas con
       una fallida.
-- [ ] 7.5 `openspec validate f1b-02-webhook-pedido-pagado --strict`.
+- [x] 7.5 `openspec validate f1b-02-webhook-pedido-pagado --strict`.
 - [ ] 7.6 CI en verde.
