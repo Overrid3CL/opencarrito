@@ -148,4 +148,33 @@ describe('widget', () => {
     expect(paid).not.toHaveBeenCalled()
     expect(document.querySelector('#opencarrito-root')?.shadowRoot?.querySelector('.oc-overlay')).toBeNull()
   })
+
+  it('Arranque con document.body nulo (script en head)', async () => {
+    const token = 'd'.repeat(43)
+    window.OpencarritoSettings = { publicKey: TEST_KEY }
+    window.history.replaceState({}, '', `/?opencarrito_order=${token}&keep=1`)
+    const body = document.body
+    Object.defineProperty(document, 'body', { configurable: true, get: () => null })
+
+    let ready = 0
+    const onReady = () => {
+      ready++
+    }
+    document.addEventListener('opencarrito:ready', onReady)
+
+    await expect(import('./main')).resolves.toBeTruthy()
+    expect(window.location.search).toBe('?keep=1')
+    expect(window.Opencarrito).toBeUndefined()
+    expect(ready).toBe(0)
+
+    Object.defineProperty(document, 'body', { configurable: true, get: () => body })
+    document.dispatchEvent(new Event('DOMContentLoaded'))
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(ready).toBe(1)
+    expect(window.Opencarrito?.ready).toBe(true)
+    expect(document.getElementById('opencarrito-root')).toBeTruthy()
+    document.removeEventListener('opencarrito:ready', onReady)
+  })
 })

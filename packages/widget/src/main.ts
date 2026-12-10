@@ -28,15 +28,13 @@ function setHandle(handle: Handle | undefined) {
   else delete marked[HANDLE]
 }
 
-function boot() {
+function boot(rawOrderToken: string | null) {
+  // La guarda se evalúa otra vez al arrancar de verdad (puede haber cargado otro script mientras).
   const current = window.Opencarrito
   if (current && ('cart' in current || current.ready === false)) return
 
   currentHandle()?.destroy()
   setHandle(undefined)
-
-  // Quitar el token de la URL antes de cualquier otra cosa.
-  const rawOrderToken = takeOrderTokenFromUrl()
 
   const settings = readSettings({
     configured: window.OpencarritoSettings,
@@ -91,4 +89,20 @@ function boot() {
   })
 }
 
-boot()
+function start() {
+  // Quitar el token de la URL antes de cualquier otra cosa.
+  const rawOrderToken = takeOrderTokenFromUrl()
+
+  if (document.body) {
+    boot(rawOrderToken)
+    return
+  }
+
+  const onReady = () => {
+    document.removeEventListener('DOMContentLoaded', onReady)
+    boot(rawOrderToken)
+  }
+  document.addEventListener('DOMContentLoaded', onReady)
+}
+
+start()

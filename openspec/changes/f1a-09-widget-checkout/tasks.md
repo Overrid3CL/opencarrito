@@ -16,7 +16,7 @@ cosas; cada arreglo de abajo se probó en el navegador antes de escribirlo. Los
 los cubre, por eso cada tarea pide su test.
 
 - [x] 0.1 Mezclar `main` en la rama.
-- [ ] 0.2 **El widget no arranca si su script se carga en `<head>`** (lo que
+- [x] 0.2 **El widget no arranca si su script se carga en `<head>`** (lo que
       recomienda `design.md`): `Cannot read properties of null (reading
       'appendChild')` en `ui/mount.ts`, y `dom.ts` haría lo mismo con
       `observer.observe(document.body, …)`. No hay panel, ni
