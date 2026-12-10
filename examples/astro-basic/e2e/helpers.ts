@@ -1,0 +1,78 @@
+import { expect, type Locator, type Page } from '@playwright/test'
+
+const API_URL = process.env.E2E_API_URL || 'http://127.0.0.1:8080'
+const DEMO_EMAIL = 'demo@opencarrito.test'
+
+/** Localizador del host del widget; Playwright atraviesa el shadow root abierto. */
+export function shadow(page: Page): Locator {
+  return page.locator('#opencarrito-root')
+}
+
+export async function waitForWidget(page: Page) {
+  await page.waitForFunction(
+    () => Boolean((window as { Opencarrito?: { ready?: boolean } }).Opencarrito?.ready),
+  )
+}
+
+export async function openCart(page: Page) {
+  const heading = shadow(page).getByRole('heading', { name: 'Carrito de compras' })
+  if (await heading.isVisible().catch(() => false)) return
+  await page.locator('button.opencarrito-checkout').click()
+  await expect(heading).toBeVisible()
+}
+
+export async function addProduct(page: Page, name?: string) {
+  await waitForWidget(page)
+  if (name) {
+    const card = page.locator('li').filter({ hasText: name }).first()
+    if (await card.count()) {
+      await card.getByRole('button', { name: 'Agregar al carrito' }).click()
+      return
+    }
+  }
+  await page.getByRole('button', { name: 'Agregar al carrito' }).first().click()
+}
+
+export async function loginPanel(page: Page) {
+  await page.goto(`${API_URL}/login`)
+  await page.getByLabel('Correo electrónico').fill(DEMO_EMAIL)
+  await page.locator('button[type="submit"]').click()
+  await page.waitForURL((url) => !url.pathname.includes('/login'))
+}
+
+export async function fillDetails(
+  page: Page,
+  opts: { method: 'delivery' | 'pickup' },
+) {
+  const root = shadow(page)
+  await expect(root.getByRole('heading', { name: 'Datos' })).toBeVisible()
+  await root.getByLabel('Correo').fill('comprador@ejemplo.cl')
+  await root.getByLabel('Nombre').fill('Comprador Demo')
+  await root.getByLabel('Teléfono (opcional)').fill('+56912345678')
+  await root.getByLabel('RUT (opcional)').fill('11.111.111-1')
+
+  if (opts.method === 'delivery') {
+    const delivery = root.getByLabel(/Despacho a domicilio/)
+    if (await delivery.count()) {
+      await delivery.check()
+    }
+    await root.getByLabel('Dirección').fill('Av. Providencia 123')
+    await root.getByLabel('Comuna').fill('Providencia')
+    await root.getByLabel('Región').selectOption('RM')
+  } else {
+    const pickup = root.getByLabel(/Retiro en tienda/)
+    if (await pickup.count()) {
+      await pickup.check()
+    }
+  }
+
+  await root.getByRole('button', { name: 'Continuar' }).click()
+}
+
+export async function continueFromCart(page: Page) {
+  await shadow(page).getByRole('button', { name: 'Continuar' }).click()
+}
+
+export async function pay(page: Page) {
+  await shadow(page).getByRole('button', { name: /^Pagar / }).click()
+}

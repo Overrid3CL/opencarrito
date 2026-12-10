@@ -38,6 +38,9 @@ seed-tenant-demo:
 seed-shop-demo:
 	go run ./cmd/seed-shop-demo
 
+e2e-shop:
+	cd examples/astro-basic && bun run e2e
+
 seed: seed-tenant-demo
 
 onboard-tenant:

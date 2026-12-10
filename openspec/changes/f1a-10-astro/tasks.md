@@ -38,12 +38,12 @@
 
 ## 5. Prueba de punta a punta
 
-- [ ] 5.1 `playwright.config.ts`, `e2e/helpers.ts`.
-- [ ] 5.2 `e2e/shop.spec.ts`: «Compra aprobada», «Rechazo y reintento», «Precio
+- [x] 5.1 `playwright.config.ts`, `e2e/helpers.ts`.
+- [x] 5.2 `e2e/shop.spec.ts`: «Compra aprobada», «Rechazo y reintento», «Precio
       manipulado», «Botón inventado».
-- [ ] 5.3 `e2e/styles.spec.ts`: «Página hostil» y «Color de marca».
-- [ ] 5.4 Job `e2e-shop` en `.github/workflows/ci.yml` y objetivo `e2e-shop` en `Makefile`.
-- [ ] 5.5 `web/e2e/payments.spec.ts` tiene un `test.skip` cuando falta
+- [x] 5.3 `e2e/styles.spec.ts`: «Página hostil» y «Color de marca».
+- [x] 5.4 Job `e2e-shop` en `.github/workflows/ci.yml` y objetivo `e2e-shop` en `Makefile`.
+- [x] 5.5 `web/e2e/payments.spec.ts` tiene un `test.skip` cuando falta
       `OPENCARRITO_SECRETS_KEY`: en local la prueba de Pagos no corre y nadie
       lo nota. `web/playwright.config.ts` MUST generar una clave al azar
       (32 bytes en base64) cuando la variable no viene, y el `test.skip` se
@@ -52,7 +52,7 @@
 
 ## 6. Documentación
 
-- [ ] 6.1 `docs/guia-astro.md` y enlace desde `README.md`. Actualizar en
+- [x] 6.1 `docs/guia-astro.md` y enlace desde `README.md`. Actualizar en
       `README.md` el estado del proyecto: F1a completa.
 
 ## 7. Listo

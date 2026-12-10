@@ -3,7 +3,8 @@
 Carrito de compras de código abierto para Chile. Se agrega a cualquier sitio con
 un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 
-> **Estado: en construcción.** Ya corre el panel de administración; el carrito todavía no.
+> **Estado: F1a completa.** Panel, catálogo, widget, checkout, correos, pedidos
+> e integración Astro con tienda de ejemplo y prueba de punta a punta.
 
 ```html
 <button class="opencarrito-add-item"
@@ -14,7 +15,7 @@ un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 </button>
 ```
 
-## Qué va a hacer
+## Qué hace
 
 - Carrito y checkout que viven en tu sitio (Astro, HTML plano o lo que uses).
 - Cobro en pesos chilenos con pasarelas locales. La primera es Flow.
@@ -27,6 +28,7 @@ un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 | Documento | Para qué |
 |---|---|
 | [docs/PRD.md](docs/PRD.md) | Qué se construye, para quién y qué queda fuera |
+| [docs/guia-astro.md](docs/guia-astro.md) | Integrar Opencarrito en un sitio Astro |
 | [docs/adr/](docs/adr/README.md) | Decisiones de arquitectura y sus razones |
 | [docs/ejecucion.md](docs/ejecucion.md) | Orden de trabajo, dependencias y reparto |
 | [docs/contracts/](docs/contracts/) | Contratos congelados de la API |
@@ -68,6 +70,19 @@ Para ejecutar los tests de los paquetes:
 ```bash
 bun run test:packages
 bun run lint:packages
+```
+
+### Tienda de ejemplo (Astro)
+
+```bash
+make seed-shop-demo
+cd examples/astro-basic && bun run build && bun run preview
+```
+
+La prueba de punta a punta:
+
+```bash
+make e2e-shop
 ```
 
 ## Licencia
