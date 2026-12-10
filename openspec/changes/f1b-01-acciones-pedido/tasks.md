@@ -11,7 +11,7 @@ ese change ya está en `main`, mezcla `main` antes de empezar.
 
 ## 1. Datos y servicio
 
-- [ ] 1.1 `migrations/340_order_fulfillment.sql` tal como está en `design.md`;
+- [x] 1.1 `migrations/340_order_fulfillment.sql` tal como está en `design.md`;
       catálogo y golden de `internal/platform/migrateall`. No edites `320_orders.sql`.
 - [ ] 1.2 Campos nuevos en `Order` (`model.go`) y en todas las lecturas del
       repositorio; métodos de repositorio para cancelar, marcar la entrega y

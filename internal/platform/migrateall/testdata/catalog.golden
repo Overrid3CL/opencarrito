@@ -76,5 +76,6 @@
 300 stores
 310 catalog
 320 orders
+340 order_fulfillment
 330 payments
 335 gateway_configs
