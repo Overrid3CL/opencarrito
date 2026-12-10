@@ -41,7 +41,7 @@ los cubre, por eso cada tarea pide su test.
 - [x] 0.4 `CONFIG_FAILED` MUST dejar `reloadConfigReason` en `null`. Hoy queda
       puesto y la siguiente configuración que llega se interpreta con el
       motivo viejo.
-- [ ] 0.5 Tests de 0.3 y 0.4 en `checkout-machine.test.ts`, partiendo de
+- [x] 0.5 Tests de 0.3 y 0.4 en `checkout-machine.test.ts`, partiendo de
       `initialCheckoutState` **sin** `config` y con pedido pendiente:
       `LOAD_RESULT` → pedido `pending_payment` con pago `failed` →
       `RETRY_PAY` → efecto `fetchConfig` → `CONFIG_LOADED` → `review` con

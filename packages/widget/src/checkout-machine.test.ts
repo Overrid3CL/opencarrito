@@ -504,4 +504,70 @@ describe('checkout-machine transitions', () => {
     expect(result.state.step).toBe('cart')
     expect(result.effects).toEqual([])
   })
+
+  it('Intentar de nuevo sin config pide configuración y luego reutiliza el pedido', () => {
+    const fingerprint = orderFingerprint(cart, customer, shipping)
+    let state = initialCheckoutState({
+      cart,
+      customer,
+      shipping,
+      pendingOrder: { token, number: 12, total: 29970, fingerprint },
+    })
+    expect(state.config).toBeNull()
+
+    state = run(state, { type: 'LOAD_RESULT', token }).state
+    state = run(state, {
+      type: 'ORDER_LOADED',
+      order: order({ status: 'pending_payment', last_payment_status: 'failed' }),
+    }).state
+    expect(state.step).toBe('result-failed')
+
+    const retry = run(state, { type: 'RETRY_PAY', returnUrl })
+    expect(retry.state.step).toBe('loading-config')
+    expect(retry.state.reloadConfigReason).toBe('retry')
+    expect(retry.effects).toContainEqual({ type: 'fetchConfig' })
+    expect(retry.effects.some((effect) => effect.type === 'createPayment')).toBe(false)
+    expect(retry.effects.some((effect) => effect.type === 'createOrder')).toBe(false)
+
+    const loaded = run(retry.state, { type: 'CONFIG_LOADED', config })
+    expect(loaded.state.step).toBe('review')
+    expect(loaded.state.config).toEqual(config)
+    expect(loaded.state.reloadConfigReason).toBeNull()
+    expect(loaded.state.gatewayId).toBe('fake')
+
+    const pay = run(loaded.state, { type: 'PAY', returnUrl })
+    expect(pay.effects.some((effect) => effect.type === 'createPayment')).toBe(true)
+    expect(pay.effects.some((effect) => effect.type === 'createOrder')).toBe(false)
+  })
+
+  it('CONFIG_FAILED en reintento vuelve a result-failed y limpia el motivo', () => {
+    const fingerprint = orderFingerprint(cart, customer, shipping)
+    let state = initialCheckoutState({
+      cart,
+      customer,
+      shipping,
+      pendingOrder: { token, number: 12, total: 29970, fingerprint },
+    })
+    state = run(state, { type: 'LOAD_RESULT', token }).state
+    state = run(state, {
+      type: 'ORDER_LOADED',
+      order: order({ status: 'pending_payment', last_payment_status: 'failed' }),
+    }).state
+    state = run(state, { type: 'RETRY_PAY', returnUrl }).state
+
+    const failed = run(state, { type: 'CONFIG_FAILED', error: { kind: 'network' } })
+    expect(failed.state.step).toBe('result-failed')
+    expect(failed.state.reloadConfigReason).toBeNull()
+    expect(failed.state.notice).toBe('No pudimos conectar. Revisa tu conexión e intenta de nuevo.')
+
+    const later = run(failed.state, { type: 'CONFIG_LOADED', config })
+    expect(later.state.step).toBe('result-failed')
+    expect(later.state.reloadConfigReason).toBeNull()
+  })
+
+  it('RETRY_PAY fuera de result-failed no hace nada', () => {
+    const result = run(base({ step: 'review' }), { type: 'RETRY_PAY', returnUrl })
+    expect(result.state.step).toBe('review')
+    expect(result.effects).toEqual([])
+  })
 })

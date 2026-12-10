@@ -523,6 +523,29 @@ describe('Checkout UI', () => {
     expect(document.activeElement).toBe(focusable)
   })
 
+  it('Intentar de nuevo tras pago rechazado sin config muestra el Resumen', async () => {
+    const orderFailed = {
+      ...created,
+      status: 'pending_payment' as const,
+      last_payment_status: 'failed' as const,
+    }
+    delete (orderFailed as { token?: string }).token
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/orders/') && !url.includes('/payments')) return jsonResponse(200, orderFailed)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    const { runner } = await boot(fetchMock as unknown as typeof fetch)
+    expect(runner.getState().config).toBeNull()
+    runner.dispatch({ type: 'LOAD_RESULT', token })
+    await waitFor(() => screen.getByText('El pago no se completó'))
+    fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
+    await waitFor(() => screen.getByRole('button', { name: /Pagar/ }))
+    expect(screen.getByText('Polera negra')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pagar $29.970' })).toBeTruthy()
+  })
+
   it('Reintento sin duplicar el pedido', async () => {
     let orderCalls = 0
     let paymentCalls = 0
