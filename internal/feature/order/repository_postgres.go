@@ -214,6 +214,10 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 		args = append(args, f.Status)
 		where += fmt.Sprintf(" AND status = $%d", len(args))
 	}
+	if f.Fulfillment != "" {
+		args = append(args, f.Fulfillment)
+		where += fmt.Sprintf(" AND status = 'paid' AND fulfillment_status = $%d", len(args))
+	}
 	if f.NeedsReview {
 		where += " AND needs_review"
 	}
@@ -241,7 +245,8 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 	offset := len(args) + 2
 	args = append(args, f.PerPage, (f.Page-1)*f.PerPage)
 	query := fmt.Sprintf(`
-		SELECT id, number, status, total, customer_name, customer_email, needs_review, created_at
+		SELECT id, number, status, total, customer_name, customer_email, needs_review, created_at,
+			fulfillment_status, shipping_method
 		FROM orders
 		WHERE %s
 		ORDER BY created_at DESC, id DESC
@@ -258,7 +263,10 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 			row   ListRow
 			minor int64
 		)
-		if err := rows.Scan(&row.ID, &row.Number, &row.Status, &minor, &row.CustomerName, &row.CustomerEmail, &row.NeedsReview, &row.CreatedAt); err != nil {
+		if err := rows.Scan(
+			&row.ID, &row.Number, &row.Status, &minor, &row.CustomerName, &row.CustomerEmail, &row.NeedsReview, &row.CreatedAt,
+			&row.FulfillmentStatus, &row.ShippingMethod,
+		); err != nil {
 			return nil, 0, err
 		}
 		row.Total = amount.Minor(minor)

@@ -176,14 +176,16 @@ func TestFiltrosYBusqueda_PorcentajeYGuionBajoLiterales(t *testing.T) {
 }
 
 type seeded struct {
-	number int64
-	status string
-	email  string
-	name   string
-	live   bool
-	review bool
-	reason string
-	at     time.Time
+	number      int64
+	status      string
+	email       string
+	name        string
+	live        bool
+	review      bool
+	reason      string
+	at          time.Time
+	fulfillment string
+	method      string
 }
 
 func (f fixture) seedOrder(t *testing.T, o seeded) {
@@ -191,24 +193,79 @@ func (f fixture) seedOrder(t *testing.T, o seeded) {
 	if o.status == "" {
 		o.status = order.StatusPendingPayment
 	}
+	if o.fulfillment == "" {
+		o.fulfillment = order.FulfillmentUnfulfilled
+	}
+	if o.method == "" {
+		o.method = "pickup"
+	}
 	_, err := f.db.Exec(`
 		INSERT INTO orders (
 			id, org_id, livemode, number, token_hash, status, currency,
 			subtotal, shipping_total, total, tax_included,
 			customer_email, customer_name, customer_phone, customer_rut,
 			shipping_method, origin_host,
-			created_at, updated_at, expires_at, needs_review, review_reason
+			created_at, updated_at, expires_at, needs_review, review_reason,
+			fulfillment_status
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,'CLP',
 			1000,0,1000,160,
 			$7,$8,'','',
-			'pickup','',
-			$9,$9,$10,$11,$12
+			$13,'',
+			$9,$9,$10,$11,$12,
+			$14
 		)`,
 		uuid.NewString(), f.orgID, o.live, o.number, uuid.NewString(), o.status,
 		o.email, o.name, o.at.UTC(), o.at.Add(2*time.Hour).UTC(), o.review, o.reason,
+		o.method, o.fulfillment,
 	)
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestFiltrosYBusqueda_PorDespachar(t *testing.T) {
+	f := newFixture(t)
+	at := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
+	f.seedOrder(t, seeded{number: 1, status: order.StatusPaid, email: "a@example.com", name: "A", live: true, at: at, fulfillment: order.FulfillmentUnfulfilled, method: "delivery"})
+	f.seedOrder(t, seeded{number: 2, status: order.StatusPaid, email: "b@example.com", name: "B", live: true, at: at.Add(time.Minute), fulfillment: order.FulfillmentFulfilled, method: "delivery"})
+	f.seedOrder(t, seeded{number: 3, status: order.StatusPendingPayment, email: "c@example.com", name: "C", live: true, at: at.Add(2 * time.Minute)})
+	f.seedOrder(t, seeded{number: 4, status: order.StatusCancelled, email: "d@example.com", name: "D", live: true, at: at.Add(3 * time.Minute)})
+	rows, total, err := f.svc.List(context.Background(), f.orgID, order.ListFilter{Livemode: true, Fulfillment: order.FulfillmentUnfulfilled})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 1 || len(rows) != 1 || rows[0].Number != 1 {
+		t.Fatalf("por despachar: %+v total %d", rows, total)
+	}
+}
+
+func TestFiltrosYBusqueda_Entregados(t *testing.T) {
+	f := newFixture(t)
+	at := time.Date(2026, 12, 9, 11, 0, 0, 0, time.UTC)
+	f.seedOrder(t, seeded{number: 1, status: order.StatusPaid, email: "a@example.com", name: "A", live: true, at: at, fulfillment: order.FulfillmentUnfulfilled, method: "delivery"})
+	f.seedOrder(t, seeded{number: 2, status: order.StatusPaid, email: "b@example.com", name: "B", live: true, at: at.Add(time.Minute), fulfillment: order.FulfillmentFulfilled, method: "delivery"})
+	f.seedOrder(t, seeded{number: 3, status: order.StatusPendingPayment, email: "c@example.com", name: "C", live: true, at: at.Add(2 * time.Minute)})
+	f.seedOrder(t, seeded{number: 4, status: order.StatusCancelled, email: "d@example.com", name: "D", live: true, at: at.Add(3 * time.Minute)})
+	rows, total, err := f.svc.List(context.Background(), f.orgID, order.ListFilter{Livemode: true, Fulfillment: order.FulfillmentFulfilled})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 1 || len(rows) != 1 || rows[0].Number != 2 {
+		t.Fatalf("entregados: %+v total %d", rows, total)
+	}
+}
+
+func TestFiltrosYBusqueda_EntregaInvalida(t *testing.T) {
+	f := newFixture(t)
+	at := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
+	f.seedOrder(t, seeded{number: 1, status: order.StatusPaid, email: "a@example.com", name: "A", live: true, at: at})
+	f.seedOrder(t, seeded{number: 2, status: order.StatusPendingPayment, email: "b@example.com", name: "B", live: true, at: at.Add(time.Minute)})
+	rows, total, err := f.svc.List(context.Background(), f.orgID, order.ListFilter{Livemode: true, Fulfillment: "inventado"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 2 || len(rows) != 2 {
+		t.Fatalf("entrega inválida: %+v total %d", rows, total)
 	}
 }

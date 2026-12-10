@@ -36,21 +36,24 @@ type PanelPayment struct {
 }
 
 type orderListDTO struct {
-	ID            string       `json:"id"`
-	Number        int64        `json:"number"`
-	Status        string       `json:"status"`
-	Total         amount.Minor `json:"total"`
-	CustomerName  string       `json:"customerName"`
-	CustomerEmail string       `json:"customerEmail"`
-	NeedsReview   bool         `json:"needsReview"`
-	CreatedAt     string       `json:"createdAt"`
+	ID                string       `json:"id"`
+	Number            int64        `json:"number"`
+	Status            string       `json:"status"`
+	Total             amount.Minor `json:"total"`
+	CustomerName      string       `json:"customerName"`
+	CustomerEmail     string       `json:"customerEmail"`
+	NeedsReview       bool         `json:"needsReview"`
+	CreatedAt         string       `json:"createdAt"`
+	FulfillmentStatus string       `json:"fulfillmentStatus"`
+	ShippingMethod    string       `json:"shippingMethod"`
 }
 
 type orderFiltersDTO struct {
-	Mode   string `json:"mode"`
-	Status string `json:"status"`
-	Review bool   `json:"review"`
-	Q      string `json:"q"`
+	Mode        string `json:"mode"`
+	Status      string `json:"status"`
+	Fulfillment string `json:"fulfillment"`
+	Review      bool   `json:"review"`
+	Q           string `json:"q"`
 }
 
 type orderPaginationDTO struct {
@@ -84,27 +87,45 @@ type panelItemDTO struct {
 	URL       string       `json:"url"`
 }
 
+type panelTrackingDTO struct {
+	Carrier string `json:"carrier"`
+	Number  string `json:"number"`
+	URL     string `json:"url"`
+}
+
+type panelOrderCanDTO struct {
+	Cancel       bool `json:"cancel"`
+	Fulfill      bool `json:"fulfill"`
+	EditTracking bool `json:"editTracking"`
+}
+
 type panelOrderDTO struct {
-	ID                string           `json:"id"`
-	Number            int64            `json:"number"`
-	Status            string           `json:"status"`
-	Livemode          bool             `json:"livemode"`
-	Currency          string           `json:"currency"`
-	Subtotal          amount.Minor     `json:"subtotal"`
-	ShippingTotal     amount.Minor     `json:"shippingTotal"`
-	Total             amount.Minor     `json:"total"`
-	TaxIncluded       amount.Minor     `json:"taxIncluded"`
-	Items             []panelItemDTO   `json:"items"`
-	ShippingMethod    string           `json:"shippingMethod"`
-	CreatedAt         string           `json:"createdAt"`
-	ExpiresAt         string           `json:"expiresAt"`
-	PaidAt            string           `json:"paidAt,omitempty"`
-	LastPaymentStatus string           `json:"lastPaymentStatus,omitempty"`
-	Customer          panelCustomerDTO `json:"customer"`
-	Address           *panelAddressDTO `json:"address,omitempty"`
-	OriginHost        string           `json:"originHost"`
-	NeedsReview       bool             `json:"needsReview"`
-	ReviewReason      string           `json:"reviewReason,omitempty"`
+	ID                string            `json:"id"`
+	Number            int64             `json:"number"`
+	Status            string            `json:"status"`
+	Livemode          bool              `json:"livemode"`
+	Currency          string            `json:"currency"`
+	Subtotal          amount.Minor      `json:"subtotal"`
+	ShippingTotal     amount.Minor      `json:"shippingTotal"`
+	Total             amount.Minor      `json:"total"`
+	TaxIncluded       amount.Minor      `json:"taxIncluded"`
+	Items             []panelItemDTO    `json:"items"`
+	ShippingMethod    string            `json:"shippingMethod"`
+	CreatedAt         string            `json:"createdAt"`
+	ExpiresAt         string            `json:"expiresAt"`
+	PaidAt            string            `json:"paidAt,omitempty"`
+	LastPaymentStatus string            `json:"lastPaymentStatus,omitempty"`
+	Customer          panelCustomerDTO  `json:"customer"`
+	Address           *panelAddressDTO  `json:"address,omitempty"`
+	OriginHost        string            `json:"originHost"`
+	NeedsReview       bool              `json:"needsReview"`
+	ReviewReason      string            `json:"reviewReason,omitempty"`
+	FulfillmentStatus string            `json:"fulfillmentStatus"`
+	FulfilledAt       string            `json:"fulfilledAt,omitempty"`
+	Tracking          *panelTrackingDTO `json:"tracking"`
+	CancelledAt       string            `json:"cancelledAt,omitempty"`
+	CancelReason      string            `json:"cancelReason,omitempty"`
+	Can               panelOrderCanDTO  `json:"can"`
 }
 
 func toOrderListDTO(rows []ListRow) []orderListDTO {
@@ -114,12 +135,13 @@ func toOrderListDTO(rows []ListRow) []orderListDTO {
 			ID: row.ID, Number: row.Number, Status: row.Status, Total: row.Total,
 			CustomerName: row.CustomerName, CustomerEmail: row.CustomerEmail,
 			NeedsReview: row.NeedsReview, CreatedAt: row.CreatedAt.UTC().Format(time.RFC3339),
+			FulfillmentStatus: row.FulfillmentStatus, ShippingMethod: row.ShippingMethod,
 		})
 	}
 	return out
 }
 
-func toPanelOrder(o Order, payments []PanelPayment) panelOrderDTO {
+func toPanelOrder(o Order, payments []PanelPayment, canManage bool) panelOrderDTO {
 	items := make([]panelItemDTO, 0, len(o.Items))
 	for _, ln := range o.Items {
 		items = append(items, panelItemDTO{
@@ -138,9 +160,22 @@ func toPanelOrder(o Order, payments []PanelPayment) panelOrderDTO {
 			Email: o.Customer.Email, Name: o.Customer.Name, Phone: o.Customer.Phone, RUT: o.Customer.RUT,
 		},
 		OriginHost: o.OriginHost, NeedsReview: o.NeedsReview, ReviewReason: o.ReviewReason,
+		FulfillmentStatus: o.FulfillmentStatus, CancelReason: o.CancelReason,
+		Can: panelActions(o, canManage),
 	}
 	if o.PaidAt != nil {
 		out.PaidAt = o.PaidAt.UTC().Format(time.RFC3339)
+	}
+	if o.FulfilledAt != nil {
+		out.FulfilledAt = o.FulfilledAt.UTC().Format(time.RFC3339)
+	}
+	if o.CancelledAt != nil {
+		out.CancelledAt = o.CancelledAt.UTC().Format(time.RFC3339)
+	}
+	if o.TrackingCarrier != "" || o.TrackingNumber != "" || o.TrackingURL != "" {
+		out.Tracking = &panelTrackingDTO{
+			Carrier: o.TrackingCarrier, Number: o.TrackingNumber, URL: o.TrackingURL,
+		}
 	}
 	if o.Address != nil {
 		name, ok := regioncl.Name(o.Address.Region)
@@ -156,4 +191,17 @@ func toPanelOrder(o Order, payments []PanelPayment) panelOrderDTO {
 		out.LastPaymentStatus = payments[0].Status
 	}
 	return out
+}
+
+func panelActions(o Order, canManage bool) panelOrderCanDTO {
+	if !canManage {
+		return panelOrderCanDTO{}
+	}
+	return panelOrderCanDTO{
+		Cancel: (o.Status == StatusPendingPayment || o.Status == StatusPaid) &&
+			o.FulfillmentStatus == FulfillmentUnfulfilled,
+		Fulfill: o.Status == StatusPaid && o.FulfillmentStatus == FulfillmentUnfulfilled,
+		EditTracking: o.Status == StatusPaid && o.FulfillmentStatus == FulfillmentFulfilled &&
+			o.ShippingMethod == ShippingDelivery,
+	}
 }

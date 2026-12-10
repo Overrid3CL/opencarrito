@@ -38,17 +38,17 @@ ese change ya está en `main`, mezcla `main` antes de empezar.
 
 ## 2. Panel: servidor
 
-- [ ] 2.1 `PermManage` en `permissions.go`; clave en `permission/legacy.go`
+- [x] 2.1 `PermManage` en `permissions.go`; clave en `permission/legacy.go`
       (solo admin) y en `web/lib/permissions.ts`.
-- [ ] 2.2 `handler_actions.go` y las tres rutas en `routes.go`.
-- [ ] 2.3 `dto_panel.go`: campos de entrega, seguimiento y cancelación, y `can`.
+- [x] 2.2 `handler_actions.go` y las tres rutas en `routes.go`.
+- [x] 2.3 `dto_panel.go`: campos de entrega, seguimiento y cancelación, y `can`.
       `list.go`: filtro `Fulfillment` y campos nuevos de `ListRow`.
-- [ ] 2.4 `handler_actions_test.go`: «Usuario que solo puede ver», las cuatro
+- [x] 2.4 `handler_actions_test.go`: «Usuario que solo puede ver», las cuatro
       filas de la tabla de respuestas de `design.md`, y que el cuerpo se lee
       como formulario y como JSON. Test de `can` para cada combinación de
       estado, entrega, método y permiso.
-- [ ] 2.5 `list_test.go`: «Por despachar», «Entregados», «Entrega inválida».
-- [ ] 2.6 En `handler_panel_test.go`, reemplaza el test «Sin rutas de
+- [x] 2.5 `list_test.go`: «Por despachar», «Entregados», «Entrega inválida».
+- [x] 2.6 En `handler_panel_test.go`, reemplaza el test «Sin rutas de
       escritura» por uno que compruebe que `PUT`, `PATCH` y `DELETE` sobre
       `/orders/{id}` siguen respondiendo 404 o 405. (La spec retira ese
       requisito: no es un test borrado para pasar CI.)
