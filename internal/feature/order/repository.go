@@ -26,4 +26,7 @@ type Repository interface {
 	expireDue(ctx context.Context, now time.Time) (int64, error)
 	// list filtra por org_id y livemode. Devuelve la página y el total.
 	list(ctx context.Context, orgID string, f ListFilter) ([]ListRow, int, error)
+	cancel(ctx context.Context, tx *sql.Tx, orgID, id, reason string, cancelledAt time.Time) error
+	fulfill(ctx context.Context, tx *sql.Tx, orgID, id string, fulfilledAt time.Time, carrier, number, url string) error
+	updateTracking(ctx context.Context, tx *sql.Tx, orgID, id, carrier, number, url string, now time.Time) error
 }

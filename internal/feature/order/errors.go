@@ -10,6 +10,10 @@ var (
 	ErrNotFound            = errors.New("order: not found")
 	ErrNotPayable          = errors.New("order: not payable")
 	ErrShippingUnavailable = errors.New("order: shipping method unavailable")
+	ErrNotCancellable      = errors.New("order: not cancellable")
+	ErrNotFulfillable      = errors.New("order: not fulfillable")
+	ErrNoTracking          = errors.New("order: tracking not editable")
+	ErrStale               = errors.New("order: changed since it was read")
 )
 
 type ValidationError struct {
