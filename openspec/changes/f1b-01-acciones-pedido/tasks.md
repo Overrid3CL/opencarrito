@@ -25,16 +25,16 @@ ese change ya está en `main`, mezcla `main` antes de empezar.
       entrega», «Datos de seguimiento», «Corregir el seguimiento», «Registro de
       auditoría», y que un gancho que falla revierte el cambio («Si el correo
       no se puede encolar»).
-- [ ] 1.6 En `internal/feature/payment`, **solo tests nuevos** (no cambies el
+- [x] 1.6 En `internal/feature/payment`, **solo tests nuevos** (no cambies el
       código): «Pagos intactos», «Cancelación y pago casi a la vez» y «Pedido
       cancelado no admite pagos nuevos». Si alguno falla, detente y avisa en el
       PR: significaría que el núcleo de pagos no hace lo que este diseño supone.
-- [ ] 1.7 Test de concurrencia: `Cancel` y la reconciliación de un pago
+- [x] 1.7 Test de concurrencia: `Cancel` y la reconciliación de un pago
       aprobado del mismo pedido, lanzados a la vez 50 veces con `-race`. Cada
       vez el resultado MUST ser uno de dos: pedido `paid` y cancelación
       rechazada con `ErrStale`, o pedido `cancelled` marcado para revisión.
       Nunca un pedido `cancelled` sin marca con un pago `paid`.
-- [ ] 1.8 `isolation_test.go`: «Pedido de otra organización» para las tres acciones.
+- [x] 1.8 `isolation_test.go`: «Pedido de otra organización» para las tres acciones.
 
 ## 2. Panel: servidor
 

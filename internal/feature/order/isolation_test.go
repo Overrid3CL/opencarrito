@@ -79,6 +79,40 @@ func TestAislamientoEntreOrganizaciones_PedidoDeOtraOrganizacion(t *testing.T) {
 	}
 }
 
+func TestAislamientoEntreOrganizaciones_PedidoDeOtraOrganizacion_Acciones(t *testing.T) {
+	a := newFixture(t)
+	a.withAudit()
+	b := newFixture(t)
+	other, _, err := b.svc.Create(context.Background(), b.principal(true), input("polera-negra", 2, "delivery", 29970))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := b.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.svc.MarkPaid(context.Background(), tx, b.orgID, other.ID, other.CreatedAt); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	ctx, sc := a.actorCtx()
+	if _, err := a.svc.Cancel(ctx, sc, other.ID, order.CancelInput{ExpectedStatus: order.StatusPaid}); !errors.Is(err, order.ErrNotFound) {
+		t.Fatalf("cancel: %v", err)
+	}
+	if _, err := a.svc.Fulfill(ctx, sc, other.ID, order.FulfillInput{}); !errors.Is(err, order.ErrNotFound) {
+		t.Fatalf("fulfill: %v", err)
+	}
+	if _, err := a.svc.UpdateTracking(ctx, sc, other.ID, order.Tracking{Number: "1"}); !errors.Is(err, order.ErrNotFound) {
+		t.Fatalf("tracking: %v", err)
+	}
+	got, err := b.svc.GetByID(context.Background(), b.orgID, other.ID)
+	if err != nil || got.Status != order.StatusPaid || got.FulfillmentStatus != order.FulfillmentUnfulfilled {
+		t.Fatalf("pedido de B cambió: %#v err %v", got, err)
+	}
+}
+
 func TestAislamientoEntreOrganizaciones_Listado(t *testing.T) {
 	a := newFixture(t)
 	b := newFixture(t)
