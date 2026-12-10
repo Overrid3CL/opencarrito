@@ -17,7 +17,7 @@ El sistema MUST exigir el permiso `order.view` para ver el listado y el detalle 
 
 ### Requirement: Listado de pedidos
 
-`/orders` MUST mostrar los pedidos de la organización activa, del más reciente al más antiguo, 25 por página, con número, fecha, nombre y correo del comprador, total, estado y una marca visible cuando el pedido requiere revisión.
+`/orders` MUST mostrar los pedidos de la organización activa, del más reciente al más antiguo, 25 por página, con número, fecha, nombre y correo del comprador, total, estado, el estado de la entrega cuando el pedido está pagado y una marca visible cuando el pedido requiere revisión.
 
 #### Scenario: Orden y paginación
 
@@ -28,6 +28,11 @@ El sistema MUST exigir el permiso `order.view` para ver el listado y el detalle 
 
 - **WHEN** la organización no tiene pedidos en el modo seleccionado
 - **THEN** la página muestra un estado vacío que explica cómo instalar el widget y enlaza a Configuración → Tienda
+
+#### Scenario: Columna de entrega
+
+- **WHEN** el listado tiene un pedido pagado sin entregar, uno pagado y despachado, uno pagado y entregado por retiro, y uno pendiente de pago
+- **THEN** la columna «Entrega» dice «Pendiente», «Despachado» y «Entregado» en los tres primeros y está vacía en el cuarto
 
 ### Requirement: Separación por modo
 
@@ -45,7 +50,7 @@ El listado MUST mostrar por defecto solo los pedidos reales y MUST permitir camb
 
 ### Requirement: Filtros y búsqueda
 
-El listado MUST permitir filtrar por estado (`status`), por pedidos que requieren revisión (`review=1`) y buscar (`q`) por número exacto de pedido o por fragmento del nombre o del correo del comprador, sin distinguir mayúsculas.
+El listado MUST permitir filtrar por estado (`status`), por entrega (`fulfillment`), por pedidos que requieren revisión (`review=1`) y buscar (`q`) por número exacto de pedido o por fragmento del nombre o del correo del comprador, sin distinguir mayúsculas. El filtro por entrega MUST considerar solo pedidos pagados.
 
 #### Scenario: Filtro por estado
 
@@ -72,9 +77,24 @@ El listado MUST permitir filtrar por estado (`status`), por pedidos que requiere
 - **WHEN** se abre `/orders?status=inventado`
 - **THEN** el filtro se ignora y se muestran todos los estados
 
+#### Scenario: Por despachar
+
+- **WHEN** hay un pedido pagado sin entregar, uno pagado y despachado, uno pendiente de pago y uno cancelado, y se abre `/orders?fulfillment=unfulfilled`
+- **THEN** solo aparece el pedido pagado sin entregar
+
+#### Scenario: Entregados
+
+- **WHEN** se abre `/orders?fulfillment=fulfilled` con esos mismos pedidos
+- **THEN** solo aparece el pedido pagado y despachado
+
+#### Scenario: Entrega inválida
+
+- **WHEN** se abre `/orders?fulfillment=inventado`
+- **THEN** el filtro se ignora
+
 ### Requirement: Detalle del pedido
 
-`/orders/{id}` MUST mostrar el número, el estado, las fechas de creación, vencimiento y pago, los datos del comprador, el método y los datos de entrega, las líneas con precio unitario, cantidad y total, y el subtotal, el envío, el total y el IVA incluido.
+`/orders/{id}` MUST mostrar el número, el estado, las fechas de creación, vencimiento y pago, los datos del comprador, el método y los datos de entrega, el estado de la entrega con su fecha y su seguimiento, la fecha y el motivo de cancelación cuando existen, las líneas con precio unitario, cantidad y total, y el subtotal, el envío, el total y el IVA incluido. El detalle MUST ofrecer solo las acciones que el pedido admite en su estado actual y que el usuario tiene permiso de hacer.
 
 #### Scenario: Pedido pagado con despacho
 
@@ -85,6 +105,21 @@ El listado MUST permitir filtrar por estado (`status`), por pedidos que requiere
 
 - **WHEN** se abre el detalle de un pedido de prueba
 - **THEN** la página lo indica de forma visible
+
+#### Scenario: Acciones de un pedido pagado sin entregar
+
+- **WHEN** un usuario con `order.manage` abre el detalle de un pedido pagado con despacho y sin entregar
+- **THEN** la página ofrece «Marcar como despachado» y «Cancelar pedido», y no ofrece «Editar seguimiento»
+
+#### Scenario: Acciones de un pedido despachado
+
+- **WHEN** ese usuario abre el detalle de un pedido con despacho ya despachado
+- **THEN** la página ofrece «Editar seguimiento» y no ofrece «Cancelar pedido» ni «Marcar como despachado»
+
+#### Scenario: Pedido cancelado
+
+- **WHEN** se abre el detalle de un pedido cancelado con el motivo «Sin stock»
+- **THEN** la página muestra la fecha de cancelación y «Sin stock», y no ofrece ninguna acción
 
 ### Requirement: Pagos del pedido
 
@@ -108,15 +143,6 @@ Cuando un pedido está marcado para revisión, el detalle MUST mostrar un aviso 
 
 - **WHEN** se abre el detalle de un pedido marcado con `amount_mismatch`
 - **THEN** el aviso dice que la pasarela informó un monto distinto al del pedido y que hay que revisarlo en el panel de la pasarela antes de despachar
-
-### Requirement: Solo lectura
-
-Las páginas de pedidos MUST NOT ofrecer ninguna acción que modifique un pedido o un pago.
-
-#### Scenario: Sin rutas de escritura
-
-- **WHEN** se envía `POST`, `PUT`, `PATCH` o `DELETE` a `/orders` o a `/orders/{id}`
-- **THEN** la respuesta es 404 o 405
 
 ### Requirement: Aislamiento entre organizaciones
 
