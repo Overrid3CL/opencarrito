@@ -19,8 +19,6 @@ type Handler struct {
 	svc  *Service
 	repo *PostgresRepository
 	cfg  config.Config
-	// assistant es la puerta del asistente de IA (SetAssistant); nil = sin botón.
-	assistant AssistantGate
 }
 
 func NewHandler(svc *Service, repo *PostgresRepository, cfg config.Config) *Handler {

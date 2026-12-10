@@ -12,7 +12,6 @@ import (
 // so that an accidental edit of the frozen snapshot fails the suite.
 var wantAdminKeys = []string{
 	"apikey.manage",
-	"assistant.use",
 	"audit.view",
 	"catalog.view",
 	"client.archive", "client.create", "client.edit", "client.restore",

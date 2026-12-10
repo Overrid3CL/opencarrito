@@ -43,7 +43,6 @@ func (h *Handler) buildShowProps(r *http.Request, id string) (gonertia.Props, er
 	props := gonertia.Props{
 		"client":      dto,
 		"permissions": toPermissionsDTO(perms),
-		"assistant":   h.assistantProps(r.Context()),
 	}
 	return props, nil
 }

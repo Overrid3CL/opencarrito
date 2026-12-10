@@ -15,7 +15,6 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/admin"
 	"github.com/Overrid3CL/opencarrito/internal/feature/apikey"
 	"github.com/Overrid3CL/opencarrito/internal/feature/apiv1"
-	"github.com/Overrid3CL/opencarrito/internal/feature/assistant"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
 	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
@@ -113,16 +112,6 @@ func main() {
 		slog.Error("client feature init failed", "err", err)
 		os.Exit(1)
 	}
-
-	// Asistente de IA (apagado sin ASSISTANT_DRIVER/ASSISTANT_API_KEY). Cada caso
-	// de uso registra su fuente de contexto; ver docs/asistente-ia.md.
-	assistantFeature, err := assistant.New(db, cfg, assistant.Options{})
-	if err != nil {
-		slog.Error("assistant feature init failed", "err", err)
-		os.Exit(1)
-	}
-	assistantFeature.Service.RegisterSource(client.NewAssistantSource(clientFeature.Service))
-	clientFeature.Handler.SetAssistant(assistantFeature.Service)
 
 	authOpts := auth.Options{Config: cfg, Mailer: mailer, AvatarStore: avatarStore}
 	if !cfg.Multitenant {
@@ -250,7 +239,6 @@ func main() {
 		Order:       orderFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,
-		Assistant:   assistantFeature,
 		Legal: legal.NewHandler(legal.Entity{
 			LegalName: cfg.Legal.LegalName,
 			Address:   cfg.Legal.Address,

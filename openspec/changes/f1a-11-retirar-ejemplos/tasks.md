@@ -14,11 +14,11 @@ y `cd web && bunx tsc -b` deben pasar antes de seguir. Un commit por sección.
 
 ## 2. Servidor: asistente
 
-- [ ] 2.1 Quitar `assistant` de `cmd/api/main.go` y `router.go`.
-- [ ] 2.2 Reducir `internal/feature/assistant/` a `assistant.go` (migraciones) y
+- [x] 2.1 Quitar `assistant` de `cmd/api/main.go` y `router.go`.
+- [x] 2.2 Reducir `internal/feature/assistant/` a `assistant.go` (migraciones) y
       `migrations/`. Quitar `internal/platform/config/assistant.go`, las variables
       `ASSISTANT_*` y `docs/asistente-ia.md`.
-- [ ] 2.3 Quitar `assistant.use` de `permission/legacy.go`.
+- [x] 2.3 Quitar `assistant.use` de `permission/legacy.go`.
 
 ## 3. Servidor: clientes
 

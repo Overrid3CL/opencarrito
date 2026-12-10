@@ -38,8 +38,6 @@ var legacyAdminKeys = []string{
 	"audit.view",
 	// public links (anyone holding one sees the shared data: owner and admin only)
 	"publiclink.manage",
-	// assistant (cada uso gasta tokens facturados: solo owner y admin)
-	"assistant.use",
 }
 
 // legacyMemberKeys is the set of the built-in `member` role. In single-tenant

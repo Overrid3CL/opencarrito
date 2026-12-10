@@ -8,7 +8,6 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/admin"
 	"github.com/Overrid3CL/opencarrito/internal/feature/apikey"
 	"github.com/Overrid3CL/opencarrito/internal/feature/apiv1"
-	"github.com/Overrid3CL/opencarrito/internal/feature/assistant"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
 	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
@@ -66,9 +65,6 @@ type Features struct {
 	// Search is the global search endpoint (GET /search, header Ctrl/Cmd+K).
 	// Optional; features register their sources on Search.Service.
 	Search *search.Feature
-	// Assistant is the AI assistant (POST /assistant/generate). Optional; with no
-	// driver configured its routes are not registered.
-	Assistant *assistant.Feature
 	// Legal serves the public /terms and /privacy pages. Optional.
 	Legal *legal.Handler
 	// PublicLinks serves the signed public links: GET /p/{token} (no session) and
@@ -231,9 +227,6 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 			}
 			if features.Search != nil {
 				search.RegisterRoutes(r, features.Search.Handler, limiter, search.DefaultRateLimitPerMin)
-			}
-			if features.Assistant != nil {
-				assistant.RegisterRoutes(r, features.Assistant.Handler, limiter, cfg.Assistant.RateLimitPerMin)
 			}
 		})
 		if features.Org != nil && cfg.Multitenant {
