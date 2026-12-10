@@ -24,3 +24,5 @@ web/playwright-report/
 /examples/*/.env
 /examples/*/.opencarrito/
 /examples/*/.astro/
+/examples/*/test-results/
+/examples/*/playwright-report/
