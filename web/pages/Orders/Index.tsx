@@ -58,32 +58,29 @@ type Props = PageProps<{
 
 const LIST_ONLY = ['orders', 'filters', 'pagination']
 
-const emptyFilters: Filters = { mode: 'live', status: '', fulfillment: '', review: false, q: '' }
-
 function Index({ orders, filters, pagination }: Props) {
   const rows = orders ?? []
-  const current: Filters = {
-    mode: filters?.mode === 'test' ? 'test' : 'live',
-    status: filters?.status ?? '',
-    fulfillment: filters?.fulfillment ?? '',
-    review: Boolean(filters?.review),
-    q: filters?.q ?? '',
-  }
+  const mode: Filters['mode'] = filters?.mode === 'test' ? 'test' : 'live'
+  const status = filters?.status ?? ''
+  const fulfillment = filters?.fulfillment ?? ''
+  const review = Boolean(filters?.review)
+  const filterQ = filters?.q ?? ''
+  const current: Filters = { mode, status, fulfillment, review, q: filterQ }
   const page = pagination ?? { page: 1, perPage: 25, total: 0 }
-  const [query, setQuery] = useState(current.q)
+  const [query, setQuery] = useState(filterQ)
   const { reload } = useListReload('/orders', LIST_ONLY)
 
   useEffect(() => {
-    setQuery(current.q)
-  }, [current.q])
+    setQuery(filterQ)
+  }, [filterQ])
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
-      if (query.trim() === current.q) return
-      reload(listParams(current, 1, query.trim()))
+      if (query.trim() === filterQ) return
+      reload(listParams({ mode, status, fulfillment, review, q: filterQ }, 1, query.trim()))
     }, 300)
     return () => window.clearTimeout(handle)
-  }, [query, current.q, current.mode, current.status, current.fulfillment, current.review, reload])
+  }, [query, filterQ, mode, status, fulfillment, review, reload])
 
   const unfiltered =
     current.q === '' && current.status === '' && current.fulfillment === '' && !current.review
