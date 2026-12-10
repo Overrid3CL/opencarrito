@@ -4,16 +4,16 @@
 
 La revisión recorrió Configuración → Pagos en un navegador. Encontró esto:
 
-- [ ] 0.1 **Guardar credenciales no funciona desde la página.**
+- [x] 0.1 **Guardar credenciales no funciona desde la página.**
       `web/pages/Settings/Payments.tsx` envía un `FormData`, Inertia lo manda
       como `multipart/form-data`, y `httpx.EnsureForm` solo lee formularios
       `urlencoded` y JSON: el servidor recibe los campos vacíos y responde
       «Este campo es obligatorio.». Enviar un objeto plano
       (`router.post(url, { api_key: …, secret_key: … })`), como hacen las demás
       páginas con `useForm`. No tocar `httpx.EnsureForm`.
-- [ ] 0.2 Vaciar los campos del formulario cuando el guardado termina bien
+- [x] 0.2 Vaciar los campos del formulario cuando el guardado termina bien
       (`onSuccess`). Hoy la clave secreta queda escrita en el campo.
-- [ ] 0.3 Los errores de un campo se muestran solo en el formulario que se
+- [x] 0.3 Los errores de un campo se muestran solo en el formulario que se
       envió. Hoy un error del modo de prueba aparece también bajo los campos
       del modo real, porque las claves de error son las mismas.
 - [ ] 0.4 El aviso de «Credenciales guardadas» dice «modo de prueba» o «modo

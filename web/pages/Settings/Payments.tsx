@@ -1,6 +1,6 @@
-import { Head, router } from '@inertiajs/react'
+import { Head, router, useForm } from '@inertiajs/react'
 import { CreditCard, FlaskConical, ShieldCheck } from 'lucide-react'
-import type { FormEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { PageHeader } from '@/components/page-header'
 import { FormSection } from '@/components/form-section'
 import { Button } from '@/components/ui/button'
@@ -37,6 +37,14 @@ type Props = PageProps<{
 const liveBlocked =
   'El modo real se podrá habilitar cuando esta pasarela esté verificada con una compra de prueba.'
 
+function emptyCredentials(fields: CredentialField[]): Record<string, string> {
+  const values: Record<string, string> = {}
+  for (const field of fields) {
+    values[field.key] = ''
+  }
+  return values
+}
+
 export default function PaymentsPage({ gateways, secretsKeyConfigured, errors }: Props) {
   const locked = !secretsKeyConfigured
   return (
@@ -69,19 +77,12 @@ export default function PaymentsPage({ gateways, secretsKeyConfigured, errors }:
                 title={gateway.label}
                 description="Las claves se reemplazan completas al guardar. El navegador no las vuelve a mostrar."
               >
-                <ModeForm
-                  gateway={gateway}
-                  mode="test"
-                  status={gateway.test}
-                  locked={locked}
-                  errors={errors}
-                />
+                <ModeForm gateway={gateway} mode="test" status={gateway.test} locked={locked} />
                 <ModeForm
                   gateway={gateway}
                   mode="live"
                   status={gateway.live}
                   locked={locked}
-                  errors={errors}
                   blocked={!gateway.liveAvailable}
                 />
               </FormSection>
@@ -99,22 +100,28 @@ function ModeForm({
   status,
   locked,
   blocked,
-  errors,
 }: {
   gateway: GatewayCard
   mode: 'test' | 'live'
   status: ModeStatus
   locked: boolean
   blocked?: boolean
-  errors?: Record<string, string>
 }) {
   const title = mode === 'test' ? 'Modo de prueba' : 'Modo real'
   const Icon = mode === 'test' ? FlaskConical : ShieldCheck
   const base = `/settings/payments/${gateway.id}/${mode}`
+  const form = useForm(emptyCredentials(gateway.fields))
+
   return (
     <form
       className="space-y-3 rounded-lg border p-4"
-      onSubmit={(event) => postForm(event, `${base}/credentials`)}
+      onSubmit={(event) => {
+        event.preventDefault()
+        form.post(`${base}/credentials`, {
+          preserveScroll: true,
+          onSuccess: () => form.reset(),
+        })
+      }}
     >
       <div className="flex items-center gap-2">
         <Icon className="size-4 text-muted-foreground" aria-hidden />
@@ -122,6 +129,7 @@ function ModeForm({
         <StatusLine status={status} />
       </div>
       {blocked ? <p className="text-sm text-muted-foreground">{liveBlocked}</p> : null}
+      {form.errors.form ? <p className="text-sm text-destructive">{form.errors.form}</p> : null}
       {gateway.fields.map((field) => (
         <div key={field.key} className="space-y-1">
           <label className="text-sm font-medium" htmlFor={`${gateway.id}-${mode}-${field.key}`}>
@@ -132,17 +140,18 @@ function ModeForm({
             name={field.key}
             type={field.secret ? 'password' : 'text'}
             autoComplete="off"
-            defaultValue=""
-            disabled={locked}
-            aria-invalid={Boolean(errors?.[field.key])}
+            value={form.data[field.key] ?? ''}
+            disabled={locked || form.processing}
+            aria-invalid={Boolean(form.errors[field.key])}
+            onChange={(event) => form.setData(field.key, event.target.value)}
           />
-          {errors?.[field.key] ? (
-            <p className="text-sm text-destructive">{errors[field.key]}</p>
+          {form.errors[field.key] ? (
+            <p className="text-sm text-destructive">{form.errors[field.key]}</p>
           ) : null}
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={locked}>
+        <Button type="submit" size="sm" disabled={locked || form.processing}>
           Guardar credenciales
         </Button>
         {status.enabled ? (
@@ -184,11 +193,6 @@ function StatusLine({ status }: { status: ModeStatus }) {
       {hint}
     </span>
   )
-}
-
-function postForm(event: FormEvent<HTMLFormElement>, url: string) {
-  event.preventDefault()
-  router.post(url, new FormData(event.currentTarget))
 }
 
 PaymentsPage.layout = (page: ReactNode) => <SettingsLayout>{page}</SettingsLayout>
