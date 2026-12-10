@@ -152,4 +152,52 @@ describe('integración Astro', () => {
       expect(html).not.toContain(secret)
     }
   }, 120_000)
+
+  it('catálogo en la raíz del sitio aunque el cwd sea otro', async () => {
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          data: { created: 1, updated: 0, unchanged: 0, archived: 0, total: 1 },
+        }),
+      )
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const addr = server.address()
+    if (!addr || typeof addr === 'string') throw new Error('sin puerto')
+    const apiUrl = `http://127.0.0.1:${addr.port}`
+
+    const root = await makeSite({
+      apiUrl,
+      sync: 'off',
+      pages: {
+        'index.astro': `---
+---
+<html><body>
+  <button class="opencarrito-add-item" data-item-id="taza" data-item-name="Taza" data-item-price="4990">Agregar</button>
+</body></html>`,
+      },
+    })
+
+    const otherCwd = await mkdtemp(join(tmpRoot, 'cwd-'))
+    tempDirs.push(otherCwd)
+    const cwd = process.cwd()
+    try {
+      process.chdir(otherCwd)
+      await build({ root, logLevel: 'error' })
+    } finally {
+      process.chdir(cwd)
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      )
+    }
+
+    const catalogPath = join(root, '.opencarrito/catalog.json')
+    const catalogRaw = await readFile(catalogPath, 'utf8')
+    const catalog = JSON.parse(catalogRaw) as { products: { id: string }[] }
+    expect(catalog.products).toEqual([{ id: 'taza', name: 'Taza', price: 4990 }])
+
+    await expect(readFile(join(otherCwd, '.opencarrito/catalog.json'), 'utf8')).rejects.toThrow()
+  }, 120_000)
 })
+

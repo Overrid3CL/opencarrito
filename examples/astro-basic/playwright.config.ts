@@ -46,7 +46,6 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? 'github' : 'list',
   timeout: 90_000,
-  globalSetup: './e2e/global-setup.ts',
 
   use: {
     baseURL: SHOP_URL,

@@ -9,6 +9,15 @@ import {
 
 test.describe('estilos del widget', () => {
   test('Página hostil', async ({ page }) => {
+    await page.goto('/')
+    await addProduct(page)
+    await openCart(page)
+    const baselineBtn = shadow(page).getByRole('button', { name: 'Continuar' })
+    await expect(baselineBtn).toBeVisible()
+    const baselineFontSize = await baselineBtn.evaluate(
+      (el) => getComputedStyle(el).fontSize,
+    )
+
     await page.goto('/pruebas/hostil')
     await waitForWidget(page)
 
@@ -29,8 +38,10 @@ test.describe('estilos del widget', () => {
     const continueBtn = shadow(page).getByRole('button', { name: 'Continuar' })
     await expect(continueBtn).toBeVisible()
     const fontSize = await continueBtn.evaluate((el) => getComputedStyle(el).fontSize)
+    expect(fontSize).toBe(baselineFontSize)
     expect(fontSize).not.toBe('40px')
   })
+
 
   test('Color de marca', async ({ page }) => {
     await page.goto('/pruebas/marca')

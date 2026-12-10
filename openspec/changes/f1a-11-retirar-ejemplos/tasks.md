@@ -59,31 +59,31 @@ y `cd web && bunx tsc -b` deben pasar antes de seguir. Un commit por sección.
 Nada de esto impedía mezclar `f1a-10`: el comportamiento se comprobó a mano. Son
 aserciones que prueban menos de lo que dice su escenario y tres mejoras chicas.
 
-- [ ] 6.1 `examples/astro-basic/e2e/shop.spec.ts`, «Botón inventado»: la
+- [x] 6.1 `examples/astro-basic/e2e/shop.spec.ts`, «Botón inventado»: la
       aserción `not.toContainText('Producto fantasma')` sobre `/orders` no
       prueba que no se creó un pedido, porque la lista no muestra nombres de
       producto. Reemplazarla: esperar la respuesta de `POST
       /api/public/v1/orders` y comprobar estado 422 y `error.code`
       `cart_invalid`, y que no sale ninguna petición a `…/payments`.
-- [ ] 6.2 `e2e/styles.spec.ts`, «Página hostil»: el escenario dice que el
+- [x] 6.2 `e2e/styles.spec.ts`, «Página hostil»: el escenario dice que el
       tamaño de letra del botón «Continuar» es el del widget; el test solo
       comprueba que no es `40px`. Medir el mismo botón en `/` y comparar que
       en `/pruebas/hostil` da exactamente el mismo valor.
-- [ ] 6.3 `shop.spec.ts`, «Compra aprobada»: «Pagado» se busca en todo el
+- [x] 6.3 `shop.spec.ts`, «Compra aprobada»: «Pagado» se busca en todo el
       `body`; cualquier otro pedido pagado lo cumple. Buscarlo en la fila del
       pedido (`getByRole('row')` filtrada por el enlace con su número).
-- [ ] 6.4 Borrar `e2e/global-setup.ts` y su referencia en
+- [x] 6.4 Borrar `e2e/global-setup.ts` y su referencia en
       `playwright.config.ts`. Playwright arranca `webServer` antes que
       `globalSetup` (el diseño de `f1a-10` suponía lo contrario), así que
       `e2e/serve-preview.mjs` ya migra, siembra y compila. Hoy todo eso corre
       dos veces: la segunda rota otra vez la API key y recompila `dist`
       mientras `astro preview` lo está sirviendo.
-- [ ] 6.5 `packages/astro/src/index.ts` escribe `.opencarrito/catalog.json` en
+- [x] 6.5 `packages/astro/src/index.ts` escribe `.opencarrito/catalog.json` en
       `process.cwd()`. El requisito dice «en la raíz del proyecto»: guardar la
       raíz de Astro en `astro:config:setup` (`config.root`; confirma el nombre
       y el tipo en la referencia de la Integration API) y escribir ahí. Test:
       compilar con un `cwd` distinto de la raíz del sitio.
-- [ ] 6.6 `packages/astro/src/sync.ts`: ante un 422 el mensaje solo dice
+- [x] 6.6 `packages/astro/src/sync.ts`: ante un 422 el mensaje solo dice
       `error.code=validation_failed`. El servidor manda además `error.fields`
       (producto y campo). Agregar esas entradas al mensaje, una por línea. El
       mensaje sigue sin incluir la clave. Test con un servidor de prueba que
