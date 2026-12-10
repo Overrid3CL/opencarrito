@@ -2,23 +2,23 @@
 
 ## 1. Verificar la API de Astro
 
-- [ ] 1.1 Leer la referencia oficial de la Integration API y anotar en el PR los
+- [x] 1.1 Leer la referencia oficial de la Integration API y anotar en el PR los
       tres puntos del «Paso 0» de `design.md`, con enlaces y la versión de Astro.
       Si no puedes abrir la documentación, detente y dilo en el issue.
 
 ## 2. Integración (`packages/astro`)
 
-- [ ] 2.1 Esqueleto del paquete, `package.json`, `tsconfig.json`, vitest.
-- [ ] 2.2 `src/options.ts` y test: escenarios «Clave mal formada» y «URL inválida».
-- [ ] 2.3 `src/snippet.ts` y test: los valores van con `JSON.stringify`; una
+- [x] 2.1 Esqueleto del paquete, `package.json`, `tsconfig.json`, vitest.
+- [x] 2.2 `src/options.ts` y test: escenarios «Clave mal formada» y «URL inválida».
+- [x] 2.3 `src/snippet.ts` y test: los valores van con `JSON.stringify`; una
       `apiUrl` con comillas no rompe el script.
-- [ ] 2.4 `src/scan.ts` y test con HTML en `fixtures/`: «URL relativas», «URL
+- [x] 2.4 `src/scan.ts` y test con HTML en `fixtures/`: «URL relativas», «URL
       relativa sin `site`», «Precio mal escrito».
-- [ ] 2.5 `src/merge.ts` y test: «Productos en varias páginas», «Mismo producto
+- [x] 2.5 `src/merge.ts` y test: «Productos en varias páginas», «Mismo producto
       con dos precios», «Diferencias que no importan», orden por `id`.
-- [ ] 2.6 `src/sync.ts` y test con un servidor HTTP local de prueba: los cinco
+- [x] 2.6 `src/sync.ts` y test con un servidor HTTP local de prueba: los cinco
       escenarios de «Sincronización del catálogo» y que ningún mensaje contiene la clave.
-- [ ] 2.7 `src/index.ts`. Test de integración: compilar un sitio Astro mínimo en
+- [x] 2.7 `src/index.ts`. Test de integración: compilar un sitio Astro mínimo en
       un directorio temporal y comprobar «Sitio compilado», «Formato del catálogo»
       y «Búsqueda en el resultado».
 
