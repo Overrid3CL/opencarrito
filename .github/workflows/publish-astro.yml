@@ -38,8 +38,12 @@ jobs:
       - name: Paquete de Astro instalable
         run: bun run --filter '@opencarrito/astro' pack:smoke
 
+      # El nombre de la etiqueta llega por variable de entorno, no interpolado en
+      # el comando: un nombre de etiqueta puede contener `$(…)`.
       - name: Comprobar etiqueta contra package.json
-        run: node packages/astro/scripts/check-tag.mjs "${{ github.ref }}"
+        env:
+          TAG_REF: ${{ github.ref }}
+        run: node packages/astro/scripts/check-tag.mjs "$TAG_REF"
 
       - name: Publicar en npm
         working-directory: packages/astro
