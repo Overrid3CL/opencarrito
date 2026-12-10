@@ -131,4 +131,9 @@ saliente `order.paid`.
 | 1 | Proveedor de documentos tributarios electrónicos | Antes de F2 |
 | 2 | Proveedor de correo para producción (hoy la base trae Resend) | Antes de la primera venta real |
 | 3 | Dominio donde vive el servidor respecto del sitio | Al desplegar el primer sitio |
-| 4 | Distribución del widget por npm además del servidor | F1b |
+
+## 11. Decisiones resueltas
+
+| # | Pregunta | Decisión |
+|---|---|---|
+| 4 | Distribución del widget por npm además del servidor | Por npm se publica **solo** la integración de Astro (`@opencarrito/astro`). El widget se sigue sirviendo desde el servidor de Opencarrito; `@opencarrito/core` no se publica (va incluido dentro del paquete de Astro). |

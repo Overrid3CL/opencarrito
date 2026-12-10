@@ -48,10 +48,10 @@ cambiar el código fuente, detente y avisa en el PR.
 
 ## 5. Documentación
 
-- [ ] 5.1 `README.md` de la raíz: la nota de `build:packages`.
-- [ ] 5.2 `docs/PRD.md`: decisión 4 resuelta (solo se publica la integración
+- [x] 5.1 `README.md` de la raíz: la nota de `build:packages`.
+- [x] 5.2 `docs/PRD.md`: decisión 4 resuelta (solo se publica la integración
       de Astro).
-- [ ] 5.3 `docs/guia-astro.md`: **no** cambies todavía el paso 4. Deja en el PR,
+- [x] 5.3 `docs/guia-astro.md`: **no** cambies todavía el paso 4. Deja en el PR,
       como comentario en la descripción, el texto nuevo propuesto.
 
 ## 6. Listo
