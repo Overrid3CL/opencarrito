@@ -20,6 +20,7 @@ var wantAdminKeys = []string{
 	"settings.manage",
 	"store.manage",
 	"team.manage", "team.view",
+	"webhook.manage",
 }
 
 // wantMemberKeys is the exact member snapshot after f1a-11.

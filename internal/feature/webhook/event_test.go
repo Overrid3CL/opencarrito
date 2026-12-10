@@ -231,21 +231,12 @@ func assertGoldenOrderPaid(t *testing.T, name, id string, body []byte) {
 	fixed := bytes.ReplaceAll(body, []byte(id), []byte("evt_GOLDEN"))
 	path := filepath.Join("testdata", name)
 	if os.Getenv("UPDATE_GOLDEN") == "1" {
-		if err := os.WriteFile(path, append(fixed, '\n'), 0o644); err != nil {
+		if err := os.WriteFile(path, append(fixed, '\n'), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	want, err := os.ReadFile(path)
 	if err != nil {
-		if os.IsNotExist(err) {
-			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(path, append(fixed, '\n'), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			t.Fatalf("creé golden %s; vuelve a correr el test", path)
-		}
 		t.Fatalf("lee golden %s (UPDATE_GOLDEN=1 para crearlo): %v", path, err)
 	}
 	want = bytes.TrimSpace(want)
