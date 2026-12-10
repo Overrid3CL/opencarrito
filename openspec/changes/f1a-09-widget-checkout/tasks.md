@@ -51,11 +51,11 @@ nombre de campo y código de error sale de ahí.
 
 ## 4. Listo
 
-- [ ] 4.1 Desde la raíz: `bun run lint:packages && bun run test:packages && bun run build:packages`.
-- [ ] 4.2 Pegar en el PR la línea de `check-size.mjs` (≤ 25 000).
+- [x] 4.1 Desde la raíz: `bun run lint:packages && bun run test:packages && bun run build:packages`.
+- [x] 4.2 Pegar en el PR la línea de `check-size.mjs` (≤ 25 000).
 - [ ] 4.3 Comprobación manual contra el servidor local con la pasarela simulada:
       una compra aprobada, una rechazada con reintento, y una con el precio
       cambiado a mano en el HTML. Capturas de cada pantalla de resultado en el PR.
-- [ ] 4.4 `grep -rniE "snipcart" packages/` no devuelve nada.
-- [ ] 4.5 `openspec validate f1a-09-widget-checkout --strict`.
+- [x] 4.4 `grep -rniE "snipcart" packages/` no devuelve nada.
+- [x] 4.5 `openspec validate f1a-09-widget-checkout --strict`.
 - [ ] 4.6 CI en verde.
