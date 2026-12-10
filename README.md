@@ -45,6 +45,8 @@ Requisitos:
 cp .env.example .env
 # Agrega AUTH_DRIVER=dev al .env para desarrollo sin WorkOS
 echo "AUTH_DRIVER=dev" >> .env
+# En desarrollo OPENCARRITO_SECRETS_KEY es opcional. En producción es obligatoria
+# (32 bytes en base64: openssl rand -base64 32) para cifrar las credenciales de Flow.
 make migrate
 go run ./cmd/api
 make dev-web

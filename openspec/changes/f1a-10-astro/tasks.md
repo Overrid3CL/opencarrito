@@ -43,6 +43,12 @@
       manipulado», «Botón inventado».
 - [ ] 5.3 `e2e/styles.spec.ts`: «Página hostil» y «Color de marca».
 - [ ] 5.4 Job `e2e-shop` en `.github/workflows/ci.yml` y objetivo `e2e-shop` en `Makefile`.
+- [ ] 5.5 `web/e2e/payments.spec.ts` tiene un `test.skip` cuando falta
+      `OPENCARRITO_SECRETS_KEY`: en local la prueba de Pagos no corre y nadie
+      lo nota. `web/playwright.config.ts` MUST generar una clave al azar
+      (32 bytes en base64) cuando la variable no viene, y el `test.skip` se
+      quita. El paso «Clave maestra para las pruebas de Pagos» de `ci.yml`
+      deja de hacer falta y se elimina.
 
 ## 6. Documentación
 

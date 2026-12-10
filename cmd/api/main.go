@@ -27,6 +27,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
 	"github.com/Overrid3CL/opencarrito/internal/feature/payment"
+	"github.com/Overrid3CL/opencarrito/internal/feature/payment/gateway/flow"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
@@ -188,6 +189,8 @@ func main() {
 		os.Exit(1)
 	}
 	paymentFeature.Fake = installDevGateway(payRegistry, cfg)
+	flowGW := flow.New(flow.Options{})
+	_ = payRegistry.Register(payment.Registration{Gateway: flowGW, Config: paymentFeature.Credentials.StoredConfig(flow.ID)})
 	orderMail := ordermail.New(storeFeature.Service, orderFeature.Service, cfg.Auth.AppBaseURL)
 	paymentFeature.Service.OnPaid(orderMail.PaidHook)
 	publicAPIFeature.Gateways = payRegistry

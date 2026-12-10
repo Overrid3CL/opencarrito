@@ -1,8 +1,11 @@
 package payment_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -170,5 +173,30 @@ func TestLaPasarelaNoResponde(t *testing.T) {
 	}
 	if orderStatus != "pending_payment" {
 		t.Fatalf("pedido %s", orderStatus)
+	}
+}
+
+func TestErrorDeCreacionSinCredencialesEnElLog(t *testing.T) {
+	f := newFix(t)
+	publicID := "test-api-key-no-debe-aparecer"
+	privateID := "test-secret-key-tampoco"
+	_, token := f.placeOrder(t, false)
+	f.gw.FailNextCreate(errors.New("flow: create: http 401: code=401"))
+
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	_, _, err := f.pay.Start(context.Background(), f.principal(false), token, payment.StartInput{Gateway: "fake", ReturnURL: returnURL})
+	if !errors.Is(err, payment.ErrGatewayError) {
+		t.Fatalf("err %v", err)
+	}
+	log := buf.String()
+	if !strings.Contains(log, "payment create") || !strings.Contains(log, "gateway=fake") {
+		t.Fatalf("falta el registro: %s", log)
+	}
+	if strings.Contains(log, publicID) || strings.Contains(log, privateID) {
+		t.Fatalf("el log contiene una credencial: %s", log)
 	}
 }

@@ -20,6 +20,7 @@ Este opencarrito se despliega en [Coolify](https://coolify.io) usando el **Docke
 |----------|---------------------|--------|
 | `APP_ENV` | Sí | `production` |
 | `SESSION_SECRET` | Sí | ≥ 32 caracteres aleatorios |
+| `OPENCARRITO_SECRETS_KEY` | Sí | 32 bytes en base64 (`openssl rand -base64 32`). Cifra las credenciales de las pasarelas. Sin ella la API no arranca en producción |
 | `CSRF_SECRET` | Sí | ≥ 32 caracteres (distinto de `SESSION_SECRET`) |
 | `DATABASE_URL` | Sí | URL de conexión del PostgreSQL de Coolify (ver abajo) |
 | `APP_BASE_URL` | Recomendada | URL pública; si la omites, la app usa `COOLIFY_URL` / `COOLIFY_FQDN` que Coolify inyecta |

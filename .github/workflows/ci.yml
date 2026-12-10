@@ -118,6 +118,8 @@ jobs:
       - name: Install Playwright browsers
         working-directory: web
         run: bunx playwright install chromium --with-deps
+      - name: Clave maestra para las pruebas de Pagos
+        run: echo "OPENCARRITO_SECRETS_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - name: Run E2E tests
         working-directory: web
         env:

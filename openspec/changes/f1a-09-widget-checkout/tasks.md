@@ -3,6 +3,71 @@
 Ten abierto `docs/contracts/public-api.openapi.yaml` mientras trabajas. Todo
 nombre de campo y código de error sale de ahí.
 
+## 0. Correcciones de la revisión
+
+La revisión ejecutó el widget en Chromium contra el servidor local con la
+pasarela simulada. Funcionan: compra aprobada, doble clic (un solo pedido y un
+solo pago), precio cambiado en el HTML, carrito inválido, retiro en tienda,
+anulación, errores de red, 429, 500, `gateway_error`, clave inválida, eventos y
+el aislamiento de estilos (65 elementos del paso Datos y 34 del Resumen
+idénticos en una página limpia y en una hostil con `dir="rtl"`). Fallan cuatro
+cosas; cada arreglo de abajo se probó en el navegador antes de escribirlo. Los
+135 tests actuales siguen pasando con los cuatro defectos presentes: ninguno
+los cubre, por eso cada tarea pide su test.
+
+- [ ] 0.1 Mezclar `main` en la rama.
+- [ ] 0.2 **El widget no arranca si su script se carga en `<head>`** (lo que
+      recomienda `design.md`): `Cannot read properties of null (reading
+      'appendChild')` en `ui/mount.ts`, y `dom.ts` haría lo mismo con
+      `observer.observe(document.body, …)`. No hay panel, ni
+      `opencarrito:ready`, ni `window.Opencarrito`. En `main.ts`:
+      `takeOrderTokenFromUrl()` se sigue ejecutando de inmediato (el token
+      MUST salir de la URL antes que cualquier otro script) y el resto del
+      arranque espera a que exista `document.body` (`DOMContentLoaded`, una
+      sola vez). La guarda contra la doble carga se evalúa otra vez al
+      arrancar de verdad. Test en `main.test.ts`: con `document.body` nulo no
+      lanza, quita el token de la URL y, tras `DOMContentLoaded`, monta y
+      emite `opencarrito:ready`.
+- [ ] 0.3 **«Intentar de nuevo» tras un pago rechazado deja el panel vacío.**
+      Al volver de la pasarela la página es nueva y `state.config` es `null`;
+      `RETRY_PAY` pasa a `review` y llama a `PAY`, que sale sin hacer nada
+      porque no hay configuración, y `App` no dibuja el Resumen sin ella.
+      `RETRY_PAY` MUST seguir la tabla de `design.md`: lleva a `review` y
+      **no** inicia el pago solo. Si no hay configuración: `loading-config`
+      con `reloadConfigReason: 'retry'` y `fetchConfig`; al llegar, `review`
+      con `normalizeShipping` y `defaultGateway`. Si la configuración falla,
+      vuelve a `result-failed` con el aviso de conexión (que `ResultView` MUST
+      mostrar). `RETRY_PAY` fuera de `result-failed` no hace nada.
+- [ ] 0.4 `CONFIG_FAILED` MUST dejar `reloadConfigReason` en `null`. Hoy queda
+      puesto y la siguiente configuración que llega se interpreta con el
+      motivo viejo.
+- [ ] 0.5 Tests de 0.3 y 0.4 en `checkout-machine.test.ts`, partiendo de
+      `initialCheckoutState` **sin** `config` y con pedido pendiente:
+      `LOAD_RESULT` → pedido `pending_payment` con pago `failed` →
+      `RETRY_PAY` → efecto `fetchConfig` → `CONFIG_LOADED` → `review` con
+      configuración → `PAY` produce `createPayment` y no `createOrder`. Otro
+      con `CONFIG_FAILED`. Y uno en `checkout-ui.test.tsx` que pulse «Intentar
+      de nuevo» y encuentre las líneas y el botón «Pagar».
+- [ ] 0.6 **Los mensajes de error propios no aparecen con un correo como
+      `ana@`.** El `<form>` de `DetailsView` usa la validación nativa del
+      navegador: `type="email"` bloquea el envío, sale el globo del navegador
+      en su idioma y `validateCheckout` no llega a ejecutarse, así que tampoco
+      se ven los errores de teléfono, RUT o nombre. Agregar `noValidate` al
+      `<form>`. Test: con `ana@` se muestra «El correo no es válido».
+- [ ] 0.7 **El foco no va al primer campo con error** (escenario «Campos
+      obligatorios vacíos»). `focusFirstError` tiene dos fallas: lee
+      `fieldErrors` de antes del envío y usa `document.getElementById`, que no
+      ve dentro del shadow root. Reemplazarla por un efecto que, cuando
+      cambia `fieldErrors` y hay errores, enfoca el primer
+      `[aria-invalid="true"]` buscado desde el propio `<form>` (con `ref`).
+      Test con el componente montado dentro de un shadow root.
+- [ ] 0.8 Las etiquetas de Teléfono y RUT dicen «(opcional)», igual que
+      Complemento.
+- [ ] 0.9 La tarea 4.3 la hizo la revisión (por eso se conocen estos
+      defectos) y se repite al revisar de nuevo. Márcala con esa nota; no
+      hace falta Postgres en tu máquina.
+- [ ] 0.10 Repetir 4.1, 4.2 y 4.6.
+
 ## 1. Núcleo puro (`packages/core`)
 
 - [x] 1.1 `src/rut.ts` y test con los vectores de
