@@ -24,7 +24,7 @@ cambiar el código fuente, detente y avisa en el PR.
       vuelve a poner `@opencarrito/core` en `dependencies` y comprueba que
       `pack:smoke` falla; luego cambia `files` por `["dist"]` y comprueba que
       también falla. Deshaz ambos cambios y pega las dos salidas en el PR.
-- [ ] 2.3 Paso «Paquete de Astro instalable» en el job `test` de `ci.yml`.
+- [x] 2.3 Paso «Paquete de Astro instalable» en el job `test` de `ci.yml`.
 
 ## 3. Publicación
 
