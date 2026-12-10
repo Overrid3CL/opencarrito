@@ -169,19 +169,17 @@ func TestPedidoDeOtraOrganizacion(t *testing.T) {
 	}
 }
 
-func TestSinRutasDeEscritura(t *testing.T) {
+func TestSinPutPatchDeleteSobrePedido(t *testing.T) {
 	f := newFixture(t)
 	o, _, err := f.svc.Create(context.Background(), f.principal(true), input("polera-negra", 2, "delivery", 29970))
 	if err != nil {
 		t.Fatal(err)
 	}
 	h := ordersRouter(f, orgctx.RoleOwner, nil)
-	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete} {
-		for _, path := range []string{"/orders", "/orders/" + o.ID} {
-			rec := serve(h, method, path, f.orgID)
-			if rec.Code != http.StatusNotFound && rec.Code != http.StatusMethodNotAllowed {
-				t.Fatalf("%s %s → %d %s", method, path, rec.Code, rec.Body.String())
-			}
+	for _, method := range []string{http.MethodPut, http.MethodPatch, http.MethodDelete} {
+		rec := serve(h, method, "/orders/"+o.ID, f.orgID)
+		if rec.Code != http.StatusNotFound && rec.Code != http.StatusMethodNotAllowed {
+			t.Fatalf("%s /orders/{id} → %d %s", method, rec.Code, rec.Body.String())
 		}
 	}
 }

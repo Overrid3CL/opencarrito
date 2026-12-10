@@ -15,6 +15,7 @@ const listPerPage = 25
 type ListFilter struct {
 	Livemode    bool
 	Status      string // "" = todos
+	Fulfillment string // "", "unfulfilled", "fulfilled"
 	NeedsReview bool   // true = solo marcados
 	Query       string
 	Page        int
@@ -23,18 +24,20 @@ type ListFilter struct {
 
 // ListRow es una fila del listado, sin líneas ni dirección.
 type ListRow struct {
-	ID            string
-	Number        int64
-	Status        string
-	Total         amount.Minor
-	CustomerName  string
-	CustomerEmail string
-	NeedsReview   bool
-	CreatedAt     time.Time
+	ID                string
+	Number            int64
+	Status            string
+	Total             amount.Minor
+	CustomerName      string
+	CustomerEmail     string
+	NeedsReview       bool
+	CreatedAt         time.Time
+	FulfillmentStatus string
+	ShippingMethod    string
 }
 
 // List devuelve los pedidos de una organización, del más reciente al más antiguo.
-// Un estado que no existe se ignora.
+// Un estado o entrega que no existe se ignora.
 func (s *Service) List(ctx context.Context, orgID string, f ListFilter) ([]ListRow, int, error) {
 	if f.Page < 1 {
 		f.Page = 1
@@ -44,6 +47,7 @@ func (s *Service) List(ctx context.Context, orgID string, f ListFilter) ([]ListR
 	}
 	f.Query = strings.TrimSpace(f.Query)
 	f.Status = normalizeStatus(f.Status)
+	f.Fulfillment = normalizeFulfillment(f.Fulfillment)
 	return s.repo.list(ctx, orgID, f)
 }
 
@@ -51,6 +55,15 @@ func normalizeStatus(status string) string {
 	switch status {
 	case StatusPendingPayment, StatusPaid, StatusExpired, StatusCancelled:
 		return status
+	default:
+		return ""
+	}
+}
+
+func normalizeFulfillment(v string) string {
+	switch v {
+	case FulfillmentUnfulfilled, FulfillmentFulfilled:
+		return v
 	default:
 		return ""
 	}

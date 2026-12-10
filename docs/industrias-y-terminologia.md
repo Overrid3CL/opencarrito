@@ -1,6 +1,6 @@
 # Industrias y terminología
 
-Cada organización pertenece a una **industria** (rubro) y la aplicación habla con el **vocabulario** de esa industria: una organización de salud ve "Pacientes" donde una general ve "Clientes". Las rutas, tablas y nombres internos no cambian (`/clients`, `clients`, `client.*`): solo cambian los textos que ve el usuario.
+Cada organización pertenece a una **industria** (rubro) y la aplicación habla con el **vocabulario** de esa industria: una organización de salud ve "Pacientes" donde una general ve "Clientes". Las rutas, tablas y nombres internos no cambian (por ejemplo las claves `clientPlural` / `client`): solo cambian los textos que ve el usuario.
 
 > Los tres perfiles incluidos (`general`, `salud`, `educacion`) son **ejemplos** pensados para sustituirse por los del producto que construyas sobre este opencarrito. La mecánica (registro, resolución, props compartidas, selector, auditoría) es lo que se conserva.
 
@@ -68,7 +68,7 @@ import "github.com/Overrid3CL/opencarrito/internal/platform/terminology"
 label := terminology.T(ctx, terminology.KeyClientPlural) // "Clientes" | "Pacientes" | ...
 ```
 
-`terminology.T` nunca devuelve vacío: sin organización en el contexto (CLIs, tests, rutas públicas) usa los defaults. Si el texto va dentro de una respuesta JSON de un feature, resuélvelo en el handler. La fuente de la búsqueda global lo hace así (`internal/feature/client/search_source.go`: `Label(ctx)`).
+`terminology.T` nunca devuelve vacío: sin organización en el contexto (CLIs, tests, rutas públicas) usa los defaults. Si el texto va dentro de una respuesta JSON de un feature, resuélvelo en el handler. Las fuentes de búsqueda global lo hacen así en su `Label(ctx)` (por ejemplo el catálogo).
 
 En tests de handlers, instala el resolver a mano:
 
@@ -93,7 +93,7 @@ function Titulo() {
 }
 ```
 
-Fuera de componentes (helpers puros, tests) usa `term(nav.terms, 'clientPlural')` de `@/lib/terminology`, por ejemplo en `lib/global-search.ts` y `lib/page-breadcrumbs.ts`. Para la entidad cliente, `useClientLabels()` (`web/pages/Clients/labels.ts`) arma el conjunto de etiquetas de las pantallas de `Clients/*`.
+Fuera de componentes (helpers puros, tests) usa `term(nav.terms, 'clientPlural')` de `@/lib/terminology`, por ejemplo en `lib/global-search.ts` y `lib/page-breadcrumbs.ts`. Ya no hay pantallas de «Clientes» de ejemplo: el término `client`/`clientPlural` sigue en el pack para el vocabulario de la industria, pero no alimenta un CRUD propio.
 
 `TermKey` está tipado: una clave inexistente no compila.
 

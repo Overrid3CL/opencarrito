@@ -14,8 +14,6 @@ import {
 import SettingsLayout from '@/layouts/SettingsLayout'
 import { PageHeader } from '@/components/page-header'
 import { ModuleToggleRow } from '@/components/settings/module-toggle-row'
-import { semanticAiIcon } from '@/lib/semantic-styles'
-import { cn } from '@/lib/utils'
 import type { ModuleDTO, OrgSettingsDTO, PageProps, ViewerRoleDTO } from '@/types'
 
 type Props = PageProps<{
@@ -76,12 +74,7 @@ function Modules({ modules }: Props) {
             <div className="space-y-3">
               {group.modules.map((mod) => {
                 const Icon = MODULE_ICONS[mod.code] ?? Blocks
-                const icon = (
-                  <Icon
-                    className={cn('size-5', mod.code === 'ai_assist' && semanticAiIcon)}
-                    aria-hidden
-                  />
-                )
+                const icon = <Icon className="size-5" aria-hidden />
                 return (
                   <ModuleToggleRow key={mod.code} module={mod} icon={icon} />
                 )

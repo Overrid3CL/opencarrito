@@ -18,23 +18,28 @@ type lineView struct {
 
 // view es el dato que reciben las plantillas. Solo campos ya resueltos.
 type view struct {
-	StoreName    string
-	Number       int64
-	Test         bool
-	BuyerName    string
-	BuyerEmail   string
-	BuyerPhone   string
-	BuyerRUT     string
-	Lines        []lineView
-	Subtotal     amount.Minor
-	Shipping     amount.Minor
-	Total        amount.Minor
-	TaxIncluded  amount.Minor
-	Pickup       bool
-	Address      string
-	RegionName   string
-	Instructions string
-	PanelURL     string
+	StoreName       string
+	Number          int64
+	Test            bool
+	BuyerName       string
+	BuyerEmail      string
+	BuyerPhone      string
+	BuyerRUT        string
+	Lines           []lineView
+	Subtotal        amount.Minor
+	Shipping        amount.Minor
+	Total           amount.Minor
+	TaxIncluded     amount.Minor
+	Pickup          bool
+	Address         string
+	RegionName      string
+	Instructions    string
+	PanelURL        string
+	TrackingCarrier string
+	TrackingNumber  string
+	TrackingURL     string
+	CancelReason    string
+	WasPaid         bool
 }
 
 func buildView(st store.Store, o order.Order, panelURL string) view {
@@ -43,20 +48,24 @@ func buildView(st store.Store, o order.Order, panelURL string) view {
 		lines[i] = lineView{Name: ln.Name, Quantity: ln.Quantity, Total: ln.Total}
 	}
 	v := view{
-		StoreName:   st.PublicName,
-		Number:      o.Number,
-		Test:        !o.Livemode,
-		BuyerName:   o.Customer.Name,
-		BuyerEmail:  o.Customer.Email,
-		BuyerPhone:  strings.TrimSpace(o.Customer.Phone),
-		BuyerRUT:    strings.TrimSpace(o.Customer.RUT),
-		Lines:       lines,
-		Subtotal:    o.Totals.Subtotal,
-		Shipping:    o.Totals.ShippingTotal,
-		Total:       o.Totals.Total,
-		TaxIncluded: o.Totals.TaxIncluded,
-		Pickup:      o.ShippingMethod == "pickup",
-		PanelURL:    panelURL,
+		StoreName:       st.PublicName,
+		Number:          o.Number,
+		Test:            !o.Livemode,
+		BuyerName:       o.Customer.Name,
+		BuyerEmail:      o.Customer.Email,
+		BuyerPhone:      strings.TrimSpace(o.Customer.Phone),
+		BuyerRUT:        strings.TrimSpace(o.Customer.RUT),
+		Lines:           lines,
+		Subtotal:        o.Totals.Subtotal,
+		Shipping:        o.Totals.ShippingTotal,
+		Total:           o.Totals.Total,
+		TaxIncluded:     o.Totals.TaxIncluded,
+		Pickup:          o.ShippingMethod == "pickup",
+		PanelURL:        panelURL,
+		TrackingCarrier: strings.TrimSpace(o.TrackingCarrier),
+		TrackingNumber:  strings.TrimSpace(o.TrackingNumber),
+		TrackingURL:     strings.TrimSpace(o.TrackingURL),
+		CancelReason:    strings.TrimSpace(o.CancelReason),
 	}
 	if v.Pickup {
 		v.Instructions = st.PickupInstructions

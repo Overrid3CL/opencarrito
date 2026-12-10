@@ -11,6 +11,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
 	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
+	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/google/uuid"
 )
 
@@ -24,10 +25,13 @@ type catalogReader interface {
 
 // Service crea y consulta pedidos.
 type Service struct {
-	repo    Repository
-	stores  storeReader
-	catalog catalogReader
-	now     func() time.Time
+	repo        Repository
+	stores      storeReader
+	catalog     catalogReader
+	audit       *audit.Recorder
+	onCancelled []ActionHook
+	onFulfilled []ActionHook
+	now         func() time.Time
 }
 
 func NewService(repo Repository, stores storeReader, products catalogReader) *Service {
@@ -100,6 +104,7 @@ func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateIn
 		Customer: in.Customer, ShippingMethod: in.ShippingMethod,
 		OriginHost: p.OriginHost, Items: priced,
 		CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(TTL),
+		FulfillmentStatus: FulfillmentUnfulfilled,
 	}
 	if in.ShippingMethod == "delivery" {
 		o.Address = in.Address

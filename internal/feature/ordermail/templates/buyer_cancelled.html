@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cancelamos tu pedido</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f1ea;color:#1c1917;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ea;">
+<tr>
+<td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background-color:#ffffff;">
+<tr>
+<td style="padding:32px 28px;font-family:sans-serif;font-size:16px;line-height:1.5;color:#1c1917;">
+<p style="margin:0 0 16px;">Hola {{.BuyerName}},</p>
+<p style="margin:0 0 16px;">Cancelamos tu pedido {{.Number}} de {{.StoreName}}.</p>
+{{if .Test}}<p style="margin:0 0 16px;padding:12px;background-color:#fef3c7;color:#92400e;">Este es un pedido de prueba.</p>{{end}}
+{{if .CancelReason}}<p style="margin:0 0 16px;">Motivo: {{.CancelReason}}</p>{{end}}
+{{if .WasPaid}}<p style="margin:0 0 16px;">Si ya pagaste, {{.StoreName}} se pondrá en contacto contigo por la devolución.</p>{{end}}
+<p style="margin:24px 0 0;color:#57534e;">{{.StoreName}}</p>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</body>
+</html>

@@ -14,6 +14,7 @@ var wantAdminKeys = []string{
 	"apikey.manage",
 	"audit.view",
 	"catalog.view",
+	"order.manage",
 	"order.view",
 	"payment.manage",
 	"publiclink.manage",
@@ -101,6 +102,7 @@ func TestLegacyMemberExcludesAdministrativeKeys(t *testing.T) {
 		"settings.manage", "settings.delete_org",
 		"team.view", "team.manage",
 		"apikey.manage", "audit.view", "publiclink.manage", "store.manage", "payment.manage",
+		"order.manage",
 	}
 	for _, key := range excluded {
 		t.Run(key, func(t *testing.T) {
