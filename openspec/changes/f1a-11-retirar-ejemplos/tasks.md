@@ -91,13 +91,13 @@ aserciones que prueban menos de lo que dice su escenario y tres mejoras chicas.
 
 ## 7. Listo
 
-- [ ] 7.1 `make lint && make test`.
-- [ ] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 7.3 `cd web && bunx playwright test` y `make e2e-shop`.
-- [ ] 7.4 Base nueva: crear una base vacía, `go run ./cmd/migrate`, arrancar el
+- [x] 7.1 `make lint && make test`.
+- [x] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 7.3 `cd web && bunx playwright test` y `make e2e-shop`.
+- [x] 7.4 Base nueva: crear una base vacía, `go run ./cmd/migrate`, arrancar el
       servidor y entrar al panel. Pegar la salida de la migración en el PR.
-- [ ] 7.5 Base existente: sobre una base migrada **antes** de este change,
+- [x] 7.5 Base existente: sobre una base migrada **antes** de este change,
       `go run ./cmd/migrate` no aplica nada nuevo y el servidor arranca.
-- [ ] 7.6 En el PR: lista de archivos de test eliminados y de tests adaptados.
-- [ ] 7.7 `openspec validate f1a-11-retirar-ejemplos --strict`.
+- [x] 7.6 En el PR: lista de archivos de test eliminados y de tests adaptados.
+- [x] 7.7 `openspec validate f1a-11-retirar-ejemplos --strict`.
 - [ ] 7.8 CI en verde.
