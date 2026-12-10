@@ -92,8 +92,8 @@ func TestPagoQueLlegaAUnPedidoCancelado_PedidoCanceladoNoAdmitePagosNuevos(t *te
 
 func TestCancelYReconcileConcurrentes(t *testing.T) {
 	const rounds = 50
+	f := newFix(t)
 	for i := 0; i < rounds; i++ {
-		f := newFix(t)
 		o, token := f.placeOrder(t, false)
 		p, _ := f.start(t, token, false, payment.StartInput{Gateway: "fake", ReturnURL: returnURL})
 		f.gw.SetState(p.ProviderRef, payment.ProviderState{Status: payment.ProviderPaid, Amount: 29970, Currency: "CLP"})
