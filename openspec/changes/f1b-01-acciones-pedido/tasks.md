@@ -108,10 +108,10 @@ Restos chicos que no impedían mezclar esos PR. No cambian comportamiento.
 
 ## 7. Listo
 
-- [ ] 7.1 `make lint && make test`.
-- [ ] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 7.3 `cd web && bunx playwright test` y la suite de `examples/astro-basic`.
-- [ ] 7.4 Capturas en el PR: detalle con las acciones, los dos diálogos, detalle
+- [x] 7.1 `make lint && make test`.
+- [x] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 7.3 `cd web && bunx playwright test` y la suite de `examples/astro-basic`.
+- [x] 7.4 Capturas en el PR: detalle con las acciones, los dos diálogos, detalle
       despachado con seguimiento, detalle cancelado, listado con la columna.
-- [ ] 7.5 `openspec validate f1b-01-acciones-pedido --strict`.
+- [x] 7.5 `openspec validate f1b-01-acciones-pedido --strict`.
 - [ ] 7.6 CI en verde.

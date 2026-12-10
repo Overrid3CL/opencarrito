@@ -39,8 +39,11 @@ test.describe('acciones de pedido', () => {
     await page.getByRole('button', { name: 'Marcar como despachado' }).click()
     await page.getByLabel('Número de seguimiento').fill('TRK-ACCIONES-1')
     await page.getByRole('button', { name: 'Marcar como despachado' }).last().click()
+    await expect(page.getByText('Entrega marcada')).toBeVisible()
 
-    const detail = page.locator('section').filter({ hasText: 'Entrega' })
+    const detail = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: 'Entrega', exact: true }) })
     await expect(detail).toContainText('Despachado')
     await expect(detail).toContainText('TRK-ACCIONES-1')
 
@@ -57,8 +60,11 @@ test.describe('acciones de pedido', () => {
     await page.getByRole('button', { name: 'Cancelar pedido' }).click()
     await page.getByLabel('Motivo (opcional)').fill('Sin stock')
     await page.getByRole('button', { name: 'Cancelar pedido' }).last().click()
+    await expect(page.getByText('Pedido cancelado')).toBeVisible()
 
-    const cancelledSection = page.locator('section').filter({ hasText: 'Entrega' })
+    const cancelledSection = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: 'Entrega', exact: true }) })
     await expect(cancelledSection).toContainText('Cancelado')
     await expect(cancelledSection).toContainText('Sin stock')
   })
