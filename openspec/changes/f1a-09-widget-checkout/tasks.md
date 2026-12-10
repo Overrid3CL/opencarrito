@@ -19,7 +19,7 @@ nombre de campo y código de error sale de ahí.
 - [x] 2.1 `src/http.ts` y test.
 - [x] 2.2 `src/session.ts` (lectura y escritura de `sessionStorage` con respaldo
       en memoria) y test.
-- [ ] 2.3 `src/checkout-machine.ts` y test con la tabla completa de transiciones
+- [x] 2.3 `src/checkout-machine.ts` y test con la tabla completa de transiciones
       de `design.md`.
 - [ ] 2.4 `src/checkout-runner.ts` y test: ejecuta efectos y alimenta la máquina.
 - [ ] 2.5 Conectar `store.startCheckout()` y la detección de `opencarrito_order`
