@@ -23,7 +23,7 @@ import (
 const (
 	demoEmail   = "demo@opencarrito.test"
 	demoOrgName = "Tienda Demo"
-	apiKeyName  = "seed-shop-demo"
+	apiKeyName = "seed-shop-demo" //nolint:gosec // G101: nombre de la clave, no un secreto
 	defaultAPI  = "http://localhost:8080"
 )
 
