@@ -24,9 +24,9 @@
 
 ## 3. Datos de demostración
 
-- [ ] 3.1 `internal/platform/seed/shopdemo/` y test contra Postgres: «Primera
+- [x] 3.1 `internal/platform/seed/shopdemo/` y test contra Postgres: «Primera
       ejecución», «Segunda ejecución», «Producción».
-- [ ] 3.2 `cmd/seed-shop-demo/main.go`; `.gitignore`; objetivo en `Makefile`.
+- [x] 3.2 `cmd/seed-shop-demo/main.go`; `.gitignore`; objetivo en `Makefile`.
 
 ## 4. Sitio de ejemplo
 
