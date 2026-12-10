@@ -62,7 +62,7 @@ const emptyFilters: Filters = { mode: 'live', status: '', fulfillment: '', revie
 
 function Index({ orders, filters, pagination }: Props) {
   const rows = orders ?? []
-  const current = filters ?? emptyFilters
+  const current = { ...emptyFilters, ...(filters ?? {}) }
   const page = pagination ?? { page: 1, perPage: 25, total: 0 }
   const [query, setQuery] = useState(current.q)
   const { reload } = useListReload('/orders', LIST_ONLY)
