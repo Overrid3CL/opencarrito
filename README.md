@@ -23,7 +23,7 @@ un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 - Carrito y checkout que viven en tu sitio (Astro, HTML plano o lo que uses).
 - Cobro en pesos chilenos con pasarelas locales. La primera es Flow.
 - Precios validados en el servidor contra un catálogo que tu sitio publica al compilar.
-- Panel para ver pedidos y configurar la tienda.
+- Panel para ver pedidos, cancelarlos, marcar la entrega y configurar la tienda.
 - Autoalojable. Licencia MIT.
 
 ## Documentos

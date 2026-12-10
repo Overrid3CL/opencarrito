@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   EMPTY_ORDERS_MESSAGE,
+  FULFILLMENT_LABELS,
   NO_PAYMENTS_MESSAGE,
   ORDER_STATUS_LABELS,
   PAYMENT_STATUS_LABELS,
@@ -9,6 +10,8 @@ import {
   STORE_SETTINGS_LABEL,
   TEST_MODE_NOTICE,
   TEST_ORDER_NOTICE,
+  fulfillmentActionLabel,
+  fulfillmentLabel,
   orderStatusLabel,
   paymentEventKindLabel,
   paymentSourceLabel,
@@ -92,6 +95,17 @@ describe('etiquetas de entrega y bitácora', () => {
   it('nombra el despacho y el retiro', () => {
     expect(shippingMethodLabel('delivery')).toBe('Despacho')
     expect(shippingMethodLabel('pickup')).toBe('Retiro en tienda')
+  })
+
+  it('Columna de entrega: Pendiente, Despachado, Entregado o vacía', () => {
+    expect(fulfillmentLabel('paid', 'unfulfilled', 'delivery')).toBe(FULFILLMENT_LABELS.unfulfilled)
+    expect(fulfillmentLabel('paid', 'fulfilled', 'delivery')).toBe(
+      FULFILLMENT_LABELS.fulfilled_delivery,
+    )
+    expect(fulfillmentLabel('paid', 'fulfilled', 'pickup')).toBe(FULFILLMENT_LABELS.fulfilled_pickup)
+    expect(fulfillmentLabel('pending_payment', 'unfulfilled', 'delivery')).toBe('')
+    expect(fulfillmentActionLabel('delivery')).toBe('Marcar como despachado')
+    expect(fulfillmentActionLabel('pickup')).toBe('Marcar como entregado')
   })
 
   it('nombra el tipo y el origen de un evento', () => {

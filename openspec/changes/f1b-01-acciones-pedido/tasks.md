@@ -66,11 +66,11 @@ ese change ya está en `main`, mezcla `main` antes de empezar.
 
 ## 4. Panel: páginas
 
-- [ ] 4.1 `web/lib/orders.ts`: etiquetas de entrega según el método, y su test.
-- [ ] 4.2 `Orders/Show.tsx` con `CancelDialog.tsx` y `FulfillDialog.tsx`, como
+- [x] 4.1 `web/lib/orders.ts`: etiquetas de entrega según el método, y su test.
+- [x] 4.2 `Orders/Show.tsx` con `CancelDialog.tsx` y `FulfillDialog.tsx`, como
       describe `design.md`. Formularios con `useForm` y objetos simples.
-- [ ] 4.3 `Orders/Index.tsx`: columna «Entrega» y filtro «Entrega».
-- [ ] 4.4 Prueba de punta a punta nueva en `examples/astro-basic/e2e/order-actions.spec.ts`
+- [x] 4.3 `Orders/Index.tsx`: columna «Entrega» y filtro «Entrega».
+- [x] 4.4 Prueba de punta a punta nueva en `examples/astro-basic/e2e/order-actions.spec.ts`
       (no edites `shop.spec.ts`): comprar con la pasarela simulada, abrir el
       pedido en el panel, marcarlo como despachado con número de seguimiento,
       ver «Despachado» y el número en el detalle, y verlo en
@@ -80,9 +80,9 @@ ese change ya está en `main`, mezcla `main` antes de empezar.
 
 ## 5. Documentación
 
-- [ ] 5.1 `docs/pedidos.md` (créalo si no existe): estados de pago y de
+- [x] 5.1 `docs/pedidos.md` (créalo si no existe): estados de pago y de
       entrega, qué hace y qué no hace cancelar, y los dos correos.
-- [ ] 5.2 `README.md`: agrega las acciones a la lista de lo que ya funciona.
+- [x] 5.2 `README.md`: agrega las acciones a la lista de lo que ya funciona.
 
 ## 6. Listo
 
