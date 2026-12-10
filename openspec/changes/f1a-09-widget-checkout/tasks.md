@@ -8,7 +8,7 @@ nombre de campo y código de error sale de ahí.
 - [x] 1.1 `src/rut.ts` y test con los vectores de
       `openspec/changes/f0-04-primitivas-comercio/specs/rut/spec.md` (o de
       `openspec/specs/rut/spec.md` si ya está archivado).
-- [ ] 1.2 `src/regions.ts` y test que compara con el contrato.
+- [x] 1.2 `src/regions.ts` y test que compara con el contrato.
 - [ ] 1.3 `src/api-types.ts`.
 - [ ] 1.4 `src/checkout.ts` y test: cada función con sus casos, incluido que
       `buildOrderRequest` no produce ninguna clave `price`, `unit_price` ni `total`

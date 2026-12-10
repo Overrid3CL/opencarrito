@@ -18,3 +18,6 @@ export { formatCLP } from './money'
 export { STORAGE_VERSION, deserialize, serialize, storageKey } from './storage'
 
 export { normalizeRut } from './rut'
+
+export { REGIONS, isRegionCode } from './regions'
+export type { RegionCode } from './regions'
