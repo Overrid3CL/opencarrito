@@ -66,7 +66,7 @@ los cubre, por eso cada tarea pide su test.
 - [x] 0.9 La tarea 4.3 la hizo la revisión (por eso se conocen estos
       defectos) y se repite al revisar de nuevo. Márcala con esa nota; no
       hace falta Postgres en tu máquina.
-- [ ] 0.10 Repetir 4.1, 4.2 y 4.6.
+- [x] 0.10 Repetir 4.1, 4.2 y 4.6.
 
 ## 1. Núcleo puro (`packages/core`)
 
