@@ -13,14 +13,14 @@ ese change ya está en `main`, mezcla `main` antes de empezar.
 
 - [x] 1.1 `migrations/340_order_fulfillment.sql` tal como está en `design.md`;
       catálogo y golden de `internal/platform/migrateall`. No edites `320_orders.sql`.
-- [ ] 1.2 Campos nuevos en `Order` (`model.go`) y en todas las lecturas del
+- [x] 1.2 Campos nuevos en `Order` (`model.go`) y en todas las lecturas del
       repositorio; métodos de repositorio para cancelar, marcar la entrega y
       guardar el seguimiento, todos con `org_id` en el `WHERE`.
-- [ ] 1.3 `actions.go`: `Cancel`, `Fulfill`, `UpdateTracking`, `OnCancelled`,
+- [x] 1.3 `actions.go`: `Cancel`, `Fulfill`, `UpdateTracking`, `OnCancelled`,
       `OnFulfilled`, `SetAudit`, validación de `Tracking` y del motivo.
-- [ ] 1.4 Constantes de auditoría en `internal/platform/audit/actions.go` y sus
+- [x] 1.4 Constantes de auditoría en `internal/platform/audit/actions.go` y sus
       etiquetas en `web/lib/audit.ts`.
-- [ ] 1.5 `actions_test.go` contra Postgres: todos los escenarios de «Cancelar
+- [x] 1.5 `actions_test.go` contra Postgres: todos los escenarios de «Cancelar
       un pedido», «Cancelar exige haber visto el estado actual», «Marcar la
       entrega», «Datos de seguimiento», «Corregir el seguimiento», «Registro de
       auditoría», y que un gancho que falla revierte el cambio («Si el correo
