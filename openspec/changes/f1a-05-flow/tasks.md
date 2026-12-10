@@ -34,7 +34,7 @@ La revisión recorrió Configuración → Pagos en un navegador. Encontró esto:
       «Habilitada». Comprobar que el modo real no ofrece «Habilitar». En
       `.github/workflows/ci.yml`, job `e2e`, un paso antes de las pruebas:
       `echo "OPENCARRITO_SECRETS_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"`.
-- [ ] 0.8 Volver a correr 7.1, 7.2 y `cd web && bunx playwright test`, y pegar
+- [x] 0.8 Volver a correr 7.1, 7.2 y `cd web && bunx playwright test`, y pegar
       la salida en el PR.
 
 ## 1. Verificar la documentación de Flow (bloquea todo lo demás)
