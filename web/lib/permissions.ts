@@ -32,6 +32,7 @@ export const PERM = {
   teamManage: 'team.manage',
   apikeyManage: 'apikey.manage',
   storeManage: 'store.manage',
+  paymentManage: 'payment.manage',
   catalogView: 'catalog.view',
   orderView: 'order.view',
   auditView: 'audit.view',

@@ -32,6 +32,8 @@ var legacyAdminKeys = []string{
 	"apikey.manage",
 	// tienda (datos, dominios y claves publicables)
 	"store.manage",
+	// pagos (credenciales y habilitación de pasarelas)
+	"payment.manage",
 	// audit log
 	"audit.view",
 	// public links (anyone holding one sees the shared data: owner and admin only)

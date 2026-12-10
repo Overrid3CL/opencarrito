@@ -45,6 +45,12 @@ const (
 	ActionStoreDomainRemoved = "store.domain_removed"
 	ActionStoreKeyRotated    = "store.key_rotated"
 
+	// Credenciales de pasarela. metadata lleva la pasarela y el modo
+	// ("test" o "live"), nunca los valores.
+	ActionPaymentCredentialsUpdated = "payment.credentials_updated"
+	ActionPaymentGatewayEnabled     = "payment.gateway_enabled"
+	ActionPaymentGatewayDisabled    = "payment.gateway_disabled"
+
 	// Enlaces públicos firmados (docs/enlaces-publicos.md). metadata lleva el tipo
 	// de recurso, su id y la expiración; nunca el token ni su hash.
 	ActionPublicLinkCreated = "public_link.created"
@@ -68,6 +74,7 @@ const (
 	EntityStore        = "store"
 	EntityStoreDomain  = "store_domain"
 	EntityStoreKey     = "store_publishable_key"
+	EntityGateway      = "gateway"
 	EntityPublicLink   = "public_link"
 
 	EntityOutboundMessage = "outbound_message"
@@ -85,6 +92,7 @@ func AllActions() []string {
 		ActionClientCreated, ActionClientUpdated, ActionClientArchived, ActionClientRestored,
 		ActionAPIKeyCreated, ActionAPIKeyRevoked,
 		ActionStoreUpdated, ActionStoreDomainAdded, ActionStoreDomainRemoved, ActionStoreKeyRotated,
+		ActionPaymentCredentialsUpdated, ActionPaymentGatewayEnabled, ActionPaymentGatewayDisabled,
 		ActionPublicLinkCreated, ActionPublicLinkRevoked,
 		ActionPlatformOutboundMessageRetried,
 	}
