@@ -32,7 +32,7 @@ cambiar el código fuente, detente y avisa en el PR.
 - [x] 3.2 El paso que compara la etiqueta con la versión es un script aparte
       (`packages/astro/scripts/check-tag.mjs`) con su test: «Etiqueta que no
       coincide» y una que sí coincide.
-- [ ] 3.3 `CONTRIBUTING.md`: cómo publicar una versión.
+- [x] 3.3 `CONTRIBUTING.md`: cómo publicar una versión.
 
 ## 4. Del dueño del repositorio (no las hace el agente)
 
