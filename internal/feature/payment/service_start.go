@@ -3,6 +3,7 @@ package payment
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -212,6 +213,9 @@ func (s *Service) finishCreate(ctx context.Context, pay Payment, result CreateRe
 	}
 	now := s.now().UTC()
 	if callErr != nil || result.ProviderRef == "" || result.RedirectURL == "" {
+		if callErr != nil {
+			slog.Error("payment create", "payment_id", pay.ID, "gateway", pay.Gateway, "err", callErr)
+		}
 		if err := s.repo.markFailed(ctx, tx, pay.OrgID, pay.ID, ReasonGatewayError, now); err != nil {
 			return err
 		}

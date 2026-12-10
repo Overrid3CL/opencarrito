@@ -18,7 +18,7 @@ La revisión recorrió Configuración → Pagos en un navegador. Encontró esto:
       del modo real, porque las claves de error son las mismas.
 - [x] 0.4 El aviso de «Credenciales guardadas» dice «modo de prueba» o «modo
       real», no «modo test» ni «modo live».
-- [ ] 0.5 `internal/feature/payment/service_start.go`: cuando
+- [x] 0.5 `internal/feature/payment/service_start.go`: cuando
       `Gateway.Create` devuelve error, registrarlo con
       `slog.Error("payment create", "payment_id", …, "gateway", …, "err", …)`.
       Hoy el pago queda `failed` con `gateway_error` y el motivo de la pasarela
