@@ -29,7 +29,7 @@ cambiar el código fuente, detente y avisa en el PR.
 ## 3. Publicación
 
 - [x] 3.1 `.github/workflows/publish-astro.yml` como en `design.md`.
-- [ ] 3.2 El paso que compara la etiqueta con la versión es un script aparte
+- [x] 3.2 El paso que compara la etiqueta con la versión es un script aparte
       (`packages/astro/scripts/check-tag.mjs`) con su test: «Etiqueta que no
       coincide» y una que sí coincide.
 - [ ] 3.3 `CONTRIBUTING.md`: cómo publicar una versión.
