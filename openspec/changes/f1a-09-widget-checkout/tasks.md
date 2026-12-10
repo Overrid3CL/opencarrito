@@ -10,7 +10,7 @@ nombre de campo y código de error sale de ahí.
       `openspec/specs/rut/spec.md` si ya está archivado).
 - [x] 1.2 `src/regions.ts` y test que compara con el contrato.
 - [x] 1.3 `src/api-types.ts`.
-- [ ] 1.4 `src/checkout.ts` y test: cada función con sus casos, incluido que
+- [x] 1.4 `src/checkout.ts` y test: cada función con sus casos, incluido que
       `buildOrderRequest` no produce ninguna clave `price`, `unit_price` ni `total`
       dentro de `items`.
 

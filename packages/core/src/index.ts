@@ -38,3 +38,14 @@ export type {
   PaymentStatus,
   Region,
 } from './api-types'
+
+export {
+  applyCartProblems,
+  applyPreview,
+  buildOrderRequest,
+  expectedTotal,
+  isOrderToken,
+  orderFingerprint,
+  validateCheckout,
+} from './checkout'
+export type { Customer, FieldErrors, Shipping } from './checkout'
