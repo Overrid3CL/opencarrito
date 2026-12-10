@@ -25,25 +25,25 @@ Este change comparte archivos con `f1a-11-retirar-ejemplos` y con
 
 ## 2. Destinos
 
-- [ ] 2.1 `migrations/345_webhook_endpoints.sql`; catálogo y golden de `migrateall`.
-- [ ] 2.2 `endpoint.go`, `endpoint_postgres.go`. Tests contra Postgres:
+- [x] 2.1 `migrations/345_webhook_endpoints.sql`; catálogo y golden de `migrateall`.
+- [x] 2.2 `endpoint.go`, `endpoint_postgres.go`. Tests contra Postgres:
       «Regenerar», «En la base de datos», y aislamiento por organización.
 
 ## 3. Entrega
 
-- [ ] 3.1 `deliver.go`. Tests con `httptest`: cabeceras enviadas, «Entregado»,
+- [x] 3.1 `deliver.go`. Tests con `httptest`: cabeceras enviadas, «Entregado»,
       «Redirección» (el segundo servidor no recibe nada), «No responde» (con
       un tiempo de espera corto inyectado), y con la protección activa contra
       un `httptest.Server`: no llega ninguna petición («Nombre que resuelve a
       la máquina local»).
-- [ ] 3.2 `sender.go`: cada fila de la tabla de resultados de `design.md`,
+- [x] 3.2 `sender.go`: cada fila de la tabla de resultados de `design.md`,
       «Dirección corregida entre intentos», «Deshabilitado con entregas
       pendientes», «Registros» (captura `slog` y comprueba que no aparecen el
       secreto, la firma ni la ruta).
-- [ ] 3.3 `hook.go`: escenarios de «Destino por tienda y por modo» y de
+- [x] 3.3 `hook.go`: escenarios de «Destino por tienda y por modo» y de
       «Evento order.paid», «Mensaje encolado».
-- [ ] 3.4 Conexión en `cmd/api/main.go` como dice `design.md`.
-- [ ] 3.5 Test de integración en `internal/feature/webhook` contra Postgres,
+- [x] 3.4 Conexión en `cmd/api/main.go` como dice `design.md`.
+- [x] 3.5 Test de integración en `internal/feature/webhook` contra Postgres,
       de punta a punta: reconciliar un pago aprobado con la pasarela simulada,
       ejecutar el trabajador del outbox, y comprobar en un `httptest.Server`
       que llegó una petición cuya firma verifica con el secreto mostrado al
@@ -52,24 +52,24 @@ Este change comparte archivos con `f1a-11-retirar-ejemplos` y con
 
 ## 4. Outbox
 
-- [ ] 4.1 `ListByOrg` y `RetryByOrg` en `internal/feature/outbox`, con tests
+- [x] 4.1 `ListByOrg` y `RetryByOrg` en `internal/feature/outbox`, con tests
       contra Postgres: «Entrega de otra organización», «Lista de entregas»,
       «Correos no aparecen», «Entrega ya hecha». No cambies el trabajador.
-- [ ] 4.2 `docs/outbox.md`: nombra el canal `webhook` y enlaza `docs/webhooks.md`.
+- [x] 4.2 `docs/outbox.md`: nombra el canal `webhook` y enlaza `docs/webhooks.md`.
 
 ## 5. Panel
 
-- [ ] 5.1 `permissions.go` (`webhook.manage`), `permission/legacy.go` (solo
+- [x] 5.1 `permissions.go` (`webhook.manage`), `permission/legacy.go` (solo
       admin), `web/lib/permissions.ts`.
-- [ ] 5.2 `handler_settings.go`, `routes.go`, `dto.go`; montar en `router.go`.
+- [x] 5.2 `handler_settings.go`, `routes.go`, `dto.go`; montar en `router.go`.
       Constantes de auditoría y etiquetas en `web/lib/audit.ts`.
-- [ ] 5.3 Tests de handler: «Usuario sin el permiso», «Primera vez»,
+- [x] 5.3 Tests de handler: «Usuario sin el permiso», «Primera vez»,
       «Después» (el secreto no está en las props), «Sin destino», «Secreto
       regenerado», modo inválido → 404, y que el cuerpo se lee como formulario
       y como JSON.
-- [ ] 5.4 `web/lib/webhooks.ts` (textos de estado) y su test;
+- [x] 5.4 `web/lib/webhooks.ts` (textos de estado) y su test;
       `web/pages/Settings/Webhooks.tsx`; sección en `web/lib/settings-nav.ts`.
-- [ ] 5.5 `web/e2e/webhooks.spec.ts`: la prueba levanta un servidor HTTP local
+- [x] 5.5 `web/e2e/webhooks.spec.ts`: la prueba levanta un servidor HTTP local
       dentro del propio test; guarda su dirección como destino de prueba, ve
       el secreto una vez, recarga y ya no lo ve; envía el evento de prueba y
       comprueba que la página dice «respondió 200» **y** que el servidor
@@ -79,10 +79,10 @@ Este change comparte archivos con `f1a-11-retirar-ejemplos` y con
 
 ## 6. Documentación
 
-- [ ] 6.1 `docs/webhooks.md` con todo lo que lista `design.md`. El ejemplo de
+- [x] 6.1 `docs/webhooks.md` con todo lo que lista `design.md`. El ejemplo de
       verificación a mano MUST ejecutarse en un test (o copiarse de uno) para
       que no quede desactualizado.
-- [ ] 6.2 `README.md`: agrega el webhook a la lista de lo que ya funciona.
+- [x] 6.2 `README.md`: agrega el webhook a la lista de lo que ya funciona.
 
 ## 7. Listo
 
