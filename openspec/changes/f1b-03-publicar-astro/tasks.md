@@ -56,10 +56,10 @@ cambiar el código fuente, detente y avisa en el PR.
 
 ## 6. Listo
 
-- [ ] 6.1 `bun run lint:packages && bun run test:packages && bun run build:packages`.
-- [ ] 6.2 `bun run --filter '@opencarrito/astro' pack:smoke`.
-- [ ] 6.3 `make lint && make test` (por el `Dockerfile` y el workspace).
-- [ ] 6.4 `openspec validate f1b-03-publicar-astro --strict`.
+- [x] 6.1 `bun run lint:packages && bun run test:packages && bun run build:packages`.
+- [x] 6.2 `bun run --filter '@opencarrito/astro' pack:smoke`.
+- [x] 6.3 `make lint && make test` (por el `Dockerfile` y el workspace).
+- [x] 6.4 `openspec validate f1b-03-publicar-astro --strict`.
 - [ ] 6.5 CI en verde, incluidos `docker` y `e2e-shop`.
 
 Las tareas de la sección 4 no bloquean el PR: se marcan cuando el dueño las haga.
