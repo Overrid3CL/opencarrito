@@ -93,4 +93,4 @@ Este change comparte archivos con `f1a-11-retirar-ejemplos` y con
       después, el resultado del evento de prueba y la lista de entregas con
       una fallida.
 - [x] 7.5 `openspec validate f1b-02-webhook-pedido-pagado --strict`.
-- [ ] 7.6 CI en verde.
+- [x] 7.6 CI en verde.
