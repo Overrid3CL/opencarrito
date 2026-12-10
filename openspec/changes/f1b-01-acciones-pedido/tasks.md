@@ -84,12 +84,34 @@ ese change ya está en `main`, mezcla `main` antes de empezar.
       entrega, qué hace y qué no hace cancelar, y los dos correos.
 - [ ] 5.2 `README.md`: agrega las acciones a la lista de lo que ya funciona.
 
-## 6. Listo
+## 6. Pendientes de la revisión de `f1a-11-retirar-ejemplos` y `f1b-03-publicar-astro`
 
-- [ ] 6.1 `make lint && make test`.
-- [ ] 6.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 6.3 `cd web && bunx playwright test` y la suite de `examples/astro-basic`.
-- [ ] 6.4 Capturas en el PR: detalle con las acciones, los dos diálogos, detalle
+Restos chicos que no impedían mezclar esos PR. No cambian comportamiento.
+
+- [ ] 6.1 `internal/feature/home`: `Repository` quedó como `interface{}` y
+      `postgresRepository` sin métodos. Bórralos y quita el parámetro del
+      servicio (`_ = s.repo`, `_ = ctx`, `_ = sc` incluidos).
+- [ ] 6.2 `web/lib/semantic-styles.ts` (`semanticAiIcon`) y el token
+      `--ai-accent` de `web/app.css`: eran del asistente. Bórralos si
+      `grep -rn "ai-accent\|semanticAiIcon" web --exclude-dir=node_modules`
+      no muestra otro uso.
+- [ ] 6.3 `docs/industrias-y-terminologia.md` todavía nombra `/clients`,
+      `useClientLabels()` y `web/pages/Clients/labels.ts`, que ya no existen.
+      Reescribe esos ejemplos con lo que hay hoy; si un término ya no se usa en
+      ninguna pantalla, dilo en vez de inventar un ejemplo.
+- [ ] 6.4 `skills/deferred-tabs/SKILL.md` («Reference implementation») y
+      `.claude/skills/go-test-guard/SKILL.md` (lista de specs E2E) apuntan a
+      archivos y rutas eliminados. Actualízalos o quita la referencia.
+- [ ] 6.5 `packages/astro/scripts/pack-smoke.mjs`: cuando una comprobación
+      falla, deja `opencarrito-astro-<versión>.tgz` en `packages/astro/`.
+      Bórralo también en ese camino y agrega `/packages/astro/*.tgz` a `.gitignore`.
+
+## 7. Listo
+
+- [ ] 7.1 `make lint && make test`.
+- [ ] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [ ] 7.3 `cd web && bunx playwright test` y la suite de `examples/astro-basic`.
+- [ ] 7.4 Capturas en el PR: detalle con las acciones, los dos diálogos, detalle
       despachado con seguimiento, detalle cancelado, listado con la columna.
-- [ ] 6.5 `openspec validate f1b-01-acciones-pedido --strict`.
-- [ ] 6.6 CI en verde.
+- [ ] 7.5 `openspec validate f1b-01-acciones-pedido --strict`.
+- [ ] 7.6 CI en verde.
