@@ -73,8 +73,14 @@ describe('DetailsView', () => {
   })
 
   it('Campos obligatorios vacíos', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const shadow = host.attachShadow({ mode: 'open' })
+    const mount = document.createElement('div')
+    shadow.appendChild(mount)
+
     const onContinue = vi.fn()
-    const { rerender } = render(
+    const view = render(
       <DetailsView
         config={configBoth}
         customer={emptyCustomer}
@@ -85,10 +91,11 @@ describe('DetailsView', () => {
         onContinue={onContinue}
         onBack={() => {}}
       />,
+      { container: mount },
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(view.getByRole('button', { name: 'Continuar' }))
     expect(onContinue).toHaveBeenCalled()
-    rerender(
+    view.rerender(
       <DetailsView
         config={configBoth}
         customer={emptyCustomer}
@@ -103,8 +110,29 @@ describe('DetailsView', () => {
         onBack={() => {}}
       />,
     )
-    expect(screen.getByText('El correo es obligatorio')).toBeTruthy()
-    expect(screen.getByText('El nombre es obligatorio')).toBeTruthy()
+    expect(view.getByText('El correo es obligatorio')).toBeTruthy()
+    expect(view.getByText('El nombre es obligatorio')).toBeTruthy()
+    const email = shadow.querySelector('#customer-email') as HTMLInputElement
+    expect(email.getAttribute('aria-invalid')).toBe('true')
+    expect(shadow.activeElement).toBe(email)
+    expect(document.activeElement).toBe(host)
+  })
+
+  it('Teléfono y RUT son opcionales en la etiqueta', () => {
+    render(
+      <DetailsView
+        config={configBoth}
+        customer={emptyCustomer}
+        shipping={{ method: 'pickup' }}
+        fieldErrors={{}}
+        onCustomerChange={() => {}}
+        onShippingChange={() => {}}
+        onContinue={() => {}}
+        onBack={() => {}}
+      />,
+    )
+    expect(screen.getByLabelText('Teléfono (opcional)')).toBeTruthy()
+    expect(screen.getByLabelText('RUT (opcional)')).toBeTruthy()
   })
 
   it('RUT inválido', () => {

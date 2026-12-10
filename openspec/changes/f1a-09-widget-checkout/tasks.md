@@ -54,7 +54,7 @@ los cubre, por eso cada tarea pide su test.
       en su idioma y `validateCheckout` no llega a ejecutarse, así que tampoco
       se ven los errores de teléfono, RUT o nombre. Agregar `noValidate` al
       `<form>`. Test: con `ana@` se muestra «El correo no es válido».
-- [ ] 0.7 **El foco no va al primer campo con error** (escenario «Campos
+- [x] 0.7 **El foco no va al primer campo con error** (escenario «Campos
       obligatorios vacíos»). `focusFirstError` tiene dos fallas: lee
       `fieldErrors` de antes del envío y usa `document.getElementById`, que no
       ve dentro del shadow root. Reemplazarla por un efecto que, cuando
