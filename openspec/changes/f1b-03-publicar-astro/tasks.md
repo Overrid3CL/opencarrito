@@ -10,7 +10,7 @@ cambiar el código fuente, detente y avisa en el PR.
 - [x] 1.2 `packages/astro/package.json` como en `design.md` (conserva las
       dependencias de desarrollo que ya tiene).
 - [x] 1.3 `packages/astro/LICENSE` (copia del de la raíz) y `packages/astro/README.md`.
-- [ ] 1.4 `dist/` de `packages/astro` en `.gitignore` si no lo está ya.
+- [x] 1.4 `dist/` de `packages/astro` en `.gitignore` si no lo está ya.
 - [ ] 1.5 Comprueba desde cero (sin `dist/` ni `node_modules/`) que
       `bun install --frozen-lockfile && bun run build:packages && bun run test:packages && bun run lint:packages`
       pasa, y que el ejemplo sigue compilando y pasando sus pruebas de punta a punta.
