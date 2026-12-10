@@ -7,7 +7,7 @@ cambiar el código fuente, detente y avisa en el PR.
 
 - [x] 1.1 `packages/astro/vite.config.ts` y `tsconfig.build.json` como en
       `design.md`; `vite` como dependencia de desarrollo; `bun.lock` actualizado.
-- [ ] 1.2 `packages/astro/package.json` como en `design.md` (conserva las
+- [x] 1.2 `packages/astro/package.json` como en `design.md` (conserva las
       dependencias de desarrollo que ya tiene).
 - [ ] 1.3 `packages/astro/LICENSE` (copia del de la raíz) y `packages/astro/README.md`.
 - [ ] 1.4 `dist/` de `packages/astro` en `.gitignore` si no lo está ya.
