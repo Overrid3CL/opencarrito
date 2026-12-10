@@ -63,7 +63,7 @@ los cubre, por eso cada tarea pide su test.
       Test con el componente montado dentro de un shadow root.
 - [x] 0.8 Las etiquetas de Teléfono y RUT dicen «(opcional)», igual que
       Complemento.
-- [ ] 0.9 La tarea 4.3 la hizo la revisión (por eso se conocen estos
+- [x] 0.9 La tarea 4.3 la hizo la revisión (por eso se conocen estos
       defectos) y se repite al revisar de nuevo. Márcala con esa nota; no
       hace falta Postgres en tu máquina.
 - [ ] 0.10 Repetir 4.1, 4.2 y 4.6.
@@ -118,9 +118,10 @@ los cubre, por eso cada tarea pide su test.
 
 - [x] 4.1 Desde la raíz: `bun run lint:packages && bun run test:packages && bun run build:packages`.
 - [x] 4.2 Pegar en el PR la línea de `check-size.mjs` (≤ 25 000).
-- [ ] 4.3 Comprobación manual contra el servidor local con la pasarela simulada:
+- [x] 4.3 Comprobación manual contra el servidor local con la pasarela simulada:
       una compra aprobada, una rechazada con reintento, y una con el precio
       cambiado a mano en el HTML. Capturas de cada pantalla de resultado en el PR.
+      (Hecha por la revisión del PR; se repite al revisar de nuevo.)
 - [x] 4.4 `grep -rniE "snipcart" packages/` no devuelve nada.
 - [x] 4.5 `openspec validate f1a-09-widget-checkout --strict`.
 - [x] 4.6 CI en verde.
