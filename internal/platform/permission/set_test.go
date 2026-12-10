@@ -104,7 +104,7 @@ func TestAllKnownEmptyRegistry(t *testing.T) {
 
 func TestMemberCan(t *testing.T) {
 	withRegistry(t,
-		Definition{Key: "client.create", Label: "Crear clientes"},
+		Definition{Key: "catalog.view", Label: "Ver catálogo"},
 		Definition{Key: "settings.manage", Label: "Configurar"},
 	)
 	cases := []struct {
@@ -116,11 +116,11 @@ func TestMemberCan(t *testing.T) {
 		{"resolved perms grant the key", orgctx.OrgMember{Role: orgctx.RoleMember, Perms: map[string]struct{}{"settings.manage": {}}}, "settings.manage", true},
 		{"resolved perms win over the legacy role set", orgctx.OrgMember{Role: orgctx.RoleAdmin, Perms: map[string]struct{}{}}, "settings.manage", false},
 		{"unresolved admin falls back to the admin set", orgctx.OrgMember{Role: orgctx.RoleAdmin}, "settings.manage", true},
-		{"unresolved member falls back to the member set", orgctx.OrgMember{Role: orgctx.RoleMember}, "client.create", true},
+		{"unresolved member falls back to the member set", orgctx.OrgMember{Role: orgctx.RoleMember}, "catalog.view", true},
 		{"unresolved member lacks admin keys", orgctx.OrgMember{Role: orgctx.RoleMember}, "settings.manage", false},
 		{"unresolved owner holds every registered key", orgctx.OrgMember{Role: orgctx.RoleOwner}, "settings.manage", true},
-		{"api_key pseudo-role holds nothing", orgctx.OrgMember{Role: orgctx.RoleAPIKey}, "client.create", false},
-		{"unknown role holds nothing", orgctx.OrgMember{Role: "ghost"}, "client.create", false},
+		{"api_key pseudo-role holds nothing", orgctx.OrgMember{Role: orgctx.RoleAPIKey}, "catalog.view", false},
+		{"unknown role holds nothing", orgctx.OrgMember{Role: "ghost"}, "catalog.view", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -143,14 +143,14 @@ func TestCanReadsTheMemberFromContext(t *testing.T) {
 }
 
 func TestSetOf(t *testing.T) {
-	withRegistry(t, Definition{Key: "client.create", Label: "Crear clientes"})
-	resolved := orgctx.OrgMember{Role: orgctx.RoleAdmin, Perms: map[string]struct{}{"client.create": {}}}
+	withRegistry(t, Definition{Key: "catalog.view", Label: "Ver catálogo"})
+	resolved := orgctx.OrgMember{Role: orgctx.RoleAdmin, Perms: map[string]struct{}{"catalog.view": {}}}
 	got := SetOf(resolved)
 	got["x"] = struct{}{}
 	if len(resolved.Perms) != 1 {
 		t.Fatal("SetOf must return a copy of the resolved perms")
 	}
-	if keys := SetOf(orgctx.OrgMember{Role: orgctx.RoleMember}).Keys(); !reflect.DeepEqual(keys, []string{"catalog.view", "client.create", "order.view"}) {
+	if keys := SetOf(orgctx.OrgMember{Role: orgctx.RoleMember}).Keys(); !reflect.DeepEqual(keys, []string{"catalog.view", "order.view"}) {
 		t.Fatalf("unresolved member keys = %v", keys)
 	}
 	if keys := SetOf(orgctx.OrgMember{Role: orgctx.RoleAPIKey}).Keys(); len(keys) != 0 {

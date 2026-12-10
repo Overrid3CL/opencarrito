@@ -22,8 +22,8 @@ import (
 func init() {
 	permission.Register(
 		permission.Definition{Key: "settings.manage", Label: "Configurar la organización"},
-		permission.Definition{Key: "client.create", Label: "Crear clientes"},
-		permission.Definition{Key: "client.edit", Label: "Editar clientes"},
+		permission.Definition{Key: "catalog.view", Label: "Ver catálogo"},
+		permission.Definition{Key: "store.manage", Label: "Gestionar la tienda"},
 		permission.Definition{Key: "reports.export", Label: "Exportar reportes"},
 	)
 }
@@ -77,16 +77,16 @@ func TestRequirePermission(t *testing.T) {
 		key        string
 		wantStatus int
 	}{
-		{"granted key reaches the handler", &orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleMember, Perms: map[string]struct{}{"client.edit": {}}}, "client.edit", http.StatusOK},
-		{"missing key is forbidden", &orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleMember, Perms: map[string]struct{}{"client.edit": {}}}, "settings.manage", http.StatusForbidden},
-		{"resolved empty set beats an admin base role", &orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleAdmin, Perms: map[string]struct{}{}}, "client.edit", http.StatusForbidden},
-		{"unresolved perms fall back to the system role", &orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleAdmin}, "client.edit", http.StatusOK},
-		{"no org member in context is forbidden", nil, "client.edit", http.StatusForbidden},
+		{"granted key reaches the handler", &orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleMember, Perms: map[string]struct{}{"store.manage": {}}}, "store.manage", http.StatusOK},
+		{"missing key is forbidden", &orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleMember, Perms: map[string]struct{}{"store.manage": {}}}, "settings.manage", http.StatusForbidden},
+		{"resolved empty set beats an admin base role", &orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleAdmin, Perms: map[string]struct{}{}}, "store.manage", http.StatusForbidden},
+		{"unresolved perms fall back to the system role", &orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleAdmin}, "store.manage", http.StatusOK},
+		{"no org member in context is forbidden", nil, "store.manage", http.StatusForbidden},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var reached bool
-			rec := serve(RequirePermission(tc.key)(okHandler(&reached)), http.MethodGet, "/clients", tc.member, false)
+			rec := serve(RequirePermission(tc.key)(okHandler(&reached)), http.MethodGet, "/settings/store", tc.member, false)
 			if rec.Code != tc.wantStatus {
 				t.Fatalf("status=%d want %d", rec.Code, tc.wantStatus)
 			}
@@ -107,17 +107,17 @@ func TestRequirePermission_SystemRolesMatrix(t *testing.T) {
 		{orgctx.RoleOwner, "settings.manage", true},
 		{orgctx.RoleOwner, "reports.export", true},
 		{orgctx.RoleAdmin, "settings.manage", true},
-		{orgctx.RoleAdmin, "client.create", true},
-		{orgctx.RoleMember, "client.create", true},
-		{orgctx.RoleMember, "client.edit", false},
+		{orgctx.RoleAdmin, "catalog.view", true},
+		{orgctx.RoleMember, "catalog.view", true},
+		{orgctx.RoleMember, "store.manage", false},
 		{orgctx.RoleMember, "settings.manage", false},
-		{orgctx.RoleAPIKey, "client.create", false},
-		{"ghost", "client.create", false},
+		{orgctx.RoleAPIKey, "catalog.view", false},
+		{"ghost", "catalog.view", false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.role+"/"+tc.key, func(t *testing.T) {
 			var reached bool
-			rec := serve(RequirePermission(tc.key)(okHandler(&reached)), http.MethodPost, "/clients",
+			rec := serve(RequirePermission(tc.key)(okHandler(&reached)), http.MethodPost, "/settings/store",
 				&orgctx.OrgMember{OrgID: "o", Role: tc.role}, false)
 			if reached != tc.want {
 				t.Fatalf("reached=%v want %v (status %d)", reached, tc.want, rec.Code)
@@ -148,13 +148,13 @@ func TestRequirePermission_APIGetsJSONEnvelope(t *testing.T) {
 		path   string
 		apiKey bool
 	}{
-		{"api path", "/api/v1/clients", false},
-		{"api key principal on any path", "/clients", true},
+		{"api path", "/api/v1/catalog", false},
+		{"api key principal on any path", "/settings/store", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var reached bool
-			rec := serve(RequirePermission("client.create")(okHandler(&reached)), http.MethodPost, tc.path, member, tc.apiKey)
+			rec := serve(RequirePermission("catalog.view")(okHandler(&reached)), http.MethodPost, tc.path, member, tc.apiKey)
 			if rec.Code != http.StatusForbidden || reached {
 				t.Fatalf("status=%d reached=%v", rec.Code, reached)
 			}
@@ -180,7 +180,7 @@ func TestRequirePermission_APIGetsJSONEnvelope(t *testing.T) {
 func TestWithGrants_DefaultResolverUsesSystemRoleSets(t *testing.T) {
 	ConfigureGrants(nil)
 	got := withGrants(context.Background(), orgctx.OrgMember{OrgID: "o", UserID: "u1", Role: orgctx.RoleMember})
-	if got.Perms == nil || !got.Can("client.create") || got.Can("client.edit") {
+	if got.Perms == nil || !got.Can("catalog.view") || got.Can("store.manage") {
 		t.Fatalf("expected the member set, got %v", got.Perms)
 	}
 	if got.Role != orgctx.RoleMember || got.OrgID != "o" {
@@ -189,9 +189,9 @@ func TestWithGrants_DefaultResolverUsesSystemRoleSets(t *testing.T) {
 }
 
 func TestWithGrants_ResolvesCustomRoleThroughTheReader(t *testing.T) {
-	useGrants(t, &stubGrants{byRole: map[string][]string{"role-1": {"client.edit"}}})
+	useGrants(t, &stubGrants{byRole: map[string][]string{"role-1": {"store.manage"}}})
 	got := withGrants(context.Background(), orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleMember, RoleID: "role-1"})
-	if !got.Can("client.edit") || got.Can("client.create") {
+	if !got.Can("store.manage") || got.Can("catalog.view") {
 		t.Fatalf("expected exactly the reader keys, got %v", got.Perms)
 	}
 }
@@ -204,11 +204,11 @@ func TestWithGrants_ReaderErrorDeniesCustomRole(t *testing.T) {
 	if custom.Perms == nil || len(custom.Perms) != 0 {
 		t.Fatalf("expected an empty resolved set for the custom role, got %v", custom.Perms)
 	}
-	if permission.MemberCan(custom, "client.edit") {
+	if permission.MemberCan(custom, "store.manage") {
 		t.Fatal("custom role inherited its base role after a failed lookup")
 	}
 	system := withGrants(context.Background(), orgctx.OrgMember{OrgID: "o", Role: orgctx.RoleAdmin})
-	if !system.Can("client.edit") {
+	if !system.Can("store.manage") {
 		t.Fatalf("system admin lost its set when the reader fails: %v", system.Perms)
 	}
 }

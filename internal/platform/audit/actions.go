@@ -89,7 +89,8 @@ func AllActions() []string {
 		ActionOrganizationUpdated, ActionOrganizationModuleSet, ActionOrganizationFlagSet,
 		ActionOrganizationLogoUpdated, ActionOrganizationLogoRemoved,
 		ActionTaxRateCreated, ActionTaxRateUpdated, ActionTaxRateDeleted, ActionTaxRateSetDefault,
-		ActionClientCreated, ActionClientUpdated, ActionClientArchived, ActionClientRestored,
+		// client.* quedó fuera de la UI tras f1a-11-retirar-ejemplos; las constantes
+		// siguen existiendo para leer filas históricas en audit_log.
 		ActionAPIKeyCreated, ActionAPIKeyRevoked,
 		ActionStoreUpdated, ActionStoreDomainAdded, ActionStoreDomainRemoved, ActionStoreKeyRotated,
 		ActionPaymentCredentialsUpdated, ActionPaymentGatewayEnabled, ActionPaymentGatewayDisabled,

@@ -163,7 +163,7 @@ func TestSettingsAudit_MemberForbidden_AdminAndOwnerAllowed(t *testing.T) {
 func TestSettingsAudit_OnlyShowsActiveOrganization(t *testing.T) {
 	e := setup(t)
 	now := time.Now()
-	e.seed(t, e.a, "ua-actor", "ana@a.cl", audit.ActionClientCreated, "10.0.0.1", now, "")
+	e.seed(t, e.a, "ua-actor", "ana@a.cl", audit.ActionStoreUpdated, "10.0.0.1", now, "")
 	e.seed(t, e.b, "ub-actor", "bruno@b.cl", audit.ActionMemberRemoved, "10.9.9.9", now, "")
 
 	p := props(t, e.serve(t, "admin", e.a, e.ua, "/settings/audit/"))
@@ -201,7 +201,7 @@ func TestSettingsAudit_FiltersAndPagination(t *testing.T) {
 	santiago, _ := time.LoadLocation("America/Santiago")
 	at := func(day, hour int) time.Time { return time.Date(2026, 3, day, hour, 0, 0, 0, santiago) }
 	for i := 1; i <= 12; i++ {
-		e.seed(t, e.a, "ana", "ana@a.cl", audit.ActionClientCreated, "10.0.0.1", at(i, 10), "")
+		e.seed(t, e.a, "ana", "ana@a.cl", audit.ActionStoreUpdated, "10.0.0.1", at(i, 10), "")
 	}
 	e.seed(t, e.a, "bea", "bea@a.cl", audit.ActionMemberInvited, "10.0.0.2", at(5, 23), "")
 	e.seed(t, e.a, "ana", "ana@a.cl", audit.ActionTaxRateCreated, "10.0.0.1", at(20, 9), "admin-soporte")
@@ -252,7 +252,7 @@ func TestSettingsAudit_FiltersAndPagination(t *testing.T) {
 		t.Fatalf("invalid dates must be ignored: %+v", p.List)
 	}
 	// Filtros combinados.
-	p = props(t, e.serve(t, "admin", e.a, e.ua, base+"?actor=ana&action="+audit.ActionClientCreated+"&from=2026-03-01&to=2026-03-03"))
+	p = props(t, e.serve(t, "admin", e.a, e.ua, base+"?actor=ana&action="+audit.ActionStoreUpdated+"&from=2026-03-01&to=2026-03-03"))
 	if p.List.Total != 3 {
 		t.Fatalf("combined filters: %+v", p.List)
 	}
@@ -264,10 +264,10 @@ func TestSettingsAudit_FiltersAndPagination(t *testing.T) {
 func TestSettingsAudit_ExportCSV(t *testing.T) {
 	e := setup(t)
 	now := time.Now()
-	e.seed(t, e.a, "u1", "=HYPERLINK(\"http://evil\")", audit.ActionClientCreated, "10.0.0.1", now, "")
+	e.seed(t, e.a, "u1", "=HYPERLINK(\"http://evil\")", audit.ActionStoreUpdated, "10.0.0.1", now, "")
 	e.seed(t, e.a, "u2", "ok@a.cl", audit.ActionMemberRemoved, "+10.0.0.2", now.Add(-time.Hour), "soporte-1")
 
-	rec := e.serve(t, "owner", e.a, e.ua, "/settings/audit/export.csv?action="+audit.ActionClientCreated)
+	rec := e.serve(t, "owner", e.a, e.ua, "/settings/audit/export.csv?action="+audit.ActionStoreUpdated)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d", rec.Code)
 	}
@@ -286,7 +286,7 @@ func TestSettingsAudit_ExportCSV(t *testing.T) {
 		t.Fatalf("header/rows: %v", rows)
 	}
 	// El filtro por acción se respeta y la fórmula queda neutralizada.
-	if rows[1][4] != audit.ActionClientCreated || !strings.HasPrefix(rows[1][1], "'=HYPERLINK") {
+	if rows[1][4] != audit.ActionStoreUpdated || !strings.HasPrefix(rows[1][1], "'=HYPERLINK") {
 		t.Fatalf("row not escaped/filtered: %v", rows[1])
 	}
 
@@ -310,7 +310,7 @@ func TestSettingsAudit_ExportCSV(t *testing.T) {
 func TestSettingsAudit_ExportCSV_RowCap(t *testing.T) {
 	e := setup(t)
 	if _, err := e.db.Exec(`INSERT INTO audit_log (id, org_id, actor_type, actor_id, actor_label, action, occurred_at)
-		SELECT gen_random_uuid()::text, $1, 'user', 'u', 'u@a.cl', 'client.created', now() - (g || ' seconds')::interval
+		SELECT gen_random_uuid()::text, $1, 'user', 'u', 'u@a.cl', 'store.updated', now() - (g || ' seconds')::interval
 		FROM generate_series(1, $2) g`, e.a, auditlog.ExportMaxRows+25); err != nil {
 		t.Fatal(err)
 	}
