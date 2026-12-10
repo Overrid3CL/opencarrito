@@ -30,18 +30,18 @@ nombre de campo y código de error sale de ahí.
 
 - [x] 3.1 `texts.ts`: todos los textos nuevos del spec.
 - [x] 3.2 `ui/Field.tsx`, `ui/Notice.tsx`, `ui/Steps.tsx`.
-- [ ] 3.3 `ui/DetailsView.tsx`. Tests de «Configuración de la tienda» y «Datos
+- [x] 3.3 `ui/DetailsView.tsx`. Tests de «Configuración de la tienda» y «Datos
       del comprador».
-- [ ] 3.4 `ui/ReviewView.tsx`. Tests de «Resumen antes de pagar», «Crear el
+- [x] 3.4 `ui/ReviewView.tsx`. Tests de «Resumen antes de pagar», «Crear el
       pedido e iniciar el pago», «El total cambió», «El carrito no se puede
       vender», «Datos rechazados por el servidor», «Errores al iniciar el pago» y
       «Errores de red y de límite».
-- [ ] 3.5 `ui/ResultView.tsx`. Tests de «Resultado al volver de la pasarela» con
+- [x] 3.5 `ui/ResultView.tsx`. Tests de «Resultado al volver de la pasarela» con
       temporizadores simulados (`vi.useFakeTimers`).
-- [ ] 3.6 Tests de «Navegación entre pasos».
-- [ ] 3.7 Eventos `order.created`, `order.paid`, `order.failed` en `events.ts`,
+- [x] 3.6 Tests de «Navegación entre pasos».
+- [x] 3.7 Eventos `order.created`, `order.paid`, `order.failed` en `events.ts`,
       con test de que ningún evento incluye el token.
-- [ ] 3.8 `ui/styles.css`: agregar `direction: ltr` a la regla `.oc-root`.
+- [x] 3.8 `ui/styles.css`: agregar `direction: ltr` a la regla `.oc-root`.
       `all: initial` no restablece `direction` (CSS la excluye de `all`), así
       que un sitio con `direction: rtl` invierte el panel. En la prueba hecha
       en Chromium (26 propiedades sobre los 51 elementos del panel) fue la única
