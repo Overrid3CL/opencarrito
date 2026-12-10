@@ -21,7 +21,7 @@ nombre de campo y código de error sale de ahí.
       en memoria) y test.
 - [x] 2.3 `src/checkout-machine.ts` y test con la tabla completa de transiciones
       de `design.md`.
-- [ ] 2.4 `src/checkout-runner.ts` y test: ejecuta efectos y alimenta la máquina.
+- [x] 2.4 `src/checkout-runner.ts` y test: ejecuta efectos y alimenta la máquina.
 - [ ] 2.5 Conectar `store.startCheckout()` y la detección de `opencarrito_order`
       en `main.ts`. Tests de «Token desconocido o mal formado» y «Recarga de la
       página de resultado».
