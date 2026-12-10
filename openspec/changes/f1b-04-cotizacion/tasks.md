@@ -6,6 +6,42 @@
 > Este change no cambia ningún total: si una prueba existente de totales
 > empieza a dar otro número, el error está en el change.
 
+## 0. Dos pruebas intermitentes de `main` (antes de todo lo demás)
+
+Las dos fallan a veces en `main` sin que nadie las haya tocado. Se arreglan
+aquí porque este change cambia el paso Datos → Resumen y las volvería más
+frecuentes. No se sube ningún reintento ni tiempo de espera, y no se ignora
+ningún error: se quita la causa.
+
+- [ ] 0.1 `examples/astro-basic/e2e/helpers.ts`, `fillDetails`: el
+      localizador `getByRole('heading', { name: 'Datos' })` encuentra dos
+      títulos cuando la configuración ya cargó (el del encabezado del panel
+      y el del paso), y Playwright falla por modo estricto. Hoy pasa solo si
+      se evalúa mientras el paso todavía dice «Cargando…». Esperar el título
+      del paso (`h2.oc-step-title` con el texto «Datos»), que es además lo
+      que garantiza que el formulario existe.
+      Evidencia: job `e2e-shop` del 2026-12-10 sobre el commit `6b7534d`
+      (`order-actions.spec.ts` y `shop.spec.ts`, «resolved to 2 elements»).
+- [ ] 0.2 Revisar los demás localizadores de `examples/astro-basic/e2e/` y
+      `web/e2e/` que busquen un título del widget por nombre: ninguno puede
+      depender de en qué instante se evalúa.
+- [ ] 0.3 `packages/widget`: `destroy()` quita `#opencarrito-root` del
+      documento pero no desmonta el árbol de Preact (`mountWidget` hace
+      `render(...)` y nadie hace `render(null, ...)`). Los efectos
+      pendientes siguen vivos y, si corren cuando la prueba ya terminó,
+      fallan con `ReferenceError: document is not defined` en
+      `src/ui/App.tsx`. `mountWidget` devuelve cómo desmontar y `destroy()`
+      lo llama antes de quitar el nodo.
+      Evidencia: job `test` del 2026-12-10 sobre el commit `fc01f99`
+      (`src/main.test.ts`, «2 errors» con 142 pruebas en verde).
+- [ ] 0.4 Prueba en `packages/widget`: con el panel abierto, después de
+      `destroy()` ningún efecto ni suscripción del árbol vuelve a ejecutarse
+      (un cambio en el store no vuelve a renderizar).
+- [ ] 0.5 El arquitecto no pudo reproducir 0.3 en local (12 corridas de
+      `src/main.test.ts`, 0 fallos): depende de cuánto tarde en cerrarse el
+      entorno. Si después del arreglo el error vuelve a aparecer en CI,
+      detenerse y avisar en el issue con el registro.
+
 ## 1. Calculadora
 
 - [ ] 1.1 `pricing.Compute(Input) (Result, []ItemProblem, error)` y
