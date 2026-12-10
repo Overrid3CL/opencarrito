@@ -80,8 +80,16 @@ func (h *SettingsHandler) SaveCredentials(w http.ResponseWriter, r *http.Request
 		h.writeSaveError(w, r, sc, err)
 		return
 	}
-	inertia.SetFlash(w, h.cfg, flash.Success, "Credenciales guardadas", "Quedaron guardadas para el modo "+modeName(livemode)+".")
+	inertia.SetFlash(w, h.cfg, flash.Success, "Credenciales guardadas", "Quedaron guardadas para el "+modeLabel(livemode)+".")
 	inertia.Redirect(w, r, settingsPath, http.StatusSeeOther)
+}
+
+// modeLabel es el texto en español del modo para avisos del panel.
+func modeLabel(livemode bool) string {
+	if livemode {
+		return "modo real"
+	}
+	return "modo de prueba"
 }
 
 func (h *SettingsHandler) Enable(w http.ResponseWriter, r *http.Request) {

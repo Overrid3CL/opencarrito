@@ -16,7 +16,7 @@ La revisión recorrió Configuración → Pagos en un navegador. Encontró esto:
 - [x] 0.3 Los errores de un campo se muestran solo en el formulario que se
       envió. Hoy un error del modo de prueba aparece también bajo los campos
       del modo real, porque las claves de error son las mismas.
-- [ ] 0.4 El aviso de «Credenciales guardadas» dice «modo de prueba» o «modo
+- [x] 0.4 El aviso de «Credenciales guardadas» dice «modo de prueba» o «modo
       real», no «modo test» ni «modo live».
 - [ ] 0.5 `internal/feature/payment/service_start.go`: cuando
       `Gateway.Create` devuelve error, registrarlo con
