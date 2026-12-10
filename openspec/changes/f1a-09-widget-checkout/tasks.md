@@ -28,7 +28,7 @@ los cubre, por eso cada tarea pide su test.
       arrancar de verdad. Test en `main.test.ts`: con `document.body` nulo no
       lanza, quita el token de la URL y, tras `DOMContentLoaded`, monta y
       emite `opencarrito:ready`.
-- [ ] 0.3 **«Intentar de nuevo» tras un pago rechazado deja el panel vacío.**
+- [x] 0.3 **«Intentar de nuevo» tras un pago rechazado deja el panel vacío.**
       Al volver de la pasarela la página es nueva y `state.config` es `null`;
       `RETRY_PAY` pasa a `review` y llama a `PAY`, que sale sin hacer nada
       porque no hay configuración, y `App` no dibuja el Resumen sin ella.
@@ -38,7 +38,7 @@ los cubre, por eso cada tarea pide su test.
       con `normalizeShipping` y `defaultGateway`. Si la configuración falla,
       vuelve a `result-failed` con el aviso de conexión (que `ResultView` MUST
       mostrar). `RETRY_PAY` fuera de `result-failed` no hace nada.
-- [ ] 0.4 `CONFIG_FAILED` MUST dejar `reloadConfigReason` en `null`. Hoy queda
+- [x] 0.4 `CONFIG_FAILED` MUST dejar `reloadConfigReason` en `null`. Hoy queda
       puesto y la siguiente configuración que llega se interpreta con el
       motivo viejo.
 - [ ] 0.5 Tests de 0.3 y 0.4 en `checkout-machine.test.ts`, partiendo de

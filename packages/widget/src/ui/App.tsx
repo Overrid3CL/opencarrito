@@ -190,6 +190,7 @@ export function App({ store, testMode, runner }: Props) {
                         : 'expired'
             }
             order={checkout.resultOrder}
+            notice={checkout.notice}
             titleRef={titleRef}
             onRetry={() =>
               runner?.dispatch({ type: 'RETRY_PAY', returnUrl: buildReturnUrl() })

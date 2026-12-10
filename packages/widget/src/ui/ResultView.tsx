@@ -5,12 +5,20 @@ import { Notice } from './Notice'
 type Props = {
   variant: 'loading' | 'paid' | 'failed' | 'pending' | 'timeout' | 'expired'
   order?: Order | null
+  notice?: string | null
   titleRef?: { current: HTMLHeadingElement | null }
   onRetry?: () => void
   onBackToCart?: () => void
 }
 
-export function ResultView({ variant, order, titleRef, onRetry, onBackToCart }: Props) {
+export function ResultView({
+  variant,
+  order,
+  notice,
+  titleRef,
+  onRetry,
+  onBackToCart,
+}: Props) {
   return (
     <div class="oc-view">
       <h2 class="oc-step-title" tabindex={-1} ref={titleRef}>
@@ -30,6 +38,7 @@ export function ResultView({ variant, order, titleRef, onRetry, onBackToCart }: 
       {variant === 'failed' ? (
         <div class="oc-result">
           <Notice>{es.paymentFailed}</Notice>
+          {notice ? <Notice>{notice}</Notice> : null}
           <button type="button" class="oc-continue" onClick={onRetry}>
             {es.tryAgain}
           </button>

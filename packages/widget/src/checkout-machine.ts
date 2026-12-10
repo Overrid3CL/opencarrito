@@ -57,7 +57,7 @@ export type CheckoutState = {
   seen: string[]
   panelOpen: boolean
   returnUrl: string
-  reloadConfigReason: 'shipping_method_unavailable' | 'gateway_unavailable' | null
+  reloadConfigReason: 'shipping_method_unavailable' | 'gateway_unavailable' | 'retry' | null
 }
 
 export type Effect =
@@ -273,6 +273,21 @@ export function reduce(
           [{ type: 'focusTitle' }],
         )
       }
+      if (state.reloadConfigReason === 'retry') {
+        return ok(
+          {
+            ...state,
+            config: event.config,
+            shipping: normalizeShipping(event.config, state.shipping),
+            gatewayId: defaultGateway(event.config, state.gatewayId),
+            step: 'review',
+            notice: null,
+            reloadConfigReason: null,
+            panelOpen: true,
+          },
+          [{ type: 'focusTitle' }],
+        )
+      }
       if (state.step === 'loading-config' || state.step === 'cart') {
         return beginDetails(state, event.config)
       }
@@ -284,9 +299,21 @@ export function reduce(
     }
 
     case 'CONFIG_FAILED': {
+      const cleared = { ...state, reloadConfigReason: null as CheckoutState['reloadConfigReason'] }
+      if (state.reloadConfigReason === 'retry') {
+        return ok(
+          {
+            ...cleared,
+            step: 'result-failed',
+            notice: connectionMessage(event.error),
+            panelOpen: true,
+          },
+          [{ type: 'focusTitle' }],
+        )
+      }
       if (event.error.kind === 'api' && (event.error.status === 401 || event.error.status === 403)) {
         return ok(
-          { ...state, step: 'blocked', panelOpen: true },
+          { ...cleared, step: 'blocked', panelOpen: true },
           [
             {
               type: 'consoleError',
@@ -297,7 +324,7 @@ export function reduce(
         )
       }
       return ok({
-        ...state,
+        ...cleared,
         step: 'cart',
         notice: connectionMessage(event.error),
         panelOpen: true,
@@ -348,11 +375,34 @@ export function reduce(
       return createOrderEffects(next, total)
     }
 
-    case 'RETRY_PAY':
-      return reduce(
-        { ...state, step: 'review', notice: null },
-        { type: 'PAY', returnUrl: event.returnUrl },
+    case 'RETRY_PAY': {
+      // «Intentar de nuevo» nunca inicia el pago solo: lleva al Resumen.
+      if (state.step !== 'result-failed') return ok(state)
+      if (state.config) {
+        return ok(
+          {
+            ...state,
+            step: 'review',
+            notice: null,
+            returnUrl: event.returnUrl || state.returnUrl,
+            shipping: normalizeShipping(state.config, state.shipping),
+            gatewayId: defaultGateway(state.config, state.gatewayId),
+          },
+          [{ type: 'focusTitle' }],
+        )
+      }
+      return ok(
+        {
+          ...state,
+          step: 'loading-config',
+          reloadConfigReason: 'retry',
+          notice: null,
+          returnUrl: event.returnUrl || state.returnUrl,
+          panelOpen: true,
+        },
+        [{ type: 'fetchConfig' }, { type: 'focusTitle' }],
       )
+    }
 
     case 'CONFIRM_TOTAL': {
       if (state.step !== 'total-changed' || !state.preview) return ok(state)
