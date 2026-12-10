@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -99,6 +100,24 @@ func settingsCall(h http.Handler, method, path, orgID string, form url.Values) *
 	return out
 }
 
+func settingsCallJSON(h http.Handler, method, path, orgID string, body map[string]string) *httptest.ResponseRecorder {
+	raw, err := json.Marshal(body)
+	if err != nil {
+		panic(err)
+	}
+	req := httptest.NewRequest(method, path, bytes.NewReader(raw))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Inertia", "true")
+	rec := httptest.NewRecorder()
+	orgcookie.Set(rec, orgID, paySecret, false)
+	for _, c := range rec.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	out := httptest.NewRecorder()
+	h.ServeHTTP(out, req)
+	return out
+}
+
 type blockedGate struct{ plainGate }
 
 func (blockedGate) ID() string      { return "demo" }
@@ -127,6 +146,23 @@ func TestPaginaDePagos(t *testing.T) {
 	}
 	if !strings.Contains(body, "••••1a2b") || !strings.Contains(body, `"configured":true`) && !strings.Contains(body, `"configured": true`) {
 		t.Fatalf("la página no muestra configurado ni la pista: %s", body)
+	}
+}
+
+func TestGuardarCredencialesComoJSON(t *testing.T) {
+	f := newSettings(t, "owner", plainGate{}, true)
+	rec := settingsCallJSON(f.h, http.MethodPost, "/settings/payments/flow/test/credentials", f.orgID, map[string]string{
+		"api_key": "public-api-key-1a2b", "secret_key": "super-secret-value-zz99",
+	})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("guardar %d %s", rec.Code, rec.Body.String())
+	}
+	creds, _, ok, err := f.store.Load(context.Background(), f.orgID, "flow", false)
+	if err != nil || !ok {
+		t.Fatalf("load ok=%v err=%v", ok, err)
+	}
+	if creds["api_key"] != "public-api-key-1a2b" || creds["secret_key"] != "super-secret-value-zz99" {
+		t.Fatalf("creds %#v", creds)
 	}
 }
 
