@@ -49,8 +49,9 @@ type Result struct {
 	EnabledModules []string
 }
 
-// Run applies migrations, ensures the demo user, org, and field-service demo data.
-// With Reset=true, deletes demo field-service rows for the demo org (users are never removed).
+// Run applies migrations and ensures the demo user and organization.
+// Reset is kept for CLI compatibility; after f1a-11 it is a no-op because the
+// sample client seed was removed (users are never removed).
 func Run(ctx context.Context, db *sql.DB, opts Options) (Result, error) {
 	cfg := opts.Config
 	if cfg.AppEnv == "" {
@@ -92,9 +93,7 @@ func Run(ctx context.Context, db *sql.DB, opts Options) (Result, error) {
 	}
 
 	_ = userID
-	if opts.Reset {
-		// Nada que limpiar: la siembra de clientes de ejemplo se retiró en f1a-11.
-	}
+	_ = opts.Reset // la siembra de clientes de ejemplo se retiró en f1a-11; Reset queda como no-op.
 	customerEmail := strings.ToLower(strings.TrimSpace(cfg.Auth.SeedUserEmail))
 
 	enabledModules, err := ensureDemoModules(ctx, db, orgID)
