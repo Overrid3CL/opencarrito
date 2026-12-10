@@ -89,6 +89,7 @@ export function createStore(options: {
   publicKey: string
   events: EventBus
   storage?: Storage | null
+  onStartCheckout?: () => void
 }): Store {
   const key = storageKey(options.publicKey)
   const persistence = createPersistence(
@@ -181,6 +182,7 @@ export function createStore(options: {
     },
     startCheckout() {
       options.events.emit('checkout.started', snapshot(state.cart))
+      options.onStartCheckout?.()
     },
     destroy() {
       window.removeEventListener('storage', onStorage)

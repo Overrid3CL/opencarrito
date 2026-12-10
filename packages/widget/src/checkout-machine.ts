@@ -331,9 +331,11 @@ export function reduce(
       if (state.step === 'submitting') return ok(state)
       if (state.step !== 'review' && state.step !== 'result-failed') return ok(state)
       if (!state.config || !state.gatewayId || state.config.gateways.length === 0) return ok(state)
+      const config = state.config
 
       const next = {
         ...state,
+        config,
         returnUrl: event.returnUrl,
         paymentInProgressRetries: 0,
         notice: null,
@@ -342,7 +344,7 @@ export function reduce(
       if (next.pendingOrder && next.pendingOrder.fingerprint === fingerprint) {
         return createPaymentEffects(next)
       }
-      const total = expectedTotal(next.cart, next.config, next.shipping.method)
+      const total = expectedTotal(next.cart, config, next.shipping.method)
       return createOrderEffects(next, total)
     }
 

@@ -1,8 +1,12 @@
 import { VERSION } from '@opencarrito/core'
 import { createAPI } from './api'
+import { createCheckoutRunner } from './checkout-runner'
 import { activateDOM } from './dom'
 import { createEventBus } from './events'
+import { createClient } from './http'
+import { buildReturnUrl, resolveResultToken, takeOrderTokenFromUrl } from './return-url'
 import { readSettings } from './settings'
+import { createSessionStore } from './session'
 import { createStore } from './store'
 import { mountWidget } from './ui/mount'
 
@@ -31,6 +35,9 @@ function boot() {
   currentHandle()?.destroy()
   setHandle(undefined)
 
+  // Quitar el token de la URL antes de cualquier otra cosa.
+  const rawOrderToken = takeOrderTokenFromUrl()
+
   const settings = readSettings({
     configured: window.OpencarritoSettings,
     scriptSrc: scriptSource || null,
@@ -45,15 +52,39 @@ function boot() {
   }
 
   const events = createEventBus()
-  const store = createStore({ publicKey: settings.settings.publicKey, events })
+  const session = createSessionStore({ publicKey: settings.settings.publicKey })
+  const client = createClient(settings.settings.apiUrl, settings.settings.publicKey)
+
+  let runner: ReturnType<typeof createCheckoutRunner> | null = null
+
+  const store = createStore({
+    publicKey: settings.settings.publicKey,
+    events,
+    onStartCheckout() {
+      runner?.dispatch({ type: 'START_CHECKOUT' })
+    },
+  })
+
+  runner = createCheckoutRunner({
+    store,
+    session,
+    client,
+    events,
+    returnUrl: () => buildReturnUrl(),
+  })
+
+  const resultToken = resolveResultToken(rawOrderToken)
+  if (resultToken) runner.dispatch({ type: 'LOAD_RESULT', token: resultToken })
+
   const api = createAPI({ version: VERSION, store, events })
-  mountWidget(store, { testMode: settings.settings.testMode })
+  mountWidget(store, { testMode: settings.settings.testMode, runner })
   const dom = activateDOM(store)
   window.Opencarrito = api
   document.dispatchEvent(new CustomEvent('opencarrito:ready'))
   setHandle({
     destroy() {
       dom.destroy()
+      runner?.destroy()
       store.destroy()
       document.getElementById('opencarrito-root')?.remove()
     },

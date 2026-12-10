@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import type { CheckoutRunner } from '../checkout-runner'
 import type { Store } from '../store'
 import { es } from '../texts'
 import { CartView } from './CartView'
@@ -8,9 +9,10 @@ import { IconClose } from './icons'
 type Props = {
   store: Store
   testMode: boolean
+  runner?: CheckoutRunner
 }
 
-export function App({ store, testMode }: Props) {
+export function App({ store, testMode, runner: _runner }: Props) {
   const [state, setState] = useState(store.getState())
   const dialogRef = useRef<HTMLDivElement>(null)
 
