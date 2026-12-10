@@ -18,6 +18,7 @@ nuevo que lo declara «sustituido».
 | [0010](0010-widget.md) | Widget en TypeScript y Preact dentro de Shadow DOM | Aceptada |
 | [0011](0011-procedencia-del-codigo.md) | Procedencia del código y de los datos | Aceptada |
 | [0012](0012-webhooks-salientes.md) | Webhooks salientes | Aceptada |
+| [0013](0013-calculo-del-total-y-cotizacion.md) | Cálculo del total y cotización | Aceptada |
 
 ## Plantilla
 

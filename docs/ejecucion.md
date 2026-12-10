@@ -60,22 +60,34 @@ Primera tanda, ya especificada:
 | 18 | `f1b-02-webhook-pedido-pagado` | 8 | Webhook firmado `order.paid` hacia el sistema del comerciante | 345–349 |
 | 19 | `f1b-03-publicar-astro` | 14 | `@opencarrito/astro` instalable desde npm (la primera publicación necesita al dueño del repositorio) | — |
 
-Segunda tanda, **sin especificar todavía**. Las cuatro cambian cómo se calcula
-el total de un pedido y parte del contrato público, así que antes necesitan un
-ADR común. Los números y los rangos quedan reservados:
+Segunda tanda. Las cinco siguen el
+[ADR-0013](adr/0013-calculo-del-total-y-cotizacion.md), que fija cómo se
+calcula el total:
 
-| # | Change | Qué dejará funcionando | Migraciones |
-|---|---|---|---|
-| 20 | `f1b-04-variantes` | Campos personalizados con modificador de precio (talla, color) | 350–354 |
-| 21 | `f1b-05-cupones` | Cupones de código | 355–359 |
-| 22 | `f1b-06-despacho-por-zona` | Costo de despacho por región y comuna, con tramos de peso | 360–364 |
-| 23 | `f1b-07-datos-factura` | Datos de factura en el checkout | 365–369 |
+| # | Change | Depende de | Qué deja funcionando | Migraciones |
+|---|---|---|---|---|
+| 20 | `f1b-04-cotizacion` | 17, 18 | Una sola calculadora y `POST /quotes`; el Resumen del widget muestra números del servidor | 350–354 |
+| 21 | `f1b-05-variantes` | 20 | Opciones con modificador de precio (talla, color) | 355–359 |
+| 22 | `f1b-06-cupones` | 21 | Cupones de código, porcentuales o de monto fijo | 360–364 |
+| 23 | `f1b-07-despacho-por-zona` | 22 | Costo de despacho por región y comuna, con tramos de peso; comuna elegida de la lista oficial | 365–369 |
+| 24 | `f1b-08-datos-factura` | 23 | Datos de factura en el checkout | 370–374 |
+
+La tanda tenía cuatro changes reservados (20 a 23). Al escribir el ADR quedó
+claro que las cuatro funcionalidades necesitan primero la cotización, así que
+se agregó `f1b-04-cotizacion` al principio y los demás se corrieron un número.
 
 ```
-17 · 18 · 19      (hasta tres agentes; 19 no comparte archivos con los otros dos)
-20 → 21 → 22 → 23 (en cadena, cuando estén especificados)
+17 · 18 · 19           (hasta tres agentes; 19 no comparte archivos con los otros dos)
+20 → 21 → 22 → 23 → 24 (en cadena, un agente a la vez)
 ```
 
+- 20 espera a 17 y 18 porque agrega `discount_total` al pedido que muestran el
+  panel, los correos y el cuerpo del webhook.
+- 21, 22 y 23 no dependen entre sí por lo que hacen, pero los tres cambian la
+  calculadora, la creación del pedido, el contrato público, el Resumen del
+  widget, los correos y el cuerpo del webhook. Por eso van en cadena y no en
+  paralelo.
+- 24 usa la lista de comunas que agrega 23.
 - 17 y 18 tocan los mismos archivos compartidos entre sí y con 15
   (`f1a-11-retirar-ejemplos`). Se mezclan de a uno. Si 15 todavía no está en
   `main`, va primero: es el que más líneas mueve en esos archivos.
