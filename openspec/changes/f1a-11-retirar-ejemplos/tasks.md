@@ -47,11 +47,11 @@ y `cd web && bunx tsc -b` deben pasar antes de seguir. Un commit por sección.
 
 ## 5. Herramientas y documentación
 
-- [ ] 5.1 `cmd/scaffold` / `make feature NAME=prueba`: comprobar que sigue
+- [x] 5.1 `cmd/scaffold` / `make feature NAME=prueba`: comprobar que sigue
       generando una feature que compila; borrar lo generado después.
-- [ ] 5.2 `docs/base/ORIGEN.md`: sección «Retirado en f1a-11» con la lista de lo
+- [x] 5.2 `docs/base/ORIGEN.md`: sección «Retirado en f1a-11» con la lista de lo
       retirado y las tablas que quedan sin uso.
-- [ ] 5.3 `docs/base/AGENTS.md` y `README.md`: quitar las referencias a clientes
+- [x] 5.3 `docs/base/AGENTS.md` y `README.md`: quitar las referencias a clientes
       y al asistente como ejemplos.
 
 ## 6. Pendientes de la revisión de `f1a-10-astro`

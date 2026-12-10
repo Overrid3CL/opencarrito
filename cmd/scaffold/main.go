@@ -64,7 +64,7 @@ func main() {
 	fmt.Println("Next steps:")
 	fmt.Println("  1. Edit migrations/001_init.sql (conserva org_id + FK a organizations: aislamiento de tenant)")
 	fmt.Printf("  2. Register %s.Migrations() in internal/platform/migrateall/catalog.go\n", name)
-	fmt.Printf("  3. Wire %s.New(db, cfg) in cmd/api/main.go, add it to server.Features and call %s.RegisterRoutes in router.go,\n     dentro del grupo con appmw.RequireActiveOrg (junto a client y home)\n", name, name)
+	fmt.Printf("  3. Wire %s.New(db, cfg) in cmd/api/main.go, add it to server.Features and call %s.RegisterRoutes in router.go,\n     dentro del grupo con appmw.RequireActiveOrg (junto a home, catalog y order)\n", name, name)
 	fmt.Printf("  4. Edit web/pages/%ss/Index.tsx\n", title)
 	fmt.Println("  5. Extiende isolation_test.go con cada operación nueva por id (toda consulta filtra por org_id en el SQL)")
 	fmt.Println("  6. cd web && bun run build && cd .. && go test ./...  (TestSchemaTenantGuard exige org_id en tablas nuevas)")
