@@ -114,4 +114,4 @@ Restos chicos que no impedían mezclar esos PR. No cambian comportamiento.
 - [x] 7.4 Capturas en el PR: detalle con las acciones, los dos diálogos, detalle
       despachado con seguimiento, detalle cancelado, listado con la columna.
 - [x] 7.5 `openspec validate f1b-01-acciones-pedido --strict`.
-- [ ] 7.6 CI en verde.
+- [x] 7.6 CI en verde.
