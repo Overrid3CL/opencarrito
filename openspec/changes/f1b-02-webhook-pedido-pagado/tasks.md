@@ -10,17 +10,17 @@ Este change comparte archivos con `f1a-11-retirar-ejemplos` y con
 
 ## 1. Firma, cuerpo y protección
 
-- [ ] 1.1 `sign.go` y `sign_test.go`: «Vector conocido» (la firma exacta de
+- [x] 1.1 `sign.go` y `sign_test.go`: «Vector conocido» (la firma exacta de
       `design.md`), «Cuerpo alterado».
-- [ ] 1.2 `event.go`: `Envelope`, `NewOrderPaid`, y el evento `webhook.test`.
+- [x] 1.2 `event.go`: `Envelope`, `NewOrderPaid`, y el evento `webhook.test`.
       Tests con archivo golden en `testdata/`: «Pedido con despacho», «Retiro
       en tienda», «Sin el token».
-- [ ] 1.2b Regla de tamaño de `design.md`, con los dos escenarios de «Un
+- [x] 1.2b Regla de tamaño de `design.md`, con los dos escenarios de «Un
       pedido grande no impide confirmar el pago» (el primero, además, de punta
       a punta en 3.5: el pedido queda `paid`).
-- [ ] 1.3 `guard.go`: `ValidateURL` y `DialControl`. Test con la tabla de
+- [x] 1.3 `guard.go`: `ValidateURL` y `DialControl`. Test con la tabla de
       `design.md` y cada escenario de «Validación de la dirección».
-- [ ] 1.4 `internal/platform/config`: `WebhookAllowPrivateHosts`
+- [x] 1.4 `internal/platform/config`: `WebhookAllowPrivateHosts`
       (`WEBHOOK_ALLOW_PRIVATE_HOSTS`), con test; línea en `.env.example`.
 
 ## 2. Destinos
