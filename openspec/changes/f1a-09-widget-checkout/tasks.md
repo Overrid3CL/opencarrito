@@ -58,4 +58,4 @@ nombre de campo y código de error sale de ahí.
       cambiado a mano en el HTML. Capturas de cada pantalla de resultado en el PR.
 - [x] 4.4 `grep -rniE "snipcart" packages/` no devuelve nada.
 - [x] 4.5 `openspec validate f1a-09-widget-checkout --strict`.
-- [ ] 4.6 CI en verde.
+- [x] 4.6 CI en verde.
