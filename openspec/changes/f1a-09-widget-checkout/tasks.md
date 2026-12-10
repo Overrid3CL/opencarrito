@@ -28,7 +28,7 @@ nombre de campo y código de error sale de ahí.
 
 ## 3. Interfaz
 
-- [ ] 3.1 `texts.ts`: todos los textos nuevos del spec.
+- [x] 3.1 `texts.ts`: todos los textos nuevos del spec.
 - [ ] 3.2 `ui/Field.tsx`, `ui/Notice.tsx`, `ui/Steps.tsx`.
 - [ ] 3.3 `ui/DetailsView.tsx`. Tests de «Configuración de la tienda» y «Datos
       del comprador».
