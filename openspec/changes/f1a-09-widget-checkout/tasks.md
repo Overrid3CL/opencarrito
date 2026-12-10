@@ -61,7 +61,7 @@ los cubre, por eso cada tarea pide su test.
       cambia `fieldErrors` y hay errores, enfoca el primer
       `[aria-invalid="true"]` buscado desde el propio `<form>` (con `ref`).
       Test con el componente montado dentro de un shadow root.
-- [ ] 0.8 Las etiquetas de Teléfono y RUT dicen «(opcional)», igual que
+- [x] 0.8 Las etiquetas de Teléfono y RUT dicen «(opcional)», igual que
       Complemento.
 - [ ] 0.9 La tarea 4.3 la hizo la revisión (por eso se conocen estos
       defectos) y se repite al revisar de nuevo. Márcala con esa nota; no

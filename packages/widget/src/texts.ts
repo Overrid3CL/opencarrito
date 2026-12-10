@@ -33,8 +33,8 @@ export const es = {
 
   email: 'Correo',
   name: 'Nombre',
-  phone: 'Teléfono',
-  rut: 'RUT',
+  phone: 'Teléfono (opcional)',
+  rut: 'RUT (opcional)',
   addressLine1: 'Dirección',
   addressLine2: 'Complemento (opcional)',
   comuna: 'Comuna',
