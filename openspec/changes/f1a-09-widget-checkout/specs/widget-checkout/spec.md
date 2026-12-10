@@ -41,6 +41,11 @@ El paso Datos MUST pedir correo y nombre (obligatorios), teléfono y RUT (opcion
 - **WHEN** se pulsa «Continuar» con el correo y el nombre vacíos
 - **THEN** no se avanza, cada campo muestra su error y el foco va al primer campo con error
 
+#### Scenario: Correo mal escrito
+
+- **WHEN** se escribe el correo `ana@` y se pulsa «Continuar»
+- **THEN** no se avanza y el campo muestra «El correo no es válido», no el aviso propio del navegador
+
 #### Scenario: RUT inválido
 
 - **WHEN** se escribe el RUT `12.345.678-9`
@@ -179,6 +184,19 @@ Cuando la página carga con el parámetro `opencarrito_order`, el widget MUST qu
 - **WHEN** el pedido está `pending_payment` con `last_payment_status` `failed` o `cancelled`
 - **THEN** el panel muestra «El pago no se completó», conserva el carrito y ofrece «Intentar de nuevo»
 - **THEN** se emite `order.failed` con el número y el motivo
+
+#### Scenario: Reintento tras un pago rechazado
+
+- **WHEN** el panel muestra «El pago no se completó» después de volver de la pasarela y el comprador pulsa «Intentar de nuevo»
+- **THEN** el panel muestra el Resumen con las líneas, el total y el botón «Pagar»
+- **WHEN** pulsa «Pagar» sin haber cambiado el carrito ni sus datos
+- **THEN** se inicia un pago nuevo para el mismo pedido y no se crea otro pedido
+
+#### Scenario: Script cargado en el encabezado
+
+- **WHEN** el script del widget se carga de forma síncrona dentro de `<head>` y la URL trae `opencarrito_order`
+- **THEN** el parámetro se quita de la URL de inmediato
+- **THEN** cuando el documento termina de cargar, el panel se abre en el paso Resultado y se emite `opencarrito:ready`
 
 #### Scenario: Pago aún sin confirmar
 
