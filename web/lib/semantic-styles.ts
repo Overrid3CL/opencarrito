@@ -24,6 +24,3 @@ export const semanticBannerWarning =
 /** Filas de datos en tablas de listado (hover con tinte primario). */
 export const tableRowHoverClassName =
   'border-b transition-colors hover:bg-row-hover has-aria-expanded:bg-row-hover data-[state=selected]:bg-row-hover'
-
-/** Iconos y marca ✦ del Asistente IA (token `--ai-accent`, equivalente a violet-500). */
-export const semanticAiIcon = 'text-ai-accent'

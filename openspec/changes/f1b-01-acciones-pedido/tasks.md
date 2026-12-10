@@ -88,21 +88,21 @@ ese change ya está en `main`, mezcla `main` antes de empezar.
 
 Restos chicos que no impedían mezclar esos PR. No cambian comportamiento.
 
-- [ ] 6.1 `internal/feature/home`: `Repository` quedó como `interface{}` y
+- [x] 6.1 `internal/feature/home`: `Repository` quedó como `interface{}` y
       `postgresRepository` sin métodos. Bórralos y quita el parámetro del
       servicio (`_ = s.repo`, `_ = ctx`, `_ = sc` incluidos).
-- [ ] 6.2 `web/lib/semantic-styles.ts` (`semanticAiIcon`) y el token
+- [x] 6.2 `web/lib/semantic-styles.ts` (`semanticAiIcon`) y el token
       `--ai-accent` de `web/app.css`: eran del asistente. Bórralos si
       `grep -rn "ai-accent\|semanticAiIcon" web --exclude-dir=node_modules`
       no muestra otro uso.
-- [ ] 6.3 `docs/industrias-y-terminologia.md` todavía nombra `/clients`,
+- [x] 6.3 `docs/industrias-y-terminologia.md` todavía nombra `/clients`,
       `useClientLabels()` y `web/pages/Clients/labels.ts`, que ya no existen.
       Reescribe esos ejemplos con lo que hay hoy; si un término ya no se usa en
       ninguna pantalla, dilo en vez de inventar un ejemplo.
-- [ ] 6.4 `skills/deferred-tabs/SKILL.md` («Reference implementation») y
+- [x] 6.4 `skills/deferred-tabs/SKILL.md` («Reference implementation») y
       `.claude/skills/go-test-guard/SKILL.md` (lista de specs E2E) apuntan a
       archivos y rutas eliminados. Actualízalos o quita la referencia.
-- [ ] 6.5 `packages/astro/scripts/pack-smoke.mjs`: cuando una comprobación
+- [x] 6.5 `packages/astro/scripts/pack-smoke.mjs`: cuando una comprobación
       falla, deja `opencarrito-astro-<versión>.tgz` en `packages/astro/`.
       Bórralo también en ese camino y agrega `/packages/astro/*.tgz` a `.gitignore`.
 

@@ -62,7 +62,13 @@ const emptyFilters: Filters = { mode: 'live', status: '', fulfillment: '', revie
 
 function Index({ orders, filters, pagination }: Props) {
   const rows = orders ?? []
-  const current = { ...emptyFilters, ...(filters ?? {}) }
+  const current: Filters = {
+    mode: filters?.mode === 'test' ? 'test' : 'live',
+    status: filters?.status ?? '',
+    fulfillment: filters?.fulfillment ?? '',
+    review: Boolean(filters?.review),
+    q: filters?.q ?? '',
+  }
   const page = pagination ?? { page: 1, perPage: 25, total: 0 }
   const [query, setQuery] = useState(current.q)
   const { reload } = useListReload('/orders', LIST_ONLY)
@@ -77,7 +83,7 @@ function Index({ orders, filters, pagination }: Props) {
       reload(listParams(current, 1, query.trim()))
     }, 300)
     return () => window.clearTimeout(handle)
-  }, [query, current, reload])
+  }, [query, current.q, current.mode, current.status, current.fulfillment, current.review, reload])
 
   const unfiltered =
     current.q === '' && current.status === '' && current.fulfillment === '' && !current.review

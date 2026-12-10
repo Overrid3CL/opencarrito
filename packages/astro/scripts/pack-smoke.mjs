@@ -23,7 +23,16 @@ const EXPECTED_FILES = new Set([
   'package/dist/types/options.d.ts',
 ])
 
+let packedTgzPath = ''
+
 function fail(step, detail) {
+  if (packedTgzPath) {
+    try {
+      rmSync(packedTgzPath, { force: true })
+    } catch {
+      /* ignore */
+    }
+  }
   console.error(`[pack-smoke] FALLÓ: ${step}`)
   if (detail) console.error(detail)
   process.exit(1)
@@ -113,6 +122,7 @@ async function main() {
   if (!tgzName) fail('npm pack no devolvió filename', pack.stdout)
   const tgzPath = join(packageRoot, tgzName)
   if (!existsSync(tgzPath)) fail(`no existe el tarball ${tgzName}`)
+  packedTgzPath = tgzPath
 
   const cleanupTgz = () => {
     try {
