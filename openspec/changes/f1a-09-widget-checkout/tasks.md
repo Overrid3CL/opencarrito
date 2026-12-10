@@ -16,7 +16,7 @@ nombre de campo y código de error sale de ahí.
 
 ## 2. Comunicación y estado (`packages/widget`)
 
-- [ ] 2.1 `src/http.ts` y test.
+- [x] 2.1 `src/http.ts` y test.
 - [ ] 2.2 `src/session.ts` (lectura y escritura de `sessionStorage` con respaldo
       en memoria) y test.
 - [ ] 2.3 `src/checkout-machine.ts` y test con la tabla completa de transiciones
