@@ -18,6 +18,7 @@ web/playwright-report/
 /static/widget/*
 !/static/widget/.gitkeep
 /packages/*/node_modules/
+/packages/astro/dist/
 /packages/astro/.tmp-sites/
 /examples/*/node_modules/
 /examples/*/dist/

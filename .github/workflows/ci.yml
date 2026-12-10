@@ -69,6 +69,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Lint, test and build packages
         run: bun run lint:packages && bun run test:packages && bun run build:packages
+      - name: Paquete de Astro instalable
+        run: bun run --filter '@opencarrito/astro' pack:smoke
       - name: Test
         run: go test -p 1 ./...
 

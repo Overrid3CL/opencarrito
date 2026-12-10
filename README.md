@@ -57,16 +57,22 @@ go run ./cmd/api
 make dev-web
 ```
 
-### Compilar el widget
-
-El widget de Opencarrito (`opencarrito.js`) se compila desde `packages/widget`:
+### Compilar los paquetes
 
 ```bash
 bun install
 bun run build:packages
 ```
 
-Esto genera `static/widget/opencarrito.js`, que el servidor sirve en `/static/widget/opencarrito.js`.
+Eso genera:
+
+- `static/widget/opencarrito.js` (el widget que el servidor sirve en
+  `/static/widget/opencarrito.js`);
+- `packages/astro/dist/` (la integración de Astro).
+
+Dentro de este repositorio, `examples/astro-basic` (y cualquier sitio del
+workspace) resuelve `@opencarrito/astro` desde `dist/`. Hay que ejecutar
+`bun run build:packages` antes de `astro dev` o `astro build` en el ejemplo.
 
 Para ejecutar los tests de los paquetes:
 
@@ -78,6 +84,7 @@ bun run lint:packages
 ### Tienda de ejemplo (Astro)
 
 ```bash
+bun run build:packages
 make seed-shop-demo
 cd examples/astro-basic && bun run build && bun run preview
 ```

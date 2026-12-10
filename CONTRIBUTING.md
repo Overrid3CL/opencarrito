@@ -124,3 +124,23 @@ Props diferidas: `web/hooks/use-lazy-props.ts` (`useLazyProps`, `useLazyPropsWhe
 ## Commits
 
 Mensajes claros en español o inglés, enfocados en el *por qué* del cambio.
+
+
+## Publicar `@opencarrito/astro`
+
+La publicación es solo por CI, nunca desde una máquina local.
+
+1. Sube el campo `version` en `packages/astro/package.json` (semver).
+2. Mezcla el cambio en `main`.
+3. Crea y empuja la etiqueta `astro-vX.Y.Z` (misma versión que `package.json`):
+
+   ```bash
+   git tag astro-v0.1.0
+   git push origin astro-v0.1.0
+   ```
+
+4. El flujo `.github/workflows/publish-astro.yml` corre tests, `pack:smoke` y
+   `npm publish`. Si la etiqueta no coincide con `version`, falla sin publicar.
+
+Requisitos del repositorio (solo el dueño): organización `opencarrito` en npm y
+secreto `NPM_TOKEN` (token granular de escritura).
