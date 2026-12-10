@@ -100,4 +100,4 @@ aserciones que prueban menos de lo que dice su escenario y tres mejoras chicas.
       `go run ./cmd/migrate` no aplica nada nuevo y el servidor arranca.
 - [x] 7.6 En el PR: lista de archivos de test eliminados y de tests adaptados.
 - [x] 7.7 `openspec validate f1a-11-retirar-ejemplos --strict`.
-- [ ] 7.8 CI en verde.
+- [x] 7.8 CI en verde.
