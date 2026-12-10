@@ -5,7 +5,7 @@ cambiar el código fuente, detente y avisa en el PR.
 
 ## 1. Compilar y empaquetar
 
-- [ ] 1.1 `packages/astro/vite.config.ts` y `tsconfig.build.json` como en
+- [x] 1.1 `packages/astro/vite.config.ts` y `tsconfig.build.json` como en
       `design.md`; `vite` como dependencia de desarrollo; `bun.lock` actualizado.
 - [ ] 1.2 `packages/astro/package.json` como en `design.md` (conserva las
       dependencias de desarrollo que ya tiene).
