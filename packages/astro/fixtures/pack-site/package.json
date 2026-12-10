@@ -1,0 +1,8 @@
+{
+  "name": "opencarrito-astro-pack-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build"
+  }
+}
