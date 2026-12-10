@@ -1,4 +1,5 @@
 import { REGIONS, type Config, type Customer, type FieldErrors, type Shipping } from '@opencarrito/core'
+import { useEffect, useRef } from 'preact/hooks'
 import { es } from '../texts'
 import { Field, inputA11y } from './Field'
 import { Notice } from './Notice'
@@ -14,23 +15,6 @@ type Props = {
   onShippingChange: (shipping: Shipping) => void
   onContinue: () => void
   onBack: () => void
-}
-
-function firstErrorField(errors: FieldErrors): string | null {
-  const order = [
-    'customer.email',
-    'customer.name',
-    'customer.phone',
-    'customer.rut',
-    'shipping.address.line1',
-    'shipping.address.line2',
-    'shipping.address.comuna',
-    'shipping.address.region',
-  ]
-  for (const key of order) {
-    if (errors[key]) return key
-  }
-  return Object.keys(errors)[0] ?? null
 }
 
 export function DetailsView({
@@ -49,13 +33,13 @@ export function DetailsView({
   const pickup = config.shipping.pickup.enabled
   const both = delivery && pickup
   const showAddress = shipping.method === 'delivery'
+  const formRef = useRef<HTMLFormElement>(null)
 
-  function focusFirstError() {
-    const key = firstErrorField(fieldErrors)
-    if (!key) return
-    const id = key.replace(/\./g, '-')
-    document.getElementById(id)?.focus()
-  }
+  useEffect(() => {
+    if (Object.keys(fieldErrors).length === 0) return
+    const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    invalid?.focus()
+  }, [fieldErrors])
 
   return (
     <div class="oc-view">
@@ -65,11 +49,12 @@ export function DetailsView({
       {notice ? <Notice>{notice}</Notice> : null}
 
       <form
+        ref={formRef}
         class="oc-form"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault()
           onContinue()
-          queueMicrotask(focusFirstError)
         }}
       >
         <Field id="customer-email" label={es.email} error={fieldErrors['customer.email']}>
@@ -183,6 +168,7 @@ export function DetailsView({
                 }}
               />
             </Field>
+
             <Field
               id="shipping-address-line2"
               label={es.addressLine2}
@@ -203,6 +189,7 @@ export function DetailsView({
                 }}
               />
             </Field>
+
             <Field
               id="shipping-address-comuna"
               label={es.comuna}
@@ -223,6 +210,7 @@ export function DetailsView({
                 }}
               />
             </Field>
+
             <Field
               id="shipping-address-region"
               label={es.region}

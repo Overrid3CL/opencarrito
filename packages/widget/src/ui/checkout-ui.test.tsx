@@ -373,6 +373,22 @@ describe('Checkout UI', () => {
     expect(screen.getByLabelText('Correo')).toBeTruthy()
   })
 
+  it('Correo incompleto como ana@ muestra el error propio', async () => {
+    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByLabelText('Correo'))
+    fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@' } })
+    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
+    fireEvent.input(screen.getByLabelText('Dirección'), {
+      target: { value: 'Av. Siempre Viva 742' },
+    })
+    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
+    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText('El correo no es válido'))
+    expect(screen.getByLabelText('Correo')).toBeTruthy()
+  })
+
   it('Pedido vencido', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)

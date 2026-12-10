@@ -48,7 +48,7 @@ los cubre, por eso cada tarea pide su test.
       configuración → `PAY` produce `createPayment` y no `createOrder`. Otro
       con `CONFIG_FAILED`. Y uno en `checkout-ui.test.tsx` que pulse «Intentar
       de nuevo» y encuentre las líneas y el botón «Pagar».
-- [ ] 0.6 **Los mensajes de error propios no aparecen con un correo como
+- [x] 0.6 **Los mensajes de error propios no aparecen con un correo como
       `ana@`.** El `<form>` de `DetailsView` usa la validación nativa del
       navegador: `type="email"` bloquea el envío, sale el globo del navegador
       en su idioma y `validateCheckout` no llega a ejecutarse, así que tampoco
