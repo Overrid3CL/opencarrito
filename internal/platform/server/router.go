@@ -21,6 +21,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
 	"github.com/Overrid3CL/opencarrito/internal/feature/store"
+	"github.com/Overrid3CL/opencarrito/internal/feature/webhook"
 	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/flash"
@@ -60,6 +61,8 @@ type Features struct {
 	Catalog *catalog.Feature
 	// Order es /orders (solo lectura) en el panel.
 	Order *order.Feature
+	// Webhook es Configuración → Webhooks.
+	Webhook *webhook.Feature
 	// Search is the global search endpoint (GET /search, header Ctrl/Cmd+K).
 	// Optional; features register their sources on Search.Service.
 	Search *search.Feature
@@ -198,6 +201,9 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 			}
 			if features.Payment != nil && features.Payment.Settings != nil {
 				payment.RegisterSettingsRoutes(r, features.Payment.Settings, features.Org.Resolver, secret, secure)
+			}
+			if features.Webhook != nil && features.Webhook.Settings != nil {
+				webhook.RegisterSettingsRoutes(r, features.Webhook.Settings, features.Org.Resolver, secret, secure)
 			}
 			if cfg.Multitenant {
 				organization.RegisterOnboardingRoutes(r, features.Org.Handler)

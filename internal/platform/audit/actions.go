@@ -51,6 +51,12 @@ const (
 	ActionPaymentGatewayEnabled     = "payment.gateway_enabled"
 	ActionPaymentGatewayDisabled    = "payment.gateway_disabled"
 
+	// Webhooks salientes. metadata lleva el modo y, al guardar, enabled y el
+	// host de la dirección; nunca el secreto ni la URL completa.
+	ActionWebhookEndpointUpdated  = "webhook.endpoint_updated"
+	ActionWebhookSecretRotated    = "webhook.secret_rotated"
+	ActionWebhookDeliveryRetried  = "webhook.delivery_retried"
+
 	// Enlaces públicos firmados (docs/enlaces-publicos.md). metadata lleva el tipo
 	// de recurso, su id y la expiración; nunca el token ni su hash.
 	ActionPublicLinkCreated = "public_link.created"
@@ -74,8 +80,9 @@ const (
 	EntityStore        = "store"
 	EntityStoreDomain  = "store_domain"
 	EntityStoreKey     = "store_publishable_key"
-	EntityGateway      = "gateway"
-	EntityPublicLink   = "public_link"
+	EntityGateway         = "gateway"
+	EntityPublicLink      = "public_link"
+	EntityWebhookEndpoint = "webhook_endpoint"
 
 	EntityOutboundMessage = "outbound_message"
 )
@@ -94,6 +101,7 @@ func AllActions() []string {
 		ActionAPIKeyCreated, ActionAPIKeyRevoked,
 		ActionStoreUpdated, ActionStoreDomainAdded, ActionStoreDomainRemoved, ActionStoreKeyRotated,
 		ActionPaymentCredentialsUpdated, ActionPaymentGatewayEnabled, ActionPaymentGatewayDisabled,
+		ActionWebhookEndpointUpdated, ActionWebhookSecretRotated, ActionWebhookDeliveryRetried,
 		ActionPublicLinkCreated, ActionPublicLinkRevoked,
 		ActionPlatformOutboundMessageRetried,
 	}

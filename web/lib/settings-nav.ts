@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   TriangleAlert,
   Users,
+  Webhook,
   type LucideIcon,
 } from 'lucide-react'
 import { PERM, hasPerm, type PermissionKey } from '@/lib/permissions'
@@ -97,6 +98,15 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: CreditCard,
     menuGroup: 'workspace',
     permissions: [PERM.paymentManage],
+  },
+  {
+    code: 'webhooks',
+    title: 'Webhooks',
+    description: 'Avisos firmados a tu sistema cuando un pedido se paga.',
+    url: '/settings/webhooks',
+    icon: Webhook,
+    menuGroup: 'workspace',
+    permissions: [PERM.webhookManage],
   },
   {
     code: 'audit',
