@@ -1,0 +1,69 @@
+---
+import Base from '../../layouts/Base.astro'
+import BuyButton from '../../components/BuyButton.astro'
+import { productById, products } from '../../data/products'
+
+export function getStaticPaths() {
+  return products.map((product) => ({ params: { id: product.id } }))
+}
+
+const { id } = Astro.params
+const product = productById(id ?? '')
+if (!product) {
+  throw new Error(`Producto desconocido: ${id}`)
+}
+---
+
+<Base title={`${product.name} · Tienda Demo`}>
+  <article class="product">
+    <svg viewBox="0 0 640 360" role="img" aria-label={product.name}>
+      <rect width="640" height="360" fill={product.color} />
+      <text x="40" y="300" fill="#f7f4ef" font-size="42" font-family="Georgia, serif">
+        {product.name}
+      </text>
+    </svg>
+    <div>
+      <p class="crumb"><a href="/">Inicio</a> / {product.name}</p>
+      <h1>{product.name}</h1>
+      <p class="price">${product.price.toLocaleString('es-CL')}</p>
+      <p>{product.description}</p>
+      <BuyButton product={product} quantity={1} />
+    </div>
+  </article>
+</Base>
+
+<style>
+  .product {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: 1.2fr 1fr;
+    align-items: start;
+  }
+
+  @media (max-width: 720px) {
+    .product {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .product svg {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+  }
+
+  .crumb {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+  }
+
+  h1 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+  }
+
+  .price {
+    margin: 0 0 1rem;
+    font-size: 1.2rem;
+  }
+</style>

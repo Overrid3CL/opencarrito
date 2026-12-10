@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro'
+import BuyButton from '../../components/BuyButton.astro'
+import { products } from '../../data/products'
+
+const product = products[0]!
+---
+
+<Base title="Prueba de marca · Tienda Demo">
+  <h1>Color de marca</h1>
+  <p>El botón Continuar del widget debe usar --oc-color-primary.</p>
+  <BuyButton product={product} />
+</Base>
+
+<style is:global>
+  :root {
+    --oc-color-primary: rgb(176, 0, 32);
+  }
+</style>

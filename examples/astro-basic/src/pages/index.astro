@@ -1,0 +1,86 @@
+---
+import Base from '../layouts/Base.astro'
+import BuyButton from '../components/BuyButton.astro'
+import { products } from '../data/products'
+---
+
+<Base title="Tienda Demo">
+  <section class="hero">
+    <h1>Papelería de escritorio</h1>
+    <p>Tres piezas simples para probar Opencarrito de punta a punta.</p>
+  </section>
+
+  <ul class="grid">
+    {
+      products.map((product) => (
+        <li>
+          <a class="card-link" href={`/productos/${product.id}`}>
+            <svg viewBox="0 0 320 200" role="img" aria-label={product.name}>
+              <rect width="320" height="200" fill={product.color} />
+              <text x="24" y="170" fill="#f7f4ef" font-size="22" font-family="Georgia, serif">
+                {product.name}
+              </text>
+            </svg>
+            <h2>{product.name}</h2>
+            <p class="price">${product.price.toLocaleString('es-CL')}</p>
+          </a>
+          <BuyButton product={product} />
+        </li>
+      ))
+    }
+  </ul>
+</Base>
+
+<style>
+  .hero {
+    margin-bottom: 2rem;
+  }
+
+  .hero h1 {
+    margin: 0 0 0.4rem;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    line-height: 1.1;
+  }
+
+  .hero p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 36rem;
+  }
+
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  .grid li {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+  }
+
+  .card-link {
+    text-decoration: none;
+  }
+
+  .card-link svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+  }
+
+  .card-link h2 {
+    margin: 0.75rem 0 0.25rem;
+    font-size: 1.15rem;
+  }
+
+  .price {
+    margin: 0;
+    color: var(--muted);
+  }
+</style>

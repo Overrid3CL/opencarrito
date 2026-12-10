@@ -1,0 +1,95 @@
+---
+type Props = {
+  title?: string
+}
+
+const { title = 'Tienda Demo' } = Astro.props
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <style is:global>
+      :root {
+        color-scheme: light;
+        --ink: #1a1a1a;
+        --paper: #f7f4ef;
+        --muted: #5c5c5c;
+        --line: #d9d2c5;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        background: var(--paper);
+        color: var(--ink);
+        line-height: 1.5;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .shell {
+        width: min(960px, calc(100% - 2rem));
+        margin: 0 auto;
+      }
+
+      .site-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.25rem 0;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 2rem;
+      }
+
+      .brand {
+        font-size: 1.35rem;
+        letter-spacing: 0.02em;
+        text-decoration: none;
+        font-weight: 700;
+      }
+
+      .opencarrito-checkout {
+        appearance: none;
+        border: 1px solid var(--ink);
+        background: transparent;
+        color: var(--ink);
+        padding: 0.5rem 0.85rem;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .opencarrito-checkout:hover {
+        background: var(--ink);
+        color: var(--paper);
+      }
+
+      main {
+        padding-bottom: 3rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="site-header">
+        <a class="brand" href="/">Tienda Demo</a>
+        <button type="button" class="opencarrito-checkout">
+          Carrito (<span class="opencarrito-items-count">0</span>)
+        </button>
+      </header>
+      <main>
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>

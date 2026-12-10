@@ -30,10 +30,10 @@
 
 ## 4. Sitio de ejemplo
 
-- [ ] 4.1 `examples/astro-basic`: configuración, datos, layout, portada y páginas
+- [x] 4.1 `examples/astro-basic`: configuración, datos, layout, portada y páginas
       de producto.
-- [ ] 4.2 Páginas `pruebas/hostil` y `pruebas/marca`.
-- [ ] 4.3 Comprobar el escenario «Compilación del ejemplo» a mano y pegar la
+- [x] 4.2 Páginas `pruebas/hostil` y `pruebas/marca`.
+- [x] 4.3 Comprobar el escenario «Compilación del ejemplo» a mano y pegar la
       salida del build en el PR.
 
 ## 5. Prueba de punta a punta
