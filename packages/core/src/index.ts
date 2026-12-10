@@ -21,3 +21,20 @@ export { normalizeRut } from './rut'
 
 export { REGIONS, isRegionCode } from './regions'
 export type { RegionCode } from './regions'
+
+export type {
+  CartInvalidItem,
+  Config,
+  CreateOrderRequest,
+  CreatedOrder,
+  ErrorBody,
+  Money,
+  Order,
+  OrderItem,
+  OrderPreview,
+  OrderStatus,
+  OrderTotals,
+  PaymentSession,
+  PaymentStatus,
+  Region,
+} from './api-types'
