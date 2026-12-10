@@ -5,11 +5,11 @@ y `cd web && bunx tsc -b` deben pasar antes de seguir. Un commit por sección.
 
 ## 1. Inventario (no se cambia nada todavía)
 
-- [ ] 1.1 Ejecutar y pegar en el PR la salida de:
+- [x] 1.1 Ejecutar y pegar en el PR la salida de:
       `grep -rln "feature/client\"" --include=*.go . | sort`,
       `grep -rln "feature/assistant\"" --include=*.go . | sort`,
       `grep -rlniE "clients?\b|assistant" web --include=*.ts --include=*.tsx --exclude-dir=node_modules | sort`.
-- [ ] 1.2 Comparar con las tablas de `design.md`. Si aparece un uso que
+- [x] 1.2 Comparar con las tablas de `design.md`. Si aparece un uso que
       `design.md` no menciona y no es obvio qué hacer con él, **detente y pregunta en el issue**.
 
 ## 2. Servidor: asistente
