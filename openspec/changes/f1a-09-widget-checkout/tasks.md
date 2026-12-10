@@ -15,7 +15,7 @@ cosas; cada arreglo de abajo se probó en el navegador antes de escribirlo. Los
 135 tests actuales siguen pasando con los cuatro defectos presentes: ninguno
 los cubre, por eso cada tarea pide su test.
 
-- [ ] 0.1 Mezclar `main` en la rama.
+- [x] 0.1 Mezclar `main` en la rama.
 - [ ] 0.2 **El widget no arranca si su script se carga en `<head>`** (lo que
       recomienda `design.md`): `Cannot read properties of null (reading
       'appendChild')` en `ui/mount.ts`, y `dom.ts` haría lo mismo con
