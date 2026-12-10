@@ -3,8 +3,11 @@
 Carrito de compras de código abierto para Chile. Se agrega a cualquier sitio con
 un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 
-> **Estado: F1a completa.** Panel, catálogo, widget, checkout, correos, pedidos
-> e integración Astro con tienda de ejemplo y prueba de punta a punta.
+> **Estado: F1a casi completa.** Funcionan el panel, el catálogo, el widget, el
+> checkout, los correos, los pedidos y la integración Astro, con una tienda de
+> ejemplo y una prueba de punta a punta sobre la pasarela de prueba. **Todavía
+> no se puede cobrar de verdad:** falta verificar Flow con una compra en su
+> ambiente de pruebas, y hasta entonces el modo real queda bloqueado.
 
 ```html
 <button class="opencarrito-add-item"

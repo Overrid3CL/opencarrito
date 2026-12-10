@@ -54,15 +54,50 @@ y `cd web && bunx tsc -b` deben pasar antes de seguir. Un commit por sección.
 - [ ] 5.3 `docs/base/AGENTS.md` y `README.md`: quitar las referencias a clientes
       y al asistente como ejemplos.
 
-## 6. Listo
+## 6. Pendientes de la revisión de `f1a-10-astro`
 
-- [ ] 6.1 `make lint && make test`.
-- [ ] 6.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 6.3 `cd web && bunx playwright test` y `make e2e-shop`.
-- [ ] 6.4 Base nueva: crear una base vacía, `go run ./cmd/migrate`, arrancar el
+Nada de esto impedía mezclar `f1a-10`: el comportamiento se comprobó a mano. Son
+aserciones que prueban menos de lo que dice su escenario y tres mejoras chicas.
+
+- [ ] 6.1 `examples/astro-basic/e2e/shop.spec.ts`, «Botón inventado»: la
+      aserción `not.toContainText('Producto fantasma')` sobre `/orders` no
+      prueba que no se creó un pedido, porque la lista no muestra nombres de
+      producto. Reemplazarla: esperar la respuesta de `POST
+      /api/public/v1/orders` y comprobar estado 422 y `error.code`
+      `cart_invalid`, y que no sale ninguna petición a `…/payments`.
+- [ ] 6.2 `e2e/styles.spec.ts`, «Página hostil»: el escenario dice que el
+      tamaño de letra del botón «Continuar» es el del widget; el test solo
+      comprueba que no es `40px`. Medir el mismo botón en `/` y comparar que
+      en `/pruebas/hostil` da exactamente el mismo valor.
+- [ ] 6.3 `shop.spec.ts`, «Compra aprobada»: «Pagado» se busca en todo el
+      `body`; cualquier otro pedido pagado lo cumple. Buscarlo en la fila del
+      pedido (`getByRole('row')` filtrada por el enlace con su número).
+- [ ] 6.4 Borrar `e2e/global-setup.ts` y su referencia en
+      `playwright.config.ts`. Playwright arranca `webServer` antes que
+      `globalSetup` (el diseño de `f1a-10` suponía lo contrario), así que
+      `e2e/serve-preview.mjs` ya migra, siembra y compila. Hoy todo eso corre
+      dos veces: la segunda rota otra vez la API key y recompila `dist`
+      mientras `astro preview` lo está sirviendo.
+- [ ] 6.5 `packages/astro/src/index.ts` escribe `.opencarrito/catalog.json` en
+      `process.cwd()`. El requisito dice «en la raíz del proyecto»: guardar la
+      raíz de Astro en `astro:config:setup` (`config.root`; confirma el nombre
+      y el tipo en la referencia de la Integration API) y escribir ahí. Test:
+      compilar con un `cwd` distinto de la raíz del sitio.
+- [ ] 6.6 `packages/astro/src/sync.ts`: ante un 422 el mensaje solo dice
+      `error.code=validation_failed`. El servidor manda además `error.fields`
+      (producto y campo). Agregar esas entradas al mensaje, una por línea. El
+      mensaje sigue sin incluir la clave. Test con un servidor de prueba que
+      responde 422 con `fields`.
+
+## 7. Listo
+
+- [ ] 7.1 `make lint && make test`.
+- [ ] 7.2 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [ ] 7.3 `cd web && bunx playwright test` y `make e2e-shop`.
+- [ ] 7.4 Base nueva: crear una base vacía, `go run ./cmd/migrate`, arrancar el
       servidor y entrar al panel. Pegar la salida de la migración en el PR.
-- [ ] 6.5 Base existente: sobre una base migrada **antes** de este change,
+- [ ] 7.5 Base existente: sobre una base migrada **antes** de este change,
       `go run ./cmd/migrate` no aplica nada nuevo y el servidor arranca.
-- [ ] 6.6 En el PR: lista de archivos de test eliminados y de tests adaptados.
-- [ ] 6.7 `openspec validate f1a-11-retirar-ejemplos --strict`.
-- [ ] 6.8 CI en verde.
+- [ ] 7.6 En el PR: lista de archivos de test eliminados y de tests adaptados.
+- [ ] 7.7 `openspec validate f1a-11-retirar-ejemplos --strict`.
+- [ ] 7.8 CI en verde.
