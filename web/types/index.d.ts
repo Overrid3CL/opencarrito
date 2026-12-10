@@ -204,8 +204,6 @@ export interface ViewerRoleDTO {
 export interface HomeDashboardDTO {
   orgName: string
   todayDate: string
-  clientCount: number
-  showOnboarding: boolean
 }
 
 export type HomeProps = {

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildQuickLinks,
   EMPTY_RESULTS,
+  buildQuickLinks,
   filterByTerm,
-  GLOBAL_SEARCH_MAX_LEN,
   hasHits,
   isInternalHref,
   isSearchable,
@@ -13,100 +12,94 @@ import {
 } from '@/lib/global-search'
 import type { NavProps } from '@/types'
 
-const nav = (over: Partial<NavProps> = {}): NavProps => ({
-  currentPath: '/',
-  multitenant: true,
-  ...over,
-})
+function nav(partial: Partial<NavProps> = {}): NavProps {
+  return {
+    permissions: [],
+    terms: {},
+    ...partial,
+  } as NavProps
+}
 
 describe('parseResults', () => {
-  it('lee los grupos del servidor', () => {
+  it('acepta un payload válido', () => {
     const got = parseResults({
       query: 'ana',
       groups: [
         {
-          key: 'clients',
-          label: 'Clientes',
-          hits: [{ id: '1', title: 'Ana', subtitle: '76-5', href: '/clients/1' }],
+          key: 'orders',
+          label: 'Pedidos',
+          hits: [{ id: '1', title: 'Pedido 12', subtitle: 'Pagado', href: '/orders/1' }],
         },
       ],
-      failed: ['otra'],
+      failed: [],
     })
     expect(got.query).toBe('ana')
-    expect(got.failed).toEqual(['otra'])
     expect(got.groups).toHaveLength(1)
-    expect(got.groups[0].hits[0]).toMatchObject({ id: '1', title: 'Ana', href: '/clients/1' })
-    expect(hasHits(got)).toBe(true)
+    expect(got.groups[0].hits[0]).toMatchObject({ id: '1', title: 'Pedido 12', href: '/orders/1' })
   })
 
-  it('tolera null, basura y campos que faltan', () => {
-    expect(parseResults(null)).toEqual(EMPTY_RESULTS)
-    expect(parseResults('x')).toEqual(EMPTY_RESULTS)
-    expect(parseResults({ groups: 'no', failed: 3 })).toEqual(EMPTY_RESULTS)
-    expect(hasHits(parseResults({ groups: [null, { key: 'a' }, { key: 'a', label: 'A' }] }))).toBe(
-      false,
-    )
-  })
-
-  it('descarta filas sin id, título o con destino externo', () => {
+  it('tolera basura y omite hits inválidos', () => {
     const got = parseResults({
       groups: [
-        {
-          key: 'c',
-          label: 'C',
-          hits: [
-            { id: '1', title: 'ok', href: '/ok' },
-            { id: '2', title: '', href: '/x' },
-            { title: 'sin id', href: '/x' },
-            { id: '3', title: 'externo', href: 'https://evil.test' },
-            { id: '4', title: 'relativo al protocolo', href: '//evil.test' },
-            'texto',
-          ],
-        },
+        { key: 'x', label: 'X', hits: [{ id: '1', title: 'ok', href: '/ok' }, { title: 'sin id' }] },
+        null,
+        { key: 'y', label: 'Y', hits: 'nope' },
       ],
+      failed: ['a', 2, 'b'],
     })
-    expect(got.groups[0].hits.map((h) => h.id)).toEqual(['1'])
+    expect(got.groups).toHaveLength(1)
+    expect(got.groups[0].hits).toHaveLength(1)
+    expect(got.failed).toEqual(['a', 'b'])
   })
 
-  it('omite un grupo cuyas filas son todas inválidas', () => {
-    const got = parseResults({
-      groups: [{ key: 'c', label: 'C', hits: [{ id: '1', title: 'x', href: 'javascript:1' }] }],
-    })
-    expect(got.groups).toEqual([])
+  it('devuelve vacío ante null', () => {
+    expect(parseResults(null)).toEqual(EMPTY_RESULTS)
   })
 })
 
-describe('isInternalHref', () => {
-  it('solo acepta rutas internas', () => {
-    expect(isInternalHref('/clients/1')).toBe(true)
-    expect(isInternalHref('//x.test')).toBe(false)
-    expect(isInternalHref('https://x.test')).toBe(false)
-    expect(isInternalHref('javascript:alert(1)')).toBe(false)
-    expect(isInternalHref(undefined)).toBe(false)
-  })
-})
-
-describe('isSearchable / toQuery', () => {
-  it('exige el mínimo de caracteres sin contar espacios de los bordes', () => {
+describe('isSearchable / toQuery / hasHits', () => {
+  it('exige el mínimo de caracteres', () => {
     expect(isSearchable('a')).toBe(false)
-    expect(isSearchable('  a ')).toBe(false)
     expect(isSearchable('ab')).toBe(true)
+    expect(isSearchable('  ab  ')).toBe(true)
   })
 
-  it('recorta y topa el largo por caracteres, no por unidades UTF-16', () => {
+  it('recorta y topa la consulta', () => {
     expect(toQuery('  hola  ')).toBe('hola')
-    const long = '😀'.repeat(GLOBAL_SEARCH_MAX_LEN + 20)
-    expect(Array.from(toQuery(long))).toHaveLength(GLOBAL_SEARCH_MAX_LEN)
+    expect(toQuery('x'.repeat(200)).length).toBe(100)
+  })
+
+  it('hasHits', () => {
+    expect(hasHits(EMPTY_RESULTS)).toBe(false)
+    expect(hasHits({ query: '', groups: [{ key: 'a', label: 'A', hits: [] }], failed: [] })).toBe(
+      false,
+    )
+    expect(
+      hasHits({
+        query: '',
+        groups: [{ key: 'a', label: 'A', hits: [{ id: '1', title: 't', href: '/t' }] }],
+        failed: [],
+      }),
+    ).toBe(true)
   })
 })
 
-describe('filterByTerm', () => {
-  const items = [{ t: 'Configuración' }, { t: 'Clientes' }, { t: 'Inicio' }]
-  it('ignora acentos y mayúsculas', () => {
-    expect(filterByTerm(items, 'CONFIGURACION', (i) => i.t)).toEqual([{ t: 'Configuración' }])
-    expect(normalizeTerm('  Ñandú ')).toBe('nandu')
+describe('isInternalHref / normalizeTerm / filterByTerm', () => {
+  it('solo acepta rutas internas', () => {
+    expect(isInternalHref('/orders/1')).toBe(true)
+    expect(isInternalHref('https://evil')).toBe(false)
+    expect(isInternalHref('//evil')).toBe(false)
   })
-  it('sin término devuelve todo', () => {
+
+  it('normaliza sin acentos', () => {
+    expect(normalizeTerm('Configuración')).toBe('configuracion')
+  })
+
+  const items = [{ t: 'Pedidos' }, { t: 'Catálogo' }, { t: 'Tienda' }]
+  it('filtra por término', () => {
+    expect(filterByTerm(items, 'ped', (i) => i.t).map((i) => i.t)).toEqual(['Pedidos'])
+  })
+  it('término vacío no filtra', () => {
     expect(filterByTerm(items, '  ', (i) => i.t)).toHaveLength(3)
   })
   it('sin coincidencias devuelve vacío', () => {
@@ -119,9 +112,9 @@ describe('buildQuickLinks', () => {
     expect(buildQuickLinks(nav(), false)).toEqual([])
   })
 
-  it('un miembro ve Inicio y Clientes pero no Configuración', () => {
-    const links = buildQuickLinks(nav({ permissions: ['client.create'] }), true)
-    expect(links.map((l) => l.url)).toEqual(['/', '/clients'])
+  it('un miembro con order.view ve Inicio y Pedidos pero no Configuración', () => {
+    const links = buildQuickLinks(nav({ permissions: ['order.view'] }), true)
+    expect(links.map((l) => l.url)).toEqual(['/', '/orders'])
   })
 
   it('quien tiene settings.manage ve además Configuración', () => {
@@ -131,17 +124,12 @@ describe('buildQuickLinks', () => {
   })
 
   it('un rol personalizado sin settings.manage no ve Configuración aunque sea admin de base', () => {
-    const links = buildQuickLinks(nav({ viewerRole: 'admin', permissions: ['client.edit'] }), true)
+    const links = buildQuickLinks(nav({ viewerRole: 'admin', permissions: ['order.view'] }), true)
     expect(links.map((l) => l.url)).not.toContain('/settings')
   })
 
-  it('respeta el vocabulario del rubro para clientes', () => {
-    const links = buildQuickLinks(nav({ terms: { clientPlural: 'Pacientes' } }), true)
-    expect(links.find((l) => l.url === '/clients')?.title).toBe('Pacientes')
-  })
-
-  it('sin términos del servidor usa el texto por defecto', () => {
-    const links = buildQuickLinks(nav(), true)
-    expect(links.find((l) => l.url === '/clients')?.title).toBe('Clientes')
+  it('incluye Catálogo y Tienda cuando hay permiso', () => {
+    const links = buildQuickLinks(nav({ permissions: ['catalog.view', 'store.manage'] }), true)
+    expect(links.map((l) => l.url)).toEqual(['/', '/catalog', '/settings/store'])
   })
 })

@@ -39,11 +39,11 @@ y `cd web && bunx tsc -b` deben pasar antes de seguir. Un commit por sección.
 
 ## 4. Panel
 
-- [ ] 4.1 Borrar páginas, componentes y bibliotecas de clientes y del asistente.
-- [ ] 4.2 Navegación, búsqueda, migas de pan, permisos, auditoría y terminología:
+- [x] 4.1 Borrar páginas, componentes y bibliotecas de clientes y del asistente.
+- [x] 4.2 Navegación, búsqueda, migas de pan, permisos, auditoría y terminología:
       quitar las entradas; ajustar sus tests.
-- [ ] 4.3 `web/pages/Home/Index.tsx`: los tres accesos.
-- [ ] 4.4 `web/e2e`: borrar `clients.spec.ts` y su helper; adaptar los demás specs.
+- [x] 4.3 `web/pages/Home/Index.tsx`: los tres accesos.
+- [x] 4.4 `web/e2e`: borrar `clients.spec.ts` y su helper; adaptar los demás specs.
 
 ## 5. Herramientas y documentación
 

@@ -15,7 +15,7 @@ import {
 describe('auditActionLabel', () => {
   it('translates known actions to Spanish', () => {
     expect(auditActionLabel('member.invited')).toBe('Invitó a un miembro')
-    expect(auditActionLabel('client.archived')).toBe('Archivó un cliente')
+    expect(auditActionLabel('store.updated')).toBe('Actualizó la tienda')
   })
 
   it('falls back to the raw code for unknown actions', () => {
@@ -48,9 +48,6 @@ describe('auditActorLabel', () => {
 })
 
 describe('auditEntityHref', () => {
-  it('links clients to their page', () => {
-    expect(auditEntityHref('client', 'abc', 'client.updated')).toBe('/clients/abc')
-  })
 
   it('links settings entities to their section', () => {
     expect(auditEntityHref('tax_rate', 'x', 'tax_rate.created')).toBe('/settings/taxes')
@@ -62,9 +59,8 @@ describe('auditEntityHref', () => {
     expect(auditEntityHref('member', 'u1', 'member.removed')).toBeUndefined()
   })
 
-  it('returns undefined for unknown types and clients without id', () => {
+  it('returns undefined for unknown types and empty ids', () => {
     expect(auditEntityHref('widget', '1')).toBeUndefined()
-    expect(auditEntityHref('client', '')).toBeUndefined()
   })
 })
 
@@ -95,12 +91,12 @@ describe('buildAuditParams', () => {
   it('includes applied filters and pagination', () => {
     expect(
       buildAuditParams(
-        { action: 'client.created', actor: 'u1', from: '2026-01-01', to: '2026-01-31' },
+        { action: 'store.updated', actor: 'u1', from: '2026-01-01', to: '2026-01-31' },
         3,
         50,
       ),
     ).toEqual({
-      action: 'client.created',
+      action: 'store.updated',
       actor: 'u1',
       from: '2026-01-01',
       to: '2026-01-31',

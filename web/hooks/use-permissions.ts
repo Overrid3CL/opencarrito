@@ -8,7 +8,7 @@ import type { PageProps } from '@/types'
  *
  * ```tsx
  * const { can } = usePermissions()
- * {can(PERM.clientCreate) ? <Button>Nuevo cliente</Button> : null}
+ * {can(PERM.orderView) ? <Button>Ver pedidos</Button> : null}
  * ```
  *
  * Solo refleja: oculta lo que el servidor rechazaría. No sustituye al backend.

@@ -1,5 +1,5 @@
 import { Link, usePage } from "@inertiajs/react";
-import { ArrowLeft, Home, Package, Settings, Shield, ShoppingBag, Users } from "lucide-react";
+import { ArrowLeft, Home, Package, Settings, Shield, ShoppingBag } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AppLogo } from "@/components/app-logo";
 import { NavMain, type NavMainItem } from "@/components/nav-main";
@@ -31,7 +31,6 @@ import {
   settingsEntryUrl,
   type SettingsSection,
 } from "@/lib/settings-nav";
-import { term } from "@/lib/terminology";
 import type { NavProps, OrgNavItem, PageProps } from "@/types";
 
 /**
@@ -144,7 +143,7 @@ function SettingsSidebarPanel({
 }
 
 function buildOperationNavItems(
-  nav: NavProps,
+  _nav: NavProps,
   isAuthenticated: boolean,
   showCatalog: boolean,
   showOrders: boolean,
@@ -156,11 +155,6 @@ function buildOperationNavItems(
       title: "Inicio",
       url: "/",
       icon: <Home className="size-4" aria-hidden />,
-    });
-    items.push({
-      title: term(nav.terms, "clientPlural"),
-      url: "/clients",
-      icon: <Users className="size-4" aria-hidden />,
     });
     if (showOrders) {
       items.push({

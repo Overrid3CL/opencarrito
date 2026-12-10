@@ -17,13 +17,13 @@ test.describe('Onboarding — registro + org + trial', () => {
     await expect(page.locator('h1, h2').first()).toContainText('espacio de trabajo')
   })
 
-  test('flujo completo: registro → org → trial → /clients', async ({ page }) => {
+  test('flujo completo: registro → org → trial → inicio', async ({ page }) => {
     const email = uniqueEmail()
 
     await registerUser(page, email)
     await createOrg(page, uniqueOrgName('Empresa Test'))
 
-    await expect(page).toHaveURL(/\/clients/)
+    await expect(page).toHaveURL(/\/$|\/orders|\/catalog/)
   })
 
   test('org aparece en la interfaz tras completar onboarding', async ({ page }) => {
@@ -61,7 +61,7 @@ test.describe('Onboarding — registro + org + trial', () => {
     await clearSession(page)
     await loginUser(page, email)
 
-    await expect(page).toHaveURL(/\/(clients|$)/)
+    await expect(page).toHaveURL(/\/$|\/orders|\/catalog/)
   })
 
   test('logout via UI redirige a /login', async ({ page }) => {
@@ -69,7 +69,7 @@ test.describe('Onboarding — registro + org + trial', () => {
     await registerUser(page, email)
     await createOrg(page, uniqueOrgName('Logout UI Test'))
 
-    // Now on /clients — use the sidebar user menu to logout
+    // Tras el onboarding — usar el menú del usuario para cerrar sesión
     await logoutViaUI(page)
 
     await expect(page).toHaveURL(/\/login/)
