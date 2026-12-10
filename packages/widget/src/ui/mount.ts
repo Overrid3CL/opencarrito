@@ -1,9 +1,13 @@
 import { h, render } from 'preact'
+import type { CheckoutRunner } from '../checkout-runner'
 import type { Store } from '../store'
 import { App } from './App'
 import styles from './styles.css?inline'
 
-export function mountWidget(store: Store, options: { testMode: boolean }) {
+export function mountWidget(
+  store: Store,
+  options: { testMode: boolean; runner?: CheckoutRunner },
+) {
   let host = document.getElementById('opencarrito-root')
   if (!host) {
     host = document.createElement('div')
@@ -20,5 +24,5 @@ export function mountWidget(store: Store, options: { testMode: boolean }) {
   const container = document.createElement('div')
   container.className = 'oc-root'
   shadow.appendChild(container)
-  render(h(App, { store, testMode: options.testMode }), container)
+  render(h(App, { store, testMode: options.testMode, runner: options.runner }), container)
 }

@@ -6,6 +6,9 @@ export const EVENT_NAMES = [
   'cart.opened',
   'cart.closed',
   'checkout.started',
+  'order.created',
+  'order.paid',
+  'order.failed',
 ] as const
 
 export type EventName = (typeof EVENT_NAMES)[number]

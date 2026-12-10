@@ -1,6 +1,6 @@
 :host { all: initial; }
 
-.oc-root { all: initial; display: block; color: var(--oc-color-text, #111827); font-family: var(--oc-font-family, system-ui, sans-serif); font-size: 16px; line-height: 1.45; }
+.oc-root { all: initial; display: block; direction: ltr; color: var(--oc-color-text, #111827); font-family: var(--oc-font-family, system-ui, sans-serif); font-size: 16px; line-height: 1.45; }
 
 *,
 *::before,
@@ -9,7 +9,9 @@
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -61,13 +63,6 @@ input {
   background: transparent;
   padding: 8px 10px;
   cursor: pointer;
-}
-
-.oc-close:focus-visible,
-.oc-icon-button:focus-visible,
-.oc-continue:focus-visible {
-  outline: 2px solid var(--oc-color-primary, #111827);
-  outline-offset: 2px;
 }
 
 .oc-test {
@@ -187,4 +182,179 @@ input {
 .oc-continue:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.oc-steps {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.875em;
+  color: #6b7280;
+}
+
+.oc-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.oc-step + .oc-step::before {
+  content: "·";
+  margin-right: 8px;
+  color: #d1d5db;
+}
+
+.oc-step-active {
+  color: var(--oc-color-text, #111827);
+  font-weight: 650;
+}
+
+.oc-step-done {
+  color: #374151;
+}
+
+.oc-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px 20px;
+}
+
+.oc-step-title {
+  margin: 0 0 12px;
+  font-size: 1.125em;
+  font-weight: 650;
+}
+
+.oc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.oc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.oc-label {
+  font-size: 0.875em;
+  font-weight: 600;
+}
+
+.oc-input {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: var(--oc-radius, 8px);
+  background: #ffffff;
+  padding: 10px 12px;
+}
+
+.oc-field-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.875em;
+}
+
+.oc-fieldset {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oc-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.oc-pickup-instructions {
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--oc-radius, 8px);
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 0.875em;
+}
+
+.oc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.oc-secondary {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: var(--oc-radius, 8px);
+  background: #ffffff;
+  padding: 12px 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.oc-totals {
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.oc-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+.oc-totals dt,
+.oc-totals dd {
+  margin: 0;
+}
+
+.oc-total-row {
+  font-weight: 650;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.oc-gateway-note {
+  margin: 0 0 12px;
+  color: #4b5563;
+  font-size: 0.875em;
+}
+
+.oc-line-problem {
+  margin: 4px 0 0;
+  color: #b91c1c;
+  font-size: 0.875em;
+}
+
+.oc-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.oc-result-lead {
+  margin: 0;
+  font-size: 1.125em;
+  font-weight: 650;
+}
+
+.oc-close:focus-visible,
+.oc-icon-button:focus-visible,
+.oc-continue:focus-visible,
+.oc-secondary:focus-visible,
+.oc-input:focus-visible {
+  outline: 2px solid var(--oc-color-primary, #111827);
+  outline-offset: 2px;
 }

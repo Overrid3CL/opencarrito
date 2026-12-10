@@ -14,6 +14,8 @@ describe('widget', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
     localStorage.clear()
+    sessionStorage.clear()
+    window.history.replaceState({}, '', '/')
     delete window.Opencarrito
     delete window.OpencarritoSettings
     vi.restoreAllMocks()
@@ -110,5 +112,69 @@ describe('widget', () => {
     if (api && 'cart' in api) api.cart.open()
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(open).not.toHaveBeenCalled()
+  })
+
+  it('Token desconocido o mal formado', async () => {
+    window.OpencarritoSettings = { publicKey: TEST_KEY }
+    window.history.replaceState({}, '', '/?opencarrito_order=abc&keep=1')
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    await import('./main')
+    expect(window.location.search).toBe('?keep=1')
+    expect(document.querySelector('#opencarrito-root')?.shadowRoot?.querySelector('.oc-overlay')).toBeNull()
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('Recarga de la página de resultado', async () => {
+    const token = 'b'.repeat(43)
+    window.OpencarritoSettings = { publicKey: TEST_KEY }
+    sessionStorage.setItem(
+      `opencarrito:checkout:v1:${TEST_KEY}`,
+      JSON.stringify({
+        customer: { email: '', name: '', phone: '', rut: '' },
+        shipping: { method: 'pickup' },
+        seen: [token],
+      }),
+    )
+    window.history.replaceState({}, '', `/?opencarrito_order=${token}`)
+    const paid = vi.fn()
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    await import('./main')
+    const api = window.Opencarrito
+    if (api && 'cart' in api) api.events.on('order.paid', paid)
+    expect(window.location.search).toBe('')
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(paid).not.toHaveBeenCalled()
+    expect(document.querySelector('#opencarrito-root')?.shadowRoot?.querySelector('.oc-overlay')).toBeNull()
+  })
+
+  it('Arranque con document.body nulo (script en head)', async () => {
+    const token = 'd'.repeat(43)
+    window.OpencarritoSettings = { publicKey: TEST_KEY }
+    window.history.replaceState({}, '', `/?opencarrito_order=${token}&keep=1`)
+    const body = document.body
+    Object.defineProperty(document, 'body', { configurable: true, get: () => null })
+
+    let ready = 0
+    const onReady = () => {
+      ready++
+    }
+    document.addEventListener('opencarrito:ready', onReady)
+
+    await expect(import('./main')).resolves.toBeTruthy()
+    expect(window.location.search).toBe('?keep=1')
+    expect(window.Opencarrito).toBeUndefined()
+    expect(ready).toBe(0)
+
+    Object.defineProperty(document, 'body', { configurable: true, get: () => body })
+    document.dispatchEvent(new Event('DOMContentLoaded'))
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(ready).toBe(1)
+    expect(window.Opencarrito?.ready).toBe(true)
+    expect(document.getElementById('opencarrito-root')).toBeTruthy()
+    document.removeEventListener('opencarrito:ready', onReady)
   })
 })

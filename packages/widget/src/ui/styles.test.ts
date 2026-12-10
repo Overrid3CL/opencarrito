@@ -31,6 +31,7 @@ describe('styles', () => {
       .filter((rule) => rule.length > 0)
     expect(rules[0]?.startsWith(':host { all: initial')).toBe(true)
     expect(rules[1]?.startsWith('.oc-root { all: initial')).toBe(true)
+    expect(rules[1]).toContain('direction: ltr')
     expect(css).not.toMatch(/\brem\b/)
 
     const store = createStore({ publicKey: TEST_KEY, events: createEventBus(), storage: emptyStorage() })

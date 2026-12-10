@@ -1,0 +1,590 @@
+import type { Config, CreatedOrder, Order, PaymentSession } from '@opencarrito/core'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact'
+import { options } from 'preact'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createCheckoutRunner } from '../checkout-runner'
+import { createEventBus } from '../events'
+import { createClient } from '../http'
+import { createSessionStore } from '../session'
+import { createStore, type Store } from '../store'
+import { App } from './App'
+
+options.debounceRendering = (callback) => callback()
+
+const TEST_KEY = 'pk_test_abcdefghijklmnopqrstuvwx'
+const token = 'c'.repeat(43)
+
+const config: Config = {
+  store: { name: 'Poleras Ñuñoa' },
+  livemode: false,
+  currency: 'CLP',
+  shipping: {
+    delivery: { enabled: true, cost: 3990 },
+    pickup: { enabled: true, instructions: 'Retiro 10-18' },
+  },
+  gateways: [{ id: 'fake', label: 'Pago simulado' }],
+}
+
+const configNoGateways: Config = { ...config, gateways: [] }
+
+function memoryStorage(): Storage {
+  const data = new Map<string, string>()
+  return {
+    get length() {
+      return data.size
+    },
+    clear() {
+      data.clear()
+    },
+    getItem(key) {
+      return data.get(key) ?? null
+    },
+    key(index) {
+      return [...data.keys()][index] ?? null
+    },
+    removeItem(key) {
+      data.delete(key)
+    },
+    setItem(key, value) {
+      data.set(key, value)
+    },
+  }
+}
+
+function jsonResponse(status: number, body: unknown) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => JSON.stringify(body),
+  }
+}
+
+const created: CreatedOrder = {
+  token,
+  number: 12,
+  status: 'pending_payment',
+  livemode: false,
+  currency: 'CLP',
+  subtotal: 25980,
+  shipping_total: 3990,
+  total: 29970,
+  tax_included: 4786,
+  items: [
+    {
+      id: 'polera-negra',
+      name: 'Polera negra',
+      unit_price: 12990,
+      quantity: 2,
+      total: 25980,
+    },
+  ],
+  shipping_method: 'delivery',
+  created_at: '2026-01-01T00:00:00Z',
+  expires_at: '2026-01-01T01:00:00Z',
+}
+
+const payment: PaymentSession = {
+  payment_id: '11111111-1111-1111-1111-111111111111',
+  redirect_url: 'https://pay.example/go',
+}
+
+describe('Checkout UI', () => {
+  const stores: Store[] = []
+  const runners: Array<{ destroy(): void }> = []
+
+  afterEach(() => {
+    cleanup()
+    for (const runner of runners) runner.destroy()
+    for (const store of stores) store.destroy()
+    runners.length = 0
+    stores.length = 0
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  async function boot(fetchImpl?: typeof fetch) {
+    if (fetchImpl) vi.stubGlobal('fetch', fetchImpl)
+    const events = createEventBus()
+    const store = createStore({
+      publicKey: TEST_KEY,
+      events,
+      storage: memoryStorage(),
+      onStartCheckout() {
+        runner.dispatch({ type: 'START_CHECKOUT' })
+      },
+    })
+    const session = createSessionStore({ publicKey: TEST_KEY, storage: memoryStorage() })
+    const client = createClient('https://api.example.com', TEST_KEY)
+    const navigate = vi.fn()
+    const runner = createCheckoutRunner({
+      store,
+      session,
+      client,
+      events,
+      returnUrl: () => 'https://shop.example/',
+      navigate,
+    })
+    stores.push(store)
+    runners.push(runner)
+    render(<App store={store} testMode={false} runner={runner} />)
+    store.add({ id: 'polera-negra', name: 'Polera negra', price: 12990 }, 2, { open: true })
+    return { store, runner, events, navigate, session }
+  }
+
+  async function fillDetailsAndContinue() {
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByLabelText('Correo'))
+    fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
+    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
+    fireEvent.input(screen.getByLabelText('Dirección'), {
+      target: { value: 'Av. Siempre Viva 742' },
+    })
+    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
+    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByRole('button', { name: /Pagar/ }))
+  }
+
+  it('Dominio no autorizado', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await boot(
+      vi.fn(async () =>
+        jsonResponse(403, {
+          error: { code: 'origin_not_allowed', message: 'Origen no permitido' },
+        }),
+      ) as unknown as typeof fetch,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() =>
+      screen.getByRole('heading', { name: 'Esta tienda no está disponible en este momento' }),
+    )
+    expect(error).toHaveBeenCalledWith('[opencarrito] origin_not_allowed', 'Origen no permitido')
+    error.mockRestore()
+  })
+
+  it('Sin medios de pago', async () => {
+    await boot(
+      vi.fn(async () => jsonResponse(200, configNoGateways)) as unknown as typeof fetch,
+    )
+    await fillDetailsAndContinue()
+    expect(screen.getByText('Esta tienda aún no tiene medios de pago habilitados')).toBeTruthy()
+    expect((screen.getByRole('button', { name: /Pagar/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('Total con despacho', async () => {
+    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    expect(screen.getByText('$25.980')).toBeTruthy()
+    expect(screen.getByText('$3.990')).toBeTruthy()
+    expect(screen.getByText('$29.970')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pagar $29.970' })).toBeTruthy()
+  })
+
+  it('Total con retiro', async () => {
+    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText('Retiro en tienda (gratis)'))
+    fireEvent.click(screen.getByLabelText('Retiro en tienda (gratis)'))
+    fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
+    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByRole('button', { name: 'Pagar $25.980' }))
+    expect(screen.getByText('Gratis')).toBeTruthy()
+  })
+
+  it('Compra normal', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body))
+        expect(body.items).toEqual([{ id: 'polera-negra', quantity: 2 }])
+        expect(body.expected_total).toBe(29970)
+        expect(JSON.stringify(body.items)).not.toMatch(/price/)
+        return jsonResponse(201, created)
+      }
+      if (url.includes('/payments')) return jsonResponse(201, payment)
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    const { events, navigate } = await boot(fetchMock as unknown as typeof fetch)
+    const createdEvents: unknown[] = []
+    events.on('order.created', (payload) => createdEvents.push(payload))
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: 'Pagar $29.970' }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://pay.example/go'))
+    expect(createdEvents).toEqual([{ number: 12, total: 29970 }])
+    expect(JSON.stringify(createdEvents[0])).not.toContain(token)
+  })
+
+  it('Doble clic', async () => {
+    let orderCalls = 0
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') {
+        orderCalls++
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        return jsonResponse(201, created)
+      }
+      if (url.includes('/payments')) {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        return jsonResponse(201, payment)
+      }
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    await boot(fetchMock as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    const button = screen.getByRole('button', { name: 'Pagar $29.970' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    await waitFor(() => screen.getByText('Procesando…'))
+    await waitFor(() => expect(orderCalls).toBe(1))
+  })
+
+  it('Precio manipulado o desactualizado', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') {
+        return jsonResponse(409, {
+          error: {
+            code: 'total_changed',
+            message: 'Los precios cambiaron',
+            preview: {
+              currency: 'CLP',
+              subtotal: 25980,
+              shipping_total: 3990,
+              total: 29970,
+              tax_included: 4786,
+              items: [
+                {
+                  id: 'polera-negra',
+                  name: 'Polera negra',
+                  unit_price: 12990,
+                  quantity: 2,
+                  total: 25980,
+                },
+              ],
+            },
+          },
+        })
+      }
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    const { store, navigate } = await boot(fetchMock as unknown as typeof fetch)
+    store.setQuantity('polera-negra', 2)
+    // force local price to 1
+    store.remove('polera-negra')
+    store.add({ id: 'polera-negra', name: 'Polera negra', price: 1 }, 2)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
+    await waitFor(() => screen.getByRole('button', { name: 'Confirmar y pagar $29.970' }))
+    expect(screen.getByText('Los precios cambiaron')).toBeTruthy()
+    expect(screen.getByText(/\$12\.990/)).toBeTruthy()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('Confirmación', async () => {
+    let expectedTotals: number[] = []
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body))
+        expectedTotals.push(body.expected_total)
+        if (expectedTotals.length === 1) {
+          return jsonResponse(409, {
+            error: {
+              code: 'total_changed',
+              preview: {
+                currency: 'CLP',
+                subtotal: 25980,
+                shipping_total: 3990,
+                total: 29970,
+                tax_included: 4786,
+                items: created.items,
+              },
+            },
+          })
+        }
+        return jsonResponse(201, created)
+      }
+      if (url.includes('/payments')) return jsonResponse(201, payment)
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    await boot(fetchMock as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
+    await waitFor(() => screen.getByRole('button', { name: 'Confirmar y pagar $29.970' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar y pagar $29.970' }))
+    await waitFor(() => expect(expectedTotals).toContain(29970))
+    expect(expectedTotals[expectedTotals.length - 1]).toBe(29970)
+  })
+
+  it('Producto retirado y cantidad excedida', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') {
+        return jsonResponse(422, {
+          error: {
+            code: 'cart_invalid',
+            items: [
+              { id: 'gone', code: 'not_found' },
+              { id: 'polera-negra', code: 'max_quantity_exceeded', max_quantity: 5 },
+            ],
+          },
+        })
+      }
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    const { store } = await boot(fetchMock as unknown as typeof fetch)
+    store.add({ id: 'gone', name: 'Agotado', price: 1000 }, 1)
+    store.setQuantity('polera-negra', 9)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
+    await waitFor(() => screen.getByText('Ya no está disponible'))
+    expect(screen.getByText('Máximo 5 unidades')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar carrito' }))
+    await waitFor(() => screen.getByRole('button', { name: 'Continuar' }))
+    expect(store.getState().cart.lines.find((line) => line.id === 'gone')).toBeUndefined()
+    expect(store.getState().cart.lines.find((line) => line.id === 'polera-negra')?.quantity).toBe(5)
+  })
+
+  it('Correo rechazado', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') {
+        return jsonResponse(422, {
+          error: {
+            code: 'validation_failed',
+            fields: { 'customer.email': 'El correo no es válido.' },
+          },
+        })
+      }
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    await boot(fetchMock as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
+    await waitFor(() => screen.getByText('El correo no es válido.'))
+    expect(screen.getByLabelText('Correo')).toBeTruthy()
+  })
+
+  it('Correo incompleto como ana@ muestra el error propio', async () => {
+    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByLabelText('Correo'))
+    fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@' } })
+    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
+    fireEvent.input(screen.getByLabelText('Dirección'), {
+      target: { value: 'Av. Siempre Viva 742' },
+    })
+    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
+    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText('El correo no es válido'))
+    expect(screen.getByLabelText('Correo')).toBeTruthy()
+  })
+
+  it('Pedido vencido', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') return jsonResponse(201, created)
+      if (url.includes('/payments')) {
+        return jsonResponse(409, { error: { code: 'order_not_payable', message: 'No pagable' } })
+      }
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    const { runner } = await boot(fetchMock as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
+    await waitFor(() => expect(runner.getState().pendingOrder).toBeNull())
+  })
+
+  it('La pasarela no responde', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') return jsonResponse(201, created)
+      if (url.includes('/payments')) {
+        return jsonResponse(502, { error: { code: 'gateway_error' } })
+      }
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    await boot(fetchMock as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
+    await waitFor(() => screen.getByText('El medio de pago no respondió'))
+    expect(screen.getByRole('button', { name: 'Intentar de nuevo' })).toBeTruthy()
+  })
+
+  it('Sin conexión', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      throw new TypeError('Failed to fetch')
+    })
+    const { store, runner } = await boot(fetchMock as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
+    await waitFor(() =>
+      screen.getByText('No pudimos conectar. Revisa tu conexión e intenta de nuevo.'),
+    )
+    expect(store.getState().cart.lines).toHaveLength(1)
+    expect(runner.getState().customer.email).toBe('ana@example.com')
+    expect(screen.getByRole('button', { name: 'Intentar de nuevo' })).toBeTruthy()
+  })
+
+  it('Error inesperado', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') return jsonResponse(500, { oops: true })
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    await boot(fetchMock as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
+    await waitFor(() =>
+      screen.getByText('Algo salió mal. Intenta de nuevo en unos minutos.'),
+    )
+    expect(error.mock.calls.some((call) => String(call[0]).includes('[opencarrito]'))).toBe(true)
+    error.mockRestore()
+  })
+
+  it('Pago aprobado', async () => {
+    const order: Order = { ...created, status: 'paid', token: undefined as never }
+    delete (order as { token?: string }).token
+    const fetchMock = vi.fn(async () => jsonResponse(200, order))
+    const { events, store, runner } = await boot(fetchMock as unknown as typeof fetch)
+    const paid: unknown[] = []
+    events.on('order.paid', (payload) => paid.push(payload))
+    runner.dispatch({ type: 'LOAD_RESULT', token })
+    await waitFor(() => screen.getByText('¡Gracias por tu compra!'))
+    expect(screen.getByText('Pedido N.º 12')).toBeTruthy()
+    expect(store.getState().cart.lines).toEqual([])
+    expect(paid).toEqual([{ number: 12, total: 29970 }])
+    expect(JSON.stringify(paid[0])).not.toContain(token)
+  })
+
+  it('Pago rechazado o anulado', async () => {
+    const order: Order = {
+      ...created,
+      status: 'pending_payment',
+      last_payment_status: 'failed',
+    }
+    delete (order as { token?: string }).token
+    const fetchMock = vi.fn(async () => jsonResponse(200, order))
+    const { events, runner } = await boot(fetchMock as unknown as typeof fetch)
+    const failed: unknown[] = []
+    events.on('order.failed', (payload) => failed.push(payload))
+    runner.dispatch({ type: 'LOAD_RESULT', token })
+    await waitFor(() => screen.getByText('El pago no se completó'))
+    expect(screen.getByRole('button', { name: 'Intentar de nuevo' })).toBeTruthy()
+    expect(failed).toEqual([{ number: 12, reason: 'failed' }])
+  })
+
+  it('Pago aún sin confirmar', async () => {
+    vi.useFakeTimers()
+    let calls = 0
+    const fetchMock = vi.fn(async () => {
+      calls++
+      if (calls < 3) {
+        return jsonResponse(200, {
+          ...created,
+          status: 'pending_payment',
+          last_payment_status: 'pending',
+        })
+      }
+      return jsonResponse(200, { ...created, status: 'paid' })
+    })
+    const { runner } = await boot(fetchMock as unknown as typeof fetch)
+    runner.dispatch({ type: 'LOAD_RESULT', token })
+    await waitFor(() => screen.getByText('Estamos confirmando tu pago…'))
+    await vi.advanceTimersByTimeAsync(3000)
+    await waitFor(() => screen.getByText('Estamos confirmando tu pago…'))
+    await vi.advanceTimersByTimeAsync(3000)
+    await waitFor(() => screen.getByText('¡Gracias por tu compra!'))
+  })
+
+  it('Pedido vencido en resultado', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(200, { ...created, status: 'expired' }),
+    )
+    const { runner } = await boot(fetchMock as unknown as typeof fetch)
+    runner.dispatch({ type: 'LOAD_RESULT', token })
+    await waitFor(() => screen.getByText('Este pedido venció'))
+    expect(screen.getByRole('button', { name: 'Volver al carrito' })).toBeTruthy()
+  })
+
+  it('Volver desde el Resumen', async () => {
+    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    await waitFor(() => screen.getByLabelText('Correo'))
+    expect((screen.getByLabelText('Correo') as HTMLInputElement).value).toBe('ana@example.com')
+  })
+
+  it('Anuncio del paso', async () => {
+    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    const titles = screen.getAllByRole('heading', { name: 'Resumen', level: 2 })
+    const focusable = titles.find((node) => node.getAttribute('tabindex') === '-1')
+    expect(focusable).toBeTruthy()
+    expect(document.activeElement).toBe(focusable)
+  })
+
+  it('Intentar de nuevo tras pago rechazado sin config muestra el Resumen', async () => {
+    const orderFailed = {
+      ...created,
+      status: 'pending_payment' as const,
+      last_payment_status: 'failed' as const,
+    }
+    delete (orderFailed as { token?: string }).token
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/orders/') && !url.includes('/payments')) return jsonResponse(200, orderFailed)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    const { runner } = await boot(fetchMock as unknown as typeof fetch)
+    expect(runner.getState().config).toBeNull()
+    runner.dispatch({ type: 'LOAD_RESULT', token })
+    await waitFor(() => screen.getByText('El pago no se completó'))
+    fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
+    await waitFor(() => screen.getByRole('button', { name: /Pagar/ }))
+    expect(screen.getByText('Polera negra')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pagar $29.970' })).toBeTruthy()
+  })
+
+  it('Reintento sin duplicar el pedido', async () => {
+    let orderCalls = 0
+    let paymentCalls = 0
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/orders') && init?.method === 'POST') {
+        orderCalls++
+        return jsonResponse(201, created)
+      }
+      if (url.includes('/payments')) {
+        paymentCalls++
+        if (paymentCalls === 1) return jsonResponse(502, { error: { code: 'gateway_error' } })
+        return jsonResponse(201, payment)
+      }
+      return jsonResponse(404, { error: { code: 'not_found' } })
+    })
+    await boot(fetchMock as unknown as typeof fetch)
+    await fillDetailsAndContinue()
+    fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
+    await waitFor(() => screen.getByText('El medio de pago no respondió'))
+    fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
+    await waitFor(() => expect(paymentCalls).toBe(2))
+    expect(orderCalls).toBe(1)
+  })
+})
