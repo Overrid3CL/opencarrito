@@ -62,9 +62,19 @@ export type OrderItem = {
 export type OrderTotals = {
   currency: 'CLP'
   subtotal: Money
+  discount_total: Money
   shipping_total: Money
   total: Money
   tax_included: Money
+}
+
+export type QuoteRequest = {
+  items: Array<{ id: string; quantity: number }>
+  shipping: { method: 'delivery' | 'pickup' }
+}
+
+export type Quote = OrderTotals & {
+  items: OrderItem[]
 }
 
 export type OrderStatus = 'pending_payment' | 'paid' | 'expired' | 'cancelled'

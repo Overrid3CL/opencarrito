@@ -76,6 +76,7 @@ func filledRoutes() Routes {
 	noop := func(http.ResponseWriter, *http.Request) {}
 	return Routes{
 		Config:        noop,
+		CreateQuote:   noop,
 		CreateOrder:   noop,
 		GetOrder:      noop,
 		CreatePayment: noop,

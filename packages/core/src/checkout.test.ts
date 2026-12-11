@@ -155,6 +155,7 @@ describe('applyPreview', () => {
     const preview: OrderPreview = {
       currency: 'CLP',
       subtotal: 25980,
+      discount_total: 0,
       shipping_total: 3990,
       total: 29970,
       tax_included: 4786,

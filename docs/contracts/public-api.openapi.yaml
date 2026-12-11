@@ -53,6 +53,54 @@ paths:
         "429":
           $ref: "#/components/responses/RateLimited"
 
+  /api/public/v1/quotes:
+    post:
+      tags: [Pedidos]
+      operationId: createQuote
+      summary: Cotiza un carrito sin crear un pedido
+      description: |
+        Calcula líneas y totales con las mismas reglas que `POST /orders`, sin
+        guardar nada. Change `f1b-04-cotizacion`.
+      security:
+        - publishableKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequest"
+            example:
+              items:
+                - id: polera-negra
+                  quantity: 2
+              shipping:
+                method: delivery
+      responses:
+        "200":
+          description: Cotización calculada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+        "401":
+          $ref: "#/components/responses/InvalidKey"
+        "403":
+          $ref: "#/components/responses/OriginNotAllowed"
+        "422":
+          description: |
+            Datos inválidos. `code` es uno de:
+            - `validation_failed`: algún campo es inválido; ver `fields`.
+            - `cart_invalid`: algún producto no se puede vender; ver `items`.
+            - `shipping_method_unavailable`: la tienda no ofrece ese método.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Error"
+                  - $ref: "#/components/schemas/CartInvalidError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
   /api/public/v1/orders:
     post:
       tags: [Pedidos]
@@ -519,13 +567,17 @@ components:
 
     OrderTotals:
       type: object
-      required: [currency, subtotal, shipping_total, total, tax_included]
+      required: [currency, subtotal, discount_total, shipping_total, total, tax_included]
       properties:
         currency:
           type: string
           enum: [CLP]
         subtotal:
           $ref: "#/components/schemas/Money"
+        discount_total:
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          description: Descuento aplicado al subtotal. 0 si no hay.
         shipping_total:
           $ref: "#/components/schemas/Money"
         total:
@@ -534,6 +586,48 @@ components:
           allOf:
             - $ref: "#/components/schemas/Money"
           description: IVA contenido en `total`. Informativo.
+
+    QuoteRequest:
+      type: object
+      required: [items, shipping]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [id, quantity]
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                minLength: 1
+                maxLength: 100
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 999
+        shipping:
+          type: object
+          required: [method]
+          additionalProperties: false
+          properties:
+            method:
+              type: string
+              enum: [delivery, pickup]
+
+    Quote:
+      allOf:
+        - $ref: "#/components/schemas/OrderTotals"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/OrderItem"
 
     Order:
       allOf:
@@ -672,12 +766,4 @@ components:
                   enum: [total_changed]
                 preview:
                   description: Lo que el pedido costaría con los precios actuales.
-                  allOf:
-                    - $ref: "#/components/schemas/OrderTotals"
-                    - type: object
-                      required: [items]
-                      properties:
-                        items:
-                          type: array
-                          items:
-                            $ref: "#/components/schemas/OrderItem"
+                  $ref: "#/components/schemas/Quote"

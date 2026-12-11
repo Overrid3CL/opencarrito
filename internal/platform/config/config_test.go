@@ -107,8 +107,9 @@ func TestValidateSecretsKey(t *testing.T) {
 func TestLoad_PublicRateLimits(t *testing.T) {
 	t.Setenv("PUBLIC_API_RATE_LIMIT_PER_MIN", "15")
 	t.Setenv("PUBLIC_ORDER_RATE_LIMIT_PER_MIN", "4")
+	t.Setenv("PUBLIC_QUOTE_RATE_LIMIT_PER_MIN", "7")
 	c := Load()
-	if c.PublicAPIRateLimitPerMin != 15 || c.PublicOrderRateLimitPerMin != 4 {
-		t.Fatalf("límites = %d y %d", c.PublicAPIRateLimitPerMin, c.PublicOrderRateLimitPerMin)
+	if c.PublicAPIRateLimitPerMin != 15 || c.PublicOrderRateLimitPerMin != 4 || c.PublicQuoteRateLimitPerMin != 7 {
+		t.Fatalf("límites = %d, %d y %d", c.PublicAPIRateLimitPerMin, c.PublicOrderRateLimitPerMin, c.PublicQuoteRateLimitPerMin)
 	}
 }

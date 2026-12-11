@@ -34,8 +34,8 @@ func TestPedidoValido_JSONCompleto(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]any{
-		"currency": "CLP", "subtotal": float64(25980), "shipping_total": float64(3990),
-		"total": float64(29970), "tax_included": float64(4785),
+		"currency": "CLP", "subtotal": float64(25980), "discount_total": float64(0),
+		"shipping_total": float64(3990), "total": float64(29970), "tax_included": float64(4785),
 		"number": float64(1), "status": "pending_payment", "livemode": false,
 		"shipping_method": "delivery",
 		"created_at":      now.Format(time.RFC3339),
@@ -90,7 +90,7 @@ func TestContrato_CamposObligatorios(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"currency", "subtotal", "shipping_total", "total", "tax_included", "number", "status", "livemode", "items", "shipping_method", "created_at", "expires_at", "token"} {
+	for _, key := range []string{"currency", "subtotal", "discount_total", "shipping_total", "total", "tax_included", "number", "status", "livemode", "items", "shipping_method", "created_at", "expires_at", "token"} {
 		if _, ok := created[key]; !ok {
 			t.Fatalf("falta %s en %s", key, rec.Body.String())
 		}
@@ -110,7 +110,7 @@ func TestContrato_CamposObligatorios(t *testing.T) {
 	if _, ok := viewed["token"]; ok {
 		t.Fatal("GET tiene token")
 	}
-	for _, key := range []string{"currency", "subtotal", "shipping_total", "total", "tax_included", "number", "status", "livemode", "items", "shipping_method", "created_at", "expires_at"} {
+	for _, key := range []string{"currency", "subtotal", "discount_total", "shipping_total", "total", "tax_included", "number", "status", "livemode", "items", "shipping_method", "created_at", "expires_at"} {
 		if _, ok := viewed[key]; !ok {
 			t.Fatalf("GET no tiene %s", key)
 		}

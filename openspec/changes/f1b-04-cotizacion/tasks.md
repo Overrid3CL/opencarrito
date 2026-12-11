@@ -56,29 +56,29 @@ ningún error: se quita la causa.
 
 ## 3. Cotización en el servidor
 
-- [ ] 3.1 `Service.Quote`; `Create` calcula llamando a `Quote`.
-- [ ] 3.2 Prueba de tabla: `Create` con `expected_total` igual al total de
+- [x] 3.1 `Service.Quote`; `Create` calcula llamando a `Quote`.
+- [x] 3.2 Prueba de tabla: `Create` con `expected_total` igual al total de
       `Quote` crea el pedido con los mismos totales.
-- [ ] 3.3 `parseQuote`, compartiendo la validación de `items` y de
+- [x] 3.3 `parseQuote`, compartiendo la validación de `items` y de
       `shipping.method` con `parseCreate`.
-- [ ] 3.4 `PublicHandler.Quote`, la ruta en `publicapi` y el límite
+- [x] 3.4 `PublicHandler.Quote`, la ruta en `publicapi` y el límite
       `PUBLIC_QUOTE_RATE_LIMIT_PER_MIN` (config, `.env.example`).
-- [ ] 3.5 Pruebas del handler: cada escenario de `specs/cotizacion`.
-- [ ] 3.6 Prueba: después de N cotizaciones el contador de pedidos no avanzó
+- [x] 3.5 Pruebas del handler: cada escenario de `specs/cotizacion`.
+- [x] 3.6 Prueba: después de N cotizaciones el contador de pedidos no avanzó
       y no hay filas nuevas en `orders`.
-- [ ] 3.7 Prueba de aislamiento: un producto de otra organización da
+- [x] 3.7 Prueba de aislamiento: un producto de otra organización da
       `not_found`.
 
 ## 4. Salidas y contrato
 
-- [ ] 4.1 `discount_total` en el pedido público y en `error.preview`.
-- [ ] 4.2 `discountTotal` en el DTO del panel y en la vista de los correos
+- [x] 4.1 `discount_total` en el pedido público y en `error.preview`.
+- [x] 4.2 `discountTotal` en el DTO del panel y en la vista de los correos
       (sin cambios visibles).
-- [ ] 4.3 `discount_total` en el cuerpo de `order.paid`, después de
+- [x] 4.3 `discount_total` en el cuerpo de `order.paid`, después de
       `shipping_total`; actualizar el golden y `docs/webhooks.md`.
-- [ ] 4.4 Contrato: `OrderTotals.discount_total`, `POST /quotes`,
+- [x] 4.4 Contrato: `OrderTotals.discount_total`, `POST /quotes`,
       `QuoteRequest`, `Quote`; `preview` referencia `Quote`.
-- [ ] 4.5 `packages/core/src/api-types.ts` al día con el contrato.
+- [x] 4.5 `packages/core/src/api-types.ts` al día con el contrato.
 
 ## 5. Widget
 

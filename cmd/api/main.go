@@ -179,6 +179,7 @@ func main() {
 		slog.Error("order feature init failed", "err", err)
 		os.Exit(1)
 	}
+	publicAPIFeature.Routes.CreateQuote = orderFeature.Public.Quote
 	publicAPIFeature.Routes.CreateOrder = orderFeature.Public.Create
 	publicAPIFeature.Routes.GetOrder = orderFeature.Public.Get
 	payRegistry := payment.NewRegistry()

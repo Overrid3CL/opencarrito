@@ -36,6 +36,8 @@ export type {
   OrderTotals,
   PaymentSession,
   PaymentStatus,
+  Quote,
+  QuoteRequest,
   Region,
 } from './api-types'
 

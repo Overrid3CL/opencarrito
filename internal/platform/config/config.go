@@ -59,6 +59,8 @@ type Config struct {
 	PublicAPIRateLimitPerMin int
 	// PublicOrderRateLimitPerMin es el tope adicional por IP y minuto de POST /api/public/v1/orders.
 	PublicOrderRateLimitPerMin int
+	// PublicQuoteRateLimitPerMin es el tope adicional por IP y minuto de POST /api/public/v1/quotes.
+	PublicQuoteRateLimitPerMin int
 	// RateLimitStore: "memory" (default) or "postgres" (shared across replicas).
 	RateLimitStore   string
 	MailDriver       string
@@ -121,6 +123,7 @@ func Load() Config {
 		APIRateLimitPerMin:         intEnv("API_RATE_LIMIT_PER_MIN", 120),
 		PublicAPIRateLimitPerMin:   intEnv("PUBLIC_API_RATE_LIMIT_PER_MIN", 120),
 		PublicOrderRateLimitPerMin: intEnv("PUBLIC_ORDER_RATE_LIMIT_PER_MIN", 20),
+		PublicQuoteRateLimitPerMin: intEnv("PUBLIC_QUOTE_RATE_LIMIT_PER_MIN", 60),
 		RateLimitStore:             strings.ToLower(strings.TrimSpace(envOr("RATE_LIMIT_STORE", RateLimitStoreMemory))),
 		MailDriver:                 envOr("MAIL_DRIVER", "log"),
 		MailFrom:                   os.Getenv("MAIL_FROM"),

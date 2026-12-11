@@ -39,6 +39,7 @@ type orderPaidOrder struct {
 	Currency        string             `json:"currency"`
 	Subtotal        amount.Minor       `json:"subtotal"`
 	ShippingTotal   amount.Minor       `json:"shipping_total"`
+	DiscountTotal   amount.Minor       `json:"discount_total"`
 	Total           amount.Minor       `json:"total"`
 	TaxIncluded     amount.Minor       `json:"tax_included"`
 	CreatedAt       string             `json:"created_at"`
@@ -151,7 +152,7 @@ func buildOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment
 			Order: orderPaidOrder{
 				ID: o.ID, Number: o.Number, Status: o.Status, Currency: o.Currency,
 				Subtotal: o.Totals.Subtotal, ShippingTotal: o.Totals.ShippingTotal,
-				Total: o.Totals.Total, TaxIncluded: o.Totals.TaxIncluded,
+				DiscountTotal: o.Totals.DiscountTotal, Total: o.Totals.Total, TaxIncluded: o.Totals.TaxIncluded,
 				CreatedAt: o.CreatedAt.UTC().Format(time.RFC3339),
 				PaidAt:    paidAt.Format(time.RFC3339),
 				Customer: orderPaidCustomer{
