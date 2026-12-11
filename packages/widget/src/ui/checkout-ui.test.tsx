@@ -241,14 +241,15 @@ describe('Checkout UI', () => {
   })
 
   it('Mientras se calcula', async () => {
-    let resolveQuote: ((value: unknown) => void) | null = null
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     await boot(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input)
         if (url.endsWith('/quotes') && init?.method === 'POST') {
-          await new Promise((resolve) => {
-            resolveQuote = resolve
-          })
+          await gate
           return quoteResponse(init)
         }
         return jsonResponse(200, config)
@@ -262,11 +263,11 @@ describe('Checkout UI', () => {
     fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
     fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    await waitFor(() => screen.getByText('Calculando el total…'))
-    expect((screen.getByRole('button', { name: /Calculando|Pagar/ }) as HTMLButtonElement).disabled).toBe(
-      true,
-    )
-    resolveQuote?.(null)
+    await waitFor(() => {
+      const button = screen.getByRole('button', { name: 'Calculando el total…' }) as HTMLButtonElement
+      expect(button.disabled).toBe(true)
+    })
+    release()
     await waitFor(() => screen.getByRole('button', { name: 'Pagar $29.970' }))
   })
 
