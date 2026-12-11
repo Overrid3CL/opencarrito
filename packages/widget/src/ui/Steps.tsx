@@ -1,4 +1,4 @@
-import { es } from '../texts'
+import { es } from '../texts-entry'
 
 type StepKey = 'cart' | 'details' | 'review'
 

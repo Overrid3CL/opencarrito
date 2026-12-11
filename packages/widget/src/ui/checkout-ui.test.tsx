@@ -8,6 +8,7 @@ import { createClient } from '../http'
 import { createSessionStore } from '../session'
 import { createStore, type Store } from '../store'
 import { App } from './App'
+import { createTestHost } from './test-host'
 
 options.debounceRendering = (callback) => callback()
 
@@ -126,12 +127,15 @@ const payment: PaymentSession = {
 describe('Checkout UI', () => {
   const stores: Store[] = []
   const runners: Array<{ destroy(): void }> = []
+  const hosts: Array<{ destroy(): void }> = []
 
   afterEach(() => {
     cleanup()
+    for (const host of hosts) host.destroy()
     for (const runner of runners) runner.destroy()
     for (const store of stores) store.destroy()
     runners.length = 0
+    hosts.length = 0
     stores.length = 0
     document.body.innerHTML = ''
     vi.unstubAllGlobals()
@@ -162,8 +166,12 @@ describe('Checkout UI', () => {
     })
     stores.push(store)
     runners.push(runner)
-    render(<App store={store} testMode={false} runner={runner} />)
+    const checkout = createTestHost({ store, session, events, runner })
+    hosts.push(checkout)
+    render(<App store={store} testMode={false} checkout={checkout} />)
     store.add({ id: 'polera-negra', name: 'Polera negra', price: 12990 }, 2, { open: true })
+    // El checkout se carga bajo demanda: las pruebas esperan a que esté montado.
+    await checkout.preload()
     return { store, runner, events, navigate, session }
   }
 

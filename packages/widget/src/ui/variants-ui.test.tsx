@@ -10,6 +10,7 @@ import { createClient } from '../http'
 import { createSessionStore } from '../session'
 import { createStore, type Store } from '../store'
 import { App } from './App'
+import { createTestHost } from './test-host'
 
 options.debounceRendering = (callback) => callback()
 
@@ -71,14 +72,16 @@ function jsonResponse(status: number, body: unknown) {
 describe('Opciones de producto', () => {
   const stores: Store[] = []
   const runners: Array<{ destroy(): void }> = []
+  const hosts: Array<{ destroy(): void }> = []
   const doms: Array<{ destroy(): void }> = []
 
   afterEach(() => {
     cleanup()
     for (const dom of doms) dom.destroy()
+    for (const host of hosts) host.destroy()
     for (const runner of runners) runner.destroy()
     for (const store of stores) store.destroy()
-    doms.length = stores.length = runners.length = 0
+    doms.length = stores.length = runners.length = hosts.length = 0
     document.body.innerHTML = ''
     vi.unstubAllGlobals()
   })
@@ -94,9 +97,10 @@ describe('Opciones de producto', () => {
         runner.dispatch({ type: 'START_CHECKOUT' })
       },
     })
+    const session = createSessionStore({ publicKey: TEST_KEY, storage: memoryStorage() })
     const runner = createCheckoutRunner({
       store,
-      session: createSessionStore({ publicKey: TEST_KEY, storage: memoryStorage() }),
+      session,
       client: createClient('https://api.example.com', TEST_KEY),
       events,
       returnUrl: () => 'https://shop.example/',
@@ -104,7 +108,9 @@ describe('Opciones de producto', () => {
     })
     stores.push(store)
     runners.push(runner)
-    render(<App store={store} testMode={false} runner={runner} />)
+    const checkout = createTestHost({ store, session, events, runner })
+    hosts.push(checkout)
+    render(<App store={store} testMode={false} checkout={checkout} />)
     return { store, runner, events }
   }
 

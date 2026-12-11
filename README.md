@@ -69,8 +69,10 @@ bun run build:packages
 
 Eso genera:
 
-- `static/widget/opencarrito.js` (el widget que el servidor sirve en
-  `/static/widget/opencarrito.js`);
+- `static/widget/opencarrito.js` y `static/widget/opencarrito-checkout.js` (el
+  widget, en dos archivos que el servidor sirve en `/static/widget/`: la
+  entrada, que toda página carga, y el checkout, que la entrada descarga cuando
+  hace falta; ver [ADR-0014](docs/adr/0014-widget-en-dos-archivos.md));
 - `packages/astro/dist/` (la integración de Astro).
 
 Dentro de este repositorio, `examples/astro-basic` (y cualquier sitio del

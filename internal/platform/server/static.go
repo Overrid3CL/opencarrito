@@ -7,6 +7,13 @@ import (
 	"strings"
 )
 
+// staticMount es el montaje de /static/ que usan el router y sus pruebas. El prefijo se quita
+// sin la barra final para que staticHandler vea rutas como «/widget/opencarrito.js»; con
+// «/static/» quedaban sin barra inicial y las reglas de Cache-Control nunca coincidían.
+func staticMount(dir string) http.Handler {
+	return http.StripPrefix("/static", staticHandler(dir))
+}
+
 // staticHandler serves files from dir with pre-compressed brotli/gzip support
 // and long-lived caching for Vite's content-hashed build assets.
 func staticHandler(dir string) http.Handler {

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build && node -e \"require('node:fs').writeFileSync('../../static/widget/.gitkeep','')\" && node scripts/check-size.mjs",
+    "build": "vite build && vite build --mode checkout && node -e \"require('node:fs').writeFileSync('../../static/widget/.gitkeep','')\" && node scripts/check-size.mjs",
     "test": "vitest run",
     "lint": "tsc --noEmit"
   },
