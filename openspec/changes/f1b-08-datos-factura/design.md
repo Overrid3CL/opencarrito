@@ -7,7 +7,7 @@
 - La respuesta pública de un pedido (`Order`) trae totales, líneas y estado.
   **No** trae datos del comprador ni la dirección.
 - `internal/platform/rut` valida y normaliza un RUT. Después de
-  `f1b-07-despacho-por-zona`, `internal/platform/comunacl` resuelve una
+  `f1b-09-comunas`, `internal/platform/comunacl` resuelve una
   comuna dentro de su región y el widget tiene un selector de comuna
   alimentado por `GET /comunas`.
 - El paso Datos del widget guarda lo que escribe el comprador durante la

@@ -25,7 +25,8 @@ emisor; validar el RUT contra un registro externo; exigir factura sobre
 cierto monto; guardar los datos de factura de un comprador para la próxima
 compra; cambiar los datos de factura de un pedido ya creado.
 
-**Depende de:** `f1b-07-despacho-por-zona` (usa la lista de comunas).
+**Depende de:** `f1b-09-comunas` (usa la lista de comunas). No depende de
+variantes, cupones ni zonas: no toca la calculadora.
 
 ## Capabilities
 
