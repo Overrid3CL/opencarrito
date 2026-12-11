@@ -76,4 +76,4 @@
 - [x] 7.5 `openspec validate f1b-10-widget-en-dos-archivos --strict`.
 - [x] 7.6 En el PR: tamaño antes; tamaños después de los dos archivos;
       campos finales de `CheckoutDeps`.
-- [ ] 7.7 CI en verde.
+- [x] 7.7 CI en verde.

@@ -104,7 +104,7 @@ saliente `order.paid`.
 | Idempotencia | Notificaciones, retornos y reintentos repetidos no cambian el resultado. |
 | Aislamiento | Ninguna consulta cruza datos entre tiendas. Hay test por feature. |
 | Privacidad | Solo se piden los datos necesarios para vender y despachar. Los tokens no se registran en logs. |
-| Widget | Menos de 25 kB comprimido, no rompe los estilos del sitio, usable con teclado. |
+| Widget | Dos archivos: la entrada pesa menos de 18 kB comprimida y el checkout, que se carga bajo demanda, menos de 25 kB ([ADR-0014](adr/0014-widget-en-dos-archivos.md)). No rompe los estilos del sitio, usable con teclado. |
 | Operación | Un contenedor y un PostgreSQL. Migraciones al arrancar. |
 | Calidad | Cada change entra con tests y CI en verde. |
 
