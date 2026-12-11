@@ -6,7 +6,7 @@ Incluye lo esencial para arrancar: autenticación con **WorkOS AuthKit** (SSO, M
 
 ## Requisitos
 
-- Go 1.26.11+ (la directiva `go` de go.mod; si tu Go es más viejo, el toolchain se descarga solo)
+- Go 1.26.12+ (la directiva `go` de go.mod; si tu Go es más viejo, el toolchain se descarga solo)
 - [Bun](https://bun.sh/) 1.3+ (frontend en `web/`)
 - PostgreSQL (local o Docker)
 

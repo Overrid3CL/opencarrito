@@ -45,7 +45,7 @@ un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 
 Requisitos:
 
-- Go 1.26.11 (directiva `go` de `go.mod`)
+- Go 1.26.12 (directiva `go` de `go.mod`)
 - bun 1.3.11 (`packageManager` en `package.json`)
 - PostgreSQL 16
 
