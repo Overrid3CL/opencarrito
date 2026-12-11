@@ -515,7 +515,13 @@ describe('Checkout UI', () => {
   })
 
   it('Correo incompleto como ana@ muestra el error propio', async () => {
-    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => screen.getByLabelText('Correo'))
     fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@' } })
@@ -668,7 +674,13 @@ describe('Checkout UI', () => {
   })
 
   it('Volver desde el Resumen', async () => {
-    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
     await fillDetailsAndContinue()
     fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
     await waitFor(() => screen.getByLabelText('Correo'))
@@ -676,7 +688,13 @@ describe('Checkout UI', () => {
   })
 
   it('Anuncio del paso', async () => {
-    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
     await fillDetailsAndContinue()
     const titles = screen.getAllByRole('heading', { name: 'Resumen', level: 2 })
     const focusable = titles.find((node) => node.getAttribute('tabindex') === '-1')
