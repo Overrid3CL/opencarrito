@@ -21,7 +21,7 @@
 <td align="right" style="padding:8px 0;border-bottom:1px solid #e7e5e4;font-size:13px;color:#57534e;">Total</td>
 </tr>
 {{range .Lines}}<tr>
-<td style="padding:8px 0;border-bottom:1px solid #e7e5e4;">{{.Name}}</td>
+<td style="padding:8px 0;border-bottom:1px solid #e7e5e4;">{{.Name}}{{if .Options}}<br><span style="font-size:13px;color:#57534e;">{{.Options}}</span>{{end}}</td>
 <td align="right" style="padding:8px 0;border-bottom:1px solid #e7e5e4;">{{.Quantity}}</td>
 <td align="right" style="padding:8px 0;border-bottom:1px solid #e7e5e4;">{{clp .Total}}</td>
 </tr>

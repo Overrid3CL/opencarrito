@@ -68,7 +68,7 @@ describe('activateDOM', () => {
       'data-item-price': '12990',
     })
     element.click()
-    expect(store.getState().cart.lines).toEqual([{ ...polera, quantity: 1 }])
+    expect(store.getState().cart.lines).toEqual([{ ...polera, key: 'polera-negra', selected: {}, quantity: 1 }])
     expect(store.getState().open).toBe(true)
   })
 
@@ -80,7 +80,7 @@ describe('activateDOM', () => {
       'data-item-price': '12990',
     })
     element.click()
-    expect(store.getState().cart.lines).toEqual([{ ...polera, quantity: 1 }])
+    expect(store.getState().cart.lines).toEqual([{ ...polera, key: 'polera-negra', selected: {}, quantity: 1 }])
   })
 
   it('Clic en un elemento dentro del botón', () => {

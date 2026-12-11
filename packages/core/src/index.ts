@@ -3,14 +3,28 @@ export const VERSION = '0.0.0'
 export {
   ITEM_ID_PATTERN,
   MAX_LINES,
+  MAX_OPTIONS,
+  MAX_OPTION_NAME,
+  MAX_OPTION_VALUES,
   MAX_PRICE,
   MAX_QUANTITY,
   parseItemAttributes,
   validateItem,
 } from './item'
-export type { Item, ItemProblem, ParseResult } from './item'
+export type { Item, ItemOption, ItemProblem, OptionValue, ParseResult } from './item'
 
-export { addItem, count, emptyCart, removeItem, setQuantity, subtotal } from './cart'
+export {
+  addItem,
+  count,
+  emptyCart,
+  isComplete,
+  lineKey,
+  removeItem,
+  selectOption,
+  setQuantity,
+  subtotal,
+  unitPrice,
+} from './cart'
 export type { Cart, CartResult, Line } from './cart'
 
 export { formatCLP } from './money'
@@ -31,6 +45,7 @@ export type {
   Money,
   Order,
   OrderItem,
+  OrderItemOption,
   OrderPreview,
   OrderStatus,
   OrderTotals,
@@ -39,6 +54,7 @@ export type {
   Quote,
   QuoteRequest,
   Region,
+  RequestItem,
 } from './api-types'
 
 export {
@@ -47,6 +63,7 @@ export {
   buildOrderRequest,
   isOrderToken,
   orderFingerprint,
+  requestItems,
   validateCheckout,
 } from './checkout'
 export type { Customer, FieldErrors, Shipping } from './checkout'

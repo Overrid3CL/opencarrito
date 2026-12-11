@@ -2,7 +2,9 @@ import {
   applyCartProblems,
   applyPreview,
   buildOrderRequest,
+  isComplete,
   orderFingerprint,
+  requestItems,
   validateCheckout,
   type Cart,
   type CartInvalidItem,
@@ -104,8 +106,8 @@ export type MachineEvent =
   | { type: 'UPDATE_CART' }
   | { type: 'RETRY_PAY'; returnUrl: string }
   | { type: 'RETRY_QUOTE' }
-  | { type: 'QUOTE_LOADED'; quote: Quote }
-  | { type: 'QUOTE_FAILED'; error: ApiError }
+  | { type: 'QUOTE_LOADED'; quote: Quote; fingerprint: string }
+  | { type: 'QUOTE_FAILED'; error: ApiError; fingerprint: string }
   | { type: 'LOAD_RESULT'; token: string }
   | { type: 'POLL_ORDER' }
   | { type: 'RETRY_PAYMENT_IN_PROGRESS' }
@@ -149,18 +151,13 @@ export function initialCheckoutState(input: {
   }
 }
 
-export function quoteFingerprint(cart: Cart, method: 'delivery' | 'pickup'): string {
-  return JSON.stringify({
-    items: cart.lines.map((line) => ({ id: line.id, quantity: line.quantity })),
-    method,
-  })
+function quoteRequest(cart: Cart, method: 'delivery' | 'pickup'): QuoteRequest {
+  return { items: requestItems(cart), shipping: { method } }
 }
 
-function quoteRequest(cart: Cart, method: 'delivery' | 'pickup'): QuoteRequest {
-  return {
-    items: cart.lines.map((line) => ({ id: line.id, quantity: line.quantity })),
-    shipping: { method },
-  }
+/** Es el cuerpo de la petición: el runner lo calcula igual y así reconoce respuestas de un carrito viejo. */
+export function quoteFingerprint(cart: Cart, method: 'delivery' | 'pickup'): string {
+  return JSON.stringify(quoteRequest(cart, method))
 }
 
 function enterReview(
@@ -280,8 +277,26 @@ export function reduce(
   event: MachineEvent,
 ): { state: CheckoutState; effects: Effect[] } {
   switch (event.type) {
-    case 'CART_UPDATED':
+    case 'CART_UPDATED': {
+      // Mientras se envía el pedido, el carrito que se cobra es el que ya salió.
+      if (state.step === 'submitting' || state.step === 'redirecting') return ok(state)
+      if (state.step === 'review' || state.step === 'total-changed' || state.step === 'cart-invalid') {
+        const fresh = {
+          ...state,
+          cart: event.cart,
+          quote: null,
+          quoteFingerprint: null,
+          quoteStatus: 'idle' as const,
+          cartProblems: [],
+          preview: null,
+        }
+        if (event.cart.lines.length === 0 || !isComplete(event.cart)) {
+          return ok({ ...fresh, step: 'cart', notice: null }, [{ type: 'focusTitle' }])
+        }
+        return enterReview(fresh, { notice: null })
+      }
       return ok({ ...state, cart: event.cart })
+    }
 
     case 'SET_CUSTOMER':
       return ok({ ...state, customer: event.customer })
@@ -293,7 +308,7 @@ export function reduce(
       return ok({ ...state, gatewayId: event.gatewayId })
 
     case 'START_CHECKOUT': {
-      if (state.cart.lines.length === 0) return ok(state)
+      if (state.cart.lines.length === 0 || !isComplete(state.cart)) return ok(state)
       if (state.config) return beginDetails(state, state.config)
       return ok(
         { ...state, step: 'loading-config', panelOpen: true, notice: null },
@@ -376,6 +391,7 @@ export function reduce(
 
     case 'DETAILS_CONTINUE': {
       if (state.step !== 'details') return ok(state)
+      if (!isComplete(state.cart)) return ok({ ...state, step: 'cart', notice: null }, [{ type: 'focusTitle' }])
       const errors = validateCheckout(state.customer, state.shipping)
       if (Object.keys(errors).length > 0) return ok({ ...state, fieldErrors: errors })
       return enterReview(
@@ -435,8 +451,7 @@ export function reduce(
 
     case 'QUOTE_LOADED': {
       if (state.step !== 'review' || state.quoteStatus !== 'loading') return ok(state)
-      const fingerprint = quoteFingerprint(state.cart, state.shipping.method)
-      if (state.quoteFingerprint !== fingerprint) return ok(state)
+      if (state.quoteFingerprint !== event.fingerprint) return ok(state)
       return ok({
         ...state,
         quote: event.quote,
@@ -446,7 +461,7 @@ export function reduce(
     }
 
     case 'QUOTE_FAILED':
-      return handleQuoteFailed(state, event.error)
+      return handleQuoteFailed(state, event.error, event.fingerprint)
 
     case 'RETRY_PAY': {
       // «Intentar de nuevo» nunca inicia el pago solo: lleva al Resumen.
@@ -583,8 +598,9 @@ export function reduce(
   }
 }
 
-function handleQuoteFailed(state: CheckoutState, error: ApiError) {
+function handleQuoteFailed(state: CheckoutState, error: ApiError, fingerprint: string) {
   if (state.step !== 'review' || state.quoteStatus !== 'loading') return ok(state)
+  if (state.quoteFingerprint !== fingerprint) return ok(state)
 
   if (error.kind === 'api' && error.code === 'cart_invalid') {
     return ok(

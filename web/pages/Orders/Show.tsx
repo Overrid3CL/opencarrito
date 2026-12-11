@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatCLP } from '@/lib/clp'
 import { formatQuotationDateTime } from '@/lib/format-datetime'
+import { chosenOptionsText, type ChosenOption } from '@/lib/product-options'
 import {
   NO_PAYMENTS_MESSAGE,
   TEST_ORDER_NOTICE,
@@ -28,6 +29,7 @@ type Item = {
   name: string
   unitPrice: number
   quantity: number
+  options: ChosenOption[]
   total: number
   imageUrl: string
   url: string
@@ -177,8 +179,14 @@ function Show({ order, payments }: Props) {
               </thead>
               <tbody>
                 {order.items.map((item) => (
-                  <tr key={item.id} className={tableDataRowClassName}>
-                    <td className="px-3 py-2">{item.name}</td>
+                  // El mismo producto puede ir en varias líneas; lo elegido las distingue.
+                  <tr key={`${item.id}|${chosenOptionsText(item.options)}`} className={tableDataRowClassName}>
+                    <td className="px-3 py-2">
+                      {item.name}
+                      {item.options.length > 0 ? (
+                        <p className="text-xs text-muted-foreground">{chosenOptionsText(item.options)}</p>
+                      ) : null}
+                    </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {formatCLP(item.unitPrice)}
                     </td>

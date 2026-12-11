@@ -11,6 +11,8 @@ function item(
     description?: string
     maxQuantity?: number
     url?: string
+    options?: import('@opencarrito/core').ItemOption[]
+    selected?: Record<string, string>
   },
 ): Found {
   return { file, item: partial }
@@ -75,5 +77,66 @@ describe('mergeFound', () => {
     expect(conflicts).toEqual([])
     expect(products).toHaveLength(1)
     expect(products[0]?.description).toBe('primera')
+  })
+
+  const talla = (delta: number) => [
+    {
+      name: 'Talla',
+      values: [
+        { name: 'S', price_delta: 0 },
+        { name: 'XL', price_delta: delta },
+      ],
+    },
+  ]
+
+  it('Producto con opciones: el catálogo las trae', () => {
+    const { products, conflicts } = mergeFound([
+      item('index.html', { id: 'poleron-gris', name: 'Polerón', price: 24990, options: talla(2000) }),
+    ])
+    expect(conflicts).toEqual([])
+    expect(products[0]?.options).toEqual(talla(2000))
+  })
+
+  it('Opciones contradictorias: conflicto con ambos archivos', () => {
+    const { products, conflicts } = mergeFound([
+      item('index.html', { id: 'poleron-gris', name: 'Polerón', price: 24990, options: talla(2000) }),
+      item('productos/poleron-gris/index.html', {
+        id: 'poleron-gris',
+        name: 'Polerón',
+        price: 24990,
+        options: talla(2500),
+      }),
+    ])
+    expect(products).toEqual([])
+    expect(conflicts).toHaveLength(1)
+    expect(conflicts[0]?.id).toBe('poleron-gris')
+    expect(conflicts[0]?.field).toBe('options')
+    expect(conflicts[0]?.values.map((value) => value.file).sort()).toEqual([
+      'index.html',
+      'productos/poleron-gris/index.html',
+    ])
+  })
+
+  it('Opciones declaradas en un botón y no en otro también contradicen', () => {
+    const { conflicts } = mergeFound([
+      item('a.html', { id: 'x', name: 'X', price: 1000, options: talla(0) }),
+      item('b.html', { id: 'x', name: 'X', price: 1000 }),
+    ])
+    expect(conflicts.map((conflict) => conflict.field)).toEqual(['options'])
+  })
+
+  it('Distinta selección en cada página: un solo producto y sin selected', () => {
+    const { products, conflicts } = mergeFound([
+      item('a.html', { id: 'x', name: 'X', price: 1000, options: talla(2000), selected: { Talla: 'S' } }),
+      item('b.html', { id: 'x', name: 'X', price: 1000, options: talla(2000), selected: { Talla: 'XL' } }),
+    ])
+    expect(conflicts).toEqual([])
+    expect(products).toHaveLength(1)
+    expect(products[0]).not.toHaveProperty('selected')
+  })
+
+  it('Producto sin opciones: sin el campo options', () => {
+    const { products } = mergeFound([item('a.html', { id: 'x', name: 'X', price: 1000 })])
+    expect(products[0]).not.toHaveProperty('options')
   })
 })

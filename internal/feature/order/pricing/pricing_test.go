@@ -33,10 +33,10 @@ func TestValidacionDelCarrito_ProductoInexistenteYCantidadExcedida(t *testing.T)
 	if len(problems) != 2 {
 		t.Fatalf("problemas %+v", problems)
 	}
-	if problems[0].ID != "polera-roja" || problems[0].Code != "not_found" || problems[0].MaxQuantity != 0 {
+	if problems[0].ID != "polera-roja" || problems[0].Code != "not_found" || problems[0].MaxQuantity != 0 || problems[0].Index != 0 {
 		t.Fatalf("primero %+v", problems[0])
 	}
-	if problems[1].ID != "polera-negra" || problems[1].Code != "max_quantity_exceeded" || problems[1].MaxQuantity != 5 {
+	if problems[1].ID != "polera-negra" || problems[1].Code != "max_quantity_exceeded" || problems[1].MaxQuantity != 5 || problems[1].Index != 1 {
 		t.Fatalf("segundo %+v", problems[1])
 	}
 }
@@ -56,13 +56,14 @@ func TestValidacionDelCarrito_ProductoRepetido(t *testing.T) {
 	if result.Lines != nil || result.Totals.Total != 0 {
 		t.Fatal("con problemas no hay resultado")
 	}
-	if len(problems) != 1 || problems[0].ID != "polera-negra" || problems[0].Code != "duplicated" {
+	if len(problems) != 1 || problems[0].ID != "polera-negra" || problems[0].Code != "duplicated" || problems[0].Index != 0 {
 		t.Fatalf("problemas %+v", problems)
 	}
 }
 
-func TestValidacionDelCarrito_RepetidoNoEvaluaNadaMas(t *testing.T) {
-	// El id no existe, pero está repetido: un solo duplicated, en la primera aparición.
+// Con variantes un producto inexistente se informa como not_found aunque venga
+// repetido (antes salía duplicated): el catálogo se consulta primero.
+func TestValidacionDelCarrito_InexistenteRepetidoEsNotFound(t *testing.T) {
 	_, problems, err := pricing.Compute(pricing.Input{
 		Lines: []pricing.Line{
 			{ProductID: "polera-roja", Quantity: 1},
@@ -78,10 +79,10 @@ func TestValidacionDelCarrito_RepetidoNoEvaluaNadaMas(t *testing.T) {
 	if len(problems) != 2 {
 		t.Fatalf("problemas %+v", problems)
 	}
-	if problems[0].Code != "duplicated" || problems[0].ID != "polera-roja" {
+	if problems[0].Code != "not_found" || problems[0].ID != "polera-roja" || problems[0].Index != 0 {
 		t.Fatalf("primero %+v", problems[0])
 	}
-	if problems[1].Code != "max_quantity_exceeded" || problems[1].ID != "polera-negra" {
+	if problems[1].Code != "max_quantity_exceeded" || problems[1].ID != "polera-negra" || problems[1].Index != 1 {
 		t.Fatalf("segundo %+v", problems[1])
 	}
 }
@@ -96,7 +97,7 @@ func TestValidacionDelCarrito_ProductoArchivado(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(problems) != 1 || problems[0].Code != "not_found" || problems[0].ID != "polera-negra" {
+	if len(problems) != 1 || problems[0].Code != "not_found" || problems[0].ID != "polera-negra" || problems[0].Index != 0 {
 		t.Fatalf("problemas %+v", problems)
 	}
 }

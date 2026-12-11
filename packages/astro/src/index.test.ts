@@ -199,5 +199,116 @@ describe('integración Astro', () => {
 
     await expect(readFile(join(otherCwd, '.opencarrito/catalog.json'), 'utf8')).rejects.toThrow()
   }, 120_000)
+
+  const poleron = (attrs: string) =>
+    `<button class="opencarrito-add-item" data-item-id="poleron-gris" data-item-name="Polerón gris" data-item-price="24990" ${attrs}>Agregar</button>`
+  const declared = JSON.stringify([{ name: 'Talla', values: ['S', { name: 'XL', price_delta: 2000 }] }])
+  const page = (body: string) => `---
+---
+<html><body>${body}</body></html>`
+
+  async function buildSite(
+    pages: Record<string, string>,
+    onBody?: (body: string) => void,
+  ): Promise<{ root: string; logs: string }> {
+    const server = createServer((req, res) => {
+      const chunks: Buffer[] = []
+      req.on('data', (chunk: Buffer) => chunks.push(chunk))
+      req.on('end', () => {
+        onBody?.(Buffer.concat(chunks).toString('utf8'))
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ data: { created: 1, updated: 0, unchanged: 0, archived: 0, total: 1 } }))
+      })
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const addr = server.address()
+    if (!addr || typeof addr === 'string') throw new Error('sin puerto')
+    const root = await makeSite({ apiUrl: `http://127.0.0.1:${addr.port}`, sync: 'auto', pages })
+    const prev = process.env.OPENCARRITO_SECRET_KEY
+    process.env.OPENCARRITO_SECRET_KEY = secret
+    const cwd = process.cwd()
+    let logs = ''
+    const realWrite = process.stderr.write.bind(process.stderr)
+    const realOut = process.stdout.write.bind(process.stdout)
+    const capture = (chunk: unknown) => {
+      logs += String(chunk)
+      return true
+    }
+    process.stderr.write = capture as typeof process.stderr.write
+    process.stdout.write = capture as typeof process.stdout.write
+    try {
+      process.chdir(root)
+      await build({ root, logLevel: 'error' })
+    } catch (error) {
+      logs += `\n${String(error)}`
+      throw Object.assign(new Error(logs), { logs })
+    } finally {
+      process.stderr.write = realWrite
+      process.stdout.write = realOut
+      process.chdir(cwd)
+      if (prev === undefined) delete process.env.OPENCARRITO_SECRET_KEY
+      else process.env.OPENCARRITO_SECRET_KEY = prev
+      await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())))
+    }
+    return { root, logs }
+  }
+
+  it('Producto con opciones: el catálogo y la sincronización las traen, sin selected', async () => {
+    let sent = ''
+    const { root } = await buildSite(
+      {
+        'index.astro': page(poleron(`data-item-options='${declared}' data-item-selected='{"Talla":"XL"}'`)),
+        'otra.astro': page(poleron(`data-item-options='${declared}'`)),
+      },
+      (body) => {
+        sent = body
+      },
+    )
+    const expected = [
+      {
+        name: 'Talla',
+        values: [
+          { name: 'S', price_delta: 0 },
+          { name: 'XL', price_delta: 2000 },
+        ],
+      },
+    ]
+    const catalog = JSON.parse(await readFile(join(root, '.opencarrito/catalog.json'), 'utf8'))
+    expect(catalog.products).toEqual([
+      { id: 'poleron-gris', name: 'Polerón gris', price: 24990, options: expected },
+    ])
+    expect(JSON.parse(sent).products).toEqual(catalog.products)
+    expect(sent).not.toContain('selected')
+  }, 120_000)
+
+  it('Producto sin opciones: sin el campo options', async () => {
+    const { root } = await buildSite({ 'index.astro': page(poleron('')) })
+    const catalog = JSON.parse(await readFile(join(root, '.opencarrito/catalog.json'), 'utf8'))
+    expect(catalog.products[0]).not.toHaveProperty('options')
+  }, 120_000)
+
+  it('Opciones contradictorias: la compilación falla y nombra producto, campo y archivos', async () => {
+    const other = JSON.stringify([{ name: 'Talla', values: ['S', { name: 'XL', price_delta: 2500 }] }])
+    const failure = await buildSite({
+      'index.astro': page(poleron(`data-item-options='${declared}'`)),
+      'producto.astro': page(poleron(`data-item-options='${other}'`)),
+    }).catch((error: Error) => error)
+    expect(failure).toBeInstanceOf(Error)
+    const message = (failure as Error).message
+    expect(message).toContain('poleron-gris.options')
+    expect(message).toContain('index.html')
+    expect(message).toContain('producto/index.html')
+  }, 120_000)
+
+  it('JSON ilegible: la compilación falla y nombra archivo, producto y atributo', async () => {
+    const failure = await buildSite({
+      'index.astro': page(poleron(`data-item-options='Talla: S, M'`)),
+    }).catch((error: Error) => error)
+    expect(failure).toBeInstanceOf(Error)
+    const message = (failure as Error).message
+    expect(message).toContain('index.html')
+    expect(message).toContain('poleron-gris')
+    expect(message).toContain('data-item-options')
+  }, 120_000)
 })
 

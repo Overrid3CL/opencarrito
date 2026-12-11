@@ -54,6 +54,7 @@ type catalogProductBody struct {
 	ImageURL    string          `json:"image_url"`
 	Description string          `json:"description"`
 	MaxQuantity json.RawMessage `json:"max_quantity"`
+	Options     json.RawMessage `json:"options"`
 }
 
 // parseCatalog lee y valida el cuerpo de PUT /catalog. No escribe nada.
@@ -172,12 +173,14 @@ func parseProduct(raw json.RawMessage, i int, fields *validationError) (catalog.
 	if !maxOK {
 		fields.add(fieldPath(i, "max_quantity"), "La cantidad máxima debe ser un entero entre 1 y 999.")
 	}
+	options := parseOptions(body.Options, i, price, priceOK, fields)
 	if len(fields.Fields) > before {
 		return catalog.Product{}, false
 	}
 	return catalog.Product{
 		ID: id, Name: name, Price: price, URL: strings.TrimSpace(body.URL),
 		ImageURL: strings.TrimSpace(body.ImageURL), Description: description, MaxQuantity: maxQ,
+		Options: options,
 	}, true
 }
 

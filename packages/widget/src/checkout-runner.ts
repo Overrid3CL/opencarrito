@@ -71,11 +71,14 @@ export function createCheckoutRunner(options: {
           })
           break
         case 'createQuote':
-          void options.client.createQuote(effect.body).then((result) => {
-            if (destroyed) return
-            if (result.ok) dispatch({ type: 'QUOTE_LOADED', quote: result.data })
-            else dispatch({ type: 'QUOTE_FAILED', error: result.error })
-          })
+          {
+            const fingerprint = JSON.stringify(effect.body)
+            void options.client.createQuote(effect.body).then((result) => {
+              if (destroyed) return
+              if (result.ok) dispatch({ type: 'QUOTE_LOADED', quote: result.data, fingerprint })
+              else dispatch({ type: 'QUOTE_FAILED', error: result.error, fingerprint })
+            })
+          }
           break
         case 'createOrder':
           void options.client.createOrder(effect.body).then((result) => {
@@ -149,18 +152,17 @@ export function createCheckoutRunner(options: {
 
   function syncCart(cart: Cart) {
     const current = options.store.getState().cart
-    const currentIds = new Set(current.lines.map((line) => line.id))
-    const nextIds = new Set(cart.lines.map((line) => line.id))
-    for (const id of currentIds) {
-      if (!nextIds.has(id)) options.store.remove(id)
+    const nextKeys = new Set(cart.lines.map((line) => line.key))
+    for (const line of current.lines) {
+      if (!nextKeys.has(line.key)) options.store.remove(line.key)
     }
     for (const line of cart.lines) {
-      const existing = current.lines.find((item) => item.id === line.id)
+      const existing = current.lines.find((item) => item.key === line.key)
       if (!existing) {
-        const { quantity, ...item } = line
+        const { quantity, key: _key, ...item } = line
         options.store.add(item, quantity)
       } else if (existing.quantity !== line.quantity) {
-        options.store.setQuantity(line.id, line.quantity)
+        options.store.setQuantity(line.key, line.quantity)
       }
     }
   }
@@ -176,6 +178,7 @@ export function createCheckoutRunner(options: {
     if (event.type === 'CART_UPDATED') {
       const result = reduce(state, event)
       setState(result.state)
+      runEffects(result.effects)
       return
     }
     const result = reduce(state, event)
@@ -197,7 +200,7 @@ export function createCheckoutRunner(options: {
         const other = state.cart.lines[index]
         return (
           other &&
-          other.id === line.id &&
+          other.key === line.key &&
           other.quantity === line.quantity &&
           other.price === line.price &&
           other.name === line.name

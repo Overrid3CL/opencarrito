@@ -1,12 +1,16 @@
+/** Mismo formato que `data-item-options`: un valor es un nombre o `{ name, price_delta }`. */
+export type ProductOption = { name: string; values: (string | { name: string; price_delta: number })[] }
+
 export type Product = {
   id: string
   name: string
   price: number
   description: string
   color: string
+  options?: ProductOption[]
 }
 
-/** Tres productos inventados solo para el ejemplo (sin imágenes de terceros). */
+/** Cuatro productos inventados solo para el ejemplo (sin imágenes de terceros). */
 export const products: Product[] = [
   {
     id: 'cuaderno-lino',
@@ -28,6 +32,17 @@ export const products: Product[] = [
     price: 3990,
     description: '30 cm, bordes biselados. Grabado en milímetros y pulgadas.',
     color: '#6b7c8a',
+  },
+  {
+    id: 'bolso-lona',
+    name: 'Bolso de lona',
+    price: 14990,
+    description: 'Lona encerada con correa ajustable. Elige tamaño y color.',
+    color: '#8a6d3b',
+    options: [
+      { name: 'Tamaño', values: ['Chico', { name: 'Grande', price_delta: 3000 }] },
+      { name: 'Color', values: ['Natural', { name: 'Grafito', price_delta: 1000 }] },
+    ],
   },
 ]
 

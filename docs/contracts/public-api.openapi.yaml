@@ -471,6 +471,36 @@ components:
                 type: string
                 examples: [Flow]
 
+    CartItem:
+      type: object
+      required: [id, quantity]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999
+        options:
+          type: object
+          description: |
+            Opciones elegidas: nombre de la opción → valor. Opcional. Si el
+            producto tiene opciones hay que elegir todas y solo esas; el
+            servidor toma los modificadores del catálogo, nunca de esta
+            petición. Una forma distinta (arreglo, valores que no son texto,
+            más de 5 opciones, textos de más de 50 caracteres) responde
+            `validation_failed` con la clave `items[i].options`.
+          maxProperties: 5
+          additionalProperties:
+            type: string
+            maxLength: 50
+          examples:
+            - Talla: XL
+              Estampado: Con estampado
+
     CreateOrderRequest:
       type: object
       required: [items, customer, shipping, expected_total]
@@ -480,20 +510,9 @@ components:
           type: array
           minItems: 1
           maxItems: 100
-          description: No se admite el mismo `id` dos veces.
+          description: No se admite la misma combinación de `id` y `options` dos veces.
           items:
-            type: object
-            required: [id, quantity]
-            additionalProperties: false
-            properties:
-              id:
-                type: string
-                minLength: 1
-                maxLength: 100
-              quantity:
-                type: integer
-                minimum: 1
-                maximum: 999
+            $ref: "#/components/schemas/CartItem"
         customer:
           type: object
           required: [email, name]
@@ -546,18 +565,43 @@ components:
             - $ref: "#/components/schemas/Money"
           description: Total que el widget le mostró al comprador.
 
+    OrderItemOption:
+      type: object
+      required: [name, value, price_delta]
+      properties:
+        name:
+          type: string
+          description: Nombre de la opción («Talla»).
+        value:
+          type: string
+          description: Valor elegido («XL»).
+        price_delta:
+          type: integer
+          format: int64
+          description: Modificador de precio aplicado al precio unitario. Puede ser negativo.
+
     OrderItem:
       type: object
-      required: [id, name, unit_price, quantity, total]
+      required: [id, name, unit_price, quantity, options, total]
       properties:
         id:
           type: string
         name:
           type: string
         unit_price:
-          $ref: "#/components/schemas/Money"
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          description: Precio del catálogo más los modificadores de `options`.
         quantity:
           type: integer
+        options:
+          type: array
+          description: |
+            Opciones elegidas, en el orden de las opciones del producto. Arreglo
+            vacío si el producto no tiene opciones. En un pedido quedan guardadas:
+            un cambio posterior del catálogo no las altera.
+          items:
+            $ref: "#/components/schemas/OrderItemOption"
         total:
           $ref: "#/components/schemas/Money"
         image_url:
@@ -597,18 +641,7 @@ components:
           minItems: 1
           maxItems: 100
           items:
-            type: object
-            required: [id, quantity]
-            additionalProperties: false
-            properties:
-              id:
-                type: string
-                minLength: 1
-                maxLength: 100
-              quantity:
-                type: integer
-                minimum: 1
-                maximum: 999
+            $ref: "#/components/schemas/CartItem"
         shipping:
           type: object
           required: [method]
@@ -740,16 +773,30 @@ components:
                   type: array
                   items:
                     type: object
-                    required: [id, code]
+                    required: [id, code, index]
                     properties:
                       id:
                         type: string
                       code:
                         type: string
-                        enum: [not_found, duplicated, max_quantity_exceeded]
+                        description: |
+                          - `not_found`: el producto no existe o está archivado.
+                          - `options_invalid`: a la línea le falta elegir una opción,
+                            le sobra una o el valor no existe.
+                          - `duplicated`: el mismo producto con las mismas opciones
+                            en más de una línea.
+                          - `max_quantity_exceeded`: la suma de las cantidades de
+                            todas las líneas del producto supera su máximo.
+                        enum: [not_found, options_invalid, duplicated, max_quantity_exceeded]
                       max_quantity:
                         type: integer
                         description: Solo con `max_quantity_exceeded`.
+                      index:
+                        type: integer
+                        minimum: 0
+                        description: |
+                          Posición en `items` de la primera línea afectada. La lista
+                          viene ordenada por `index`.
 
     TotalChangedError:
       type: object

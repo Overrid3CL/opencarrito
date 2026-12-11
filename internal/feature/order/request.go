@@ -1,6 +1,7 @@
 package order
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -37,8 +38,36 @@ type quoteBody struct {
 }
 
 type itemBody struct {
-	ID       string `json:"id"`
-	Quantity int    `json:"quantity"`
+	ID       string          `json:"id"`
+	Quantity int             `json:"quantity"`
+	Options  json.RawMessage `json:"options"`
+}
+
+const (
+	maxItemOptions   = 5
+	maxItemOptionLen = 50
+)
+
+// parseItemOptions lee items[i].options: un objeto de hasta 5 cadenas de hasta
+// 50 caracteres. Ausente o null es «sin opciones». Otra forma devuelve ok=false.
+func parseItemOptions(raw json.RawMessage) (map[string]string, bool) {
+	s := bytes.TrimSpace(raw)
+	if len(s) == 0 || string(s) == "null" {
+		return nil, true
+	}
+	var generic map[string]any
+	if err := json.Unmarshal(s, &generic); err != nil || len(generic) > maxItemOptions {
+		return nil, false
+	}
+	out := make(map[string]string, len(generic))
+	for k, v := range generic {
+		str, isString := v.(string)
+		if !isString || utf8.RuneCountInString(k) > maxItemOptionLen || utf8.RuneCountInString(str) > maxItemOptionLen {
+			return nil, false
+		}
+		out[k] = str
+	}
+	return out, true
 }
 
 type customerBody struct {
@@ -157,7 +186,11 @@ func validateItems(raw []itemBody, fields map[string]string) []pricing.Line {
 		if it.Quantity < 1 || it.Quantity > 999 {
 			fields[prefix+".quantity"] = "La cantidad debe ser un entero entre 1 y 999."
 		}
-		items = append(items, pricing.Line{ProductID: it.ID, Quantity: it.Quantity})
+		opts, ok := parseItemOptions(it.Options)
+		if !ok {
+			fields[prefix+".options"] = "Las opciones deben ser un objeto de hasta 5 textos de hasta 50 caracteres."
+		}
+		items = append(items, pricing.Line{ProductID: it.ID, Quantity: it.Quantity, Options: opts})
 	}
 	return items
 }

@@ -1,3 +1,4 @@
+import type { ItemOption } from '@opencarrito/core'
 import type { Found } from './scan'
 
 export type CatalogProduct = {
@@ -8,16 +9,22 @@ export type CatalogProduct = {
   image_url?: string
   description?: string
   max_quantity?: number
+  options?: ItemOption[]
 }
 
 export type Conflict = {
   id: string
-  field: 'name' | 'price' | 'maxQuantity'
+  field: 'name' | 'price' | 'maxQuantity' | 'options'
   values: { file: string; value: string }[]
 }
 
 function maxQuantityKey(value: number | undefined): string {
   return value === undefined ? '' : String(value)
+}
+
+/** Forma normalizada y ordenada: dos botones coinciden si declaran lo mismo en el mismo orden. */
+function optionsKey(options: ItemOption[] | undefined): string {
+  return options?.length ? JSON.stringify(options) : ''
 }
 
 /** Fusiona botones encontrados en un catálogo; detecta contradicciones. */
@@ -36,6 +43,7 @@ export function mergeFound(found: Found[]): {
     name: string
     price: number
     maxQuantity?: number
+    options?: ItemOption[]
     url?: string
     image?: string
     description?: string
@@ -43,6 +51,7 @@ export function mergeFound(found: Found[]): {
     nameValues: { file: string; value: string }[]
     priceValues: { file: string; value: string }[]
     maxValues: { file: string; value: string }[]
+    optionValues: { file: string; value: string }[]
   }
 
   const byId = new Map<string, Acc>()
@@ -55,6 +64,7 @@ export function mergeFound(found: Found[]): {
         name: entry.item.name,
         price: entry.item.price,
         maxQuantity: entry.item.maxQuantity,
+        options: entry.item.options,
         url: entry.item.url,
         image: entry.item.image,
         description: entry.item.description,
@@ -62,6 +72,7 @@ export function mergeFound(found: Found[]): {
         nameValues: [{ file: entry.file, value: entry.item.name }],
         priceValues: [{ file: entry.file, value: String(entry.item.price) }],
         maxValues: [{ file: entry.file, value: maxQuantityKey(entry.item.maxQuantity) }],
+        optionValues: [{ file: entry.file, value: optionsKey(entry.item.options) }],
       })
       continue
     }
@@ -73,6 +84,7 @@ export function mergeFound(found: Found[]): {
       file: entry.file,
       value: maxQuantityKey(entry.item.maxQuantity),
     })
+    existing.optionValues.push({ file: entry.file, value: optionsKey(entry.item.options) })
   }
 
   const conflicts: Conflict[] = []
@@ -94,7 +106,12 @@ export function mergeFound(found: Found[]): {
       conflicts.push({ id, field: 'maxQuantity', values: acc.maxValues })
     }
 
-    if (nameSet.size > 1 || priceSet.size > 1 || maxSet.size > 1) {
+    const optionSet = new Set(acc.optionValues.map((v) => v.value))
+    if (optionSet.size > 1) {
+      conflicts.push({ id, field: 'options', values: acc.optionValues })
+    }
+
+    if (nameSet.size > 1 || priceSet.size > 1 || maxSet.size > 1 || optionSet.size > 1) {
       continue
     }
 
@@ -107,6 +124,7 @@ export function mergeFound(found: Found[]): {
     if (acc.image !== undefined) product.image_url = acc.image
     if (acc.description !== undefined) product.description = acc.description
     if (acc.maxQuantity !== undefined) product.max_quantity = acc.maxQuantity
+    if (acc.options?.length) product.options = acc.options
     products.push(product)
   }
 

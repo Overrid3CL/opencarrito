@@ -46,13 +46,57 @@ describe('createStore', () => {
     return { store, events }
   }
 
+  const poleron: Item = {
+    id: 'poleron-gris',
+    name: 'Polerón gris',
+    price: 24990,
+    options: [{ name: 'Talla', values: [{ name: 'M', price_delta: 0 }, { name: 'XL', price_delta: 2000 }] }],
+  }
+
+  it('Recarga conserva lo elegido', () => {
+    const storage = memoryStorage()
+    const first = openStore(TEST_KEY, storage)
+    first.store.add(poleron, 1)
+    first.store.select('poleron-gris#[null]', 'Talla', 'XL')
+    first.store.destroy()
+    const second = openStore(TEST_KEY, storage)
+    expect(second.store.getState().cart.lines[0]?.selected).toEqual({ Talla: 'XL' })
+    expect(second.store.getState().cart.lines[0]?.key).toBe('poleron-gris#["XL"]')
+  })
+
+  it('Elegir emite item.updated y cart.changed con la clave nueva', () => {
+    const { store, events } = openStore(TEST_KEY)
+    const updated = vi.fn()
+    const changed = vi.fn()
+    events.on('item.updated', updated)
+    events.on('cart.changed', changed)
+    store.add(poleron, 2)
+    changed.mockClear()
+    store.select('poleron-gris#[null]', 'Talla', 'XL')
+    expect(updated).toHaveBeenCalledTimes(1)
+    expect(updated.mock.calls[0]?.[0]).toMatchObject({
+      item: { id: 'poleron-gris', key: 'poleron-gris#["XL"]', selected: { Talla: 'XL' } },
+      quantity: 2,
+    })
+    expect(changed).toHaveBeenCalledTimes(1)
+  })
+
+  it('Elegir lo mismo no emite nada', () => {
+    const { store, events } = openStore(TEST_KEY)
+    store.add({ ...poleron, selected: { Talla: 'XL' } }, 1)
+    const changed = vi.fn()
+    events.on('cart.changed', changed)
+    store.select('poleron-gris#["XL"]', 'Talla', 'XL')
+    expect(changed).not.toHaveBeenCalled()
+  })
+
   it('Recarga', () => {
     const storage = memoryStorage()
     const first = openStore(TEST_KEY, storage)
     first.store.add(polera, 1)
     first.store.destroy()
     const second = openStore(TEST_KEY, storage)
-    expect(second.store.getState().cart.lines).toEqual([{ ...polera, quantity: 1 }])
+    expect(second.store.getState().cart.lines).toEqual([{ ...polera, key: 'polera-negra', selected: {}, quantity: 1 }])
   })
 
   it('Otra pestaña', () => {
@@ -65,7 +109,7 @@ describe('createStore', () => {
     const saved = serialize(addItem({ lines: [] }, polera, 1).cart)
     storage.setItem(storageKey(TEST_KEY), saved)
     window.dispatchEvent(new StorageEvent('storage', { key: storageKey(TEST_KEY), newValue: saved }))
-    expect(store.getState().cart.lines).toEqual([{ ...polera, quantity: 1 }])
+    expect(store.getState().cart.lines).toEqual([{ ...polera, key: 'polera-negra', selected: {}, quantity: 1 }])
     expect(changed).toHaveBeenCalledTimes(1)
     expect(added).not.toHaveBeenCalled()
   })
@@ -116,7 +160,7 @@ describe('createStore', () => {
     }).not.toThrow()
     expect(store.getState().cart.lines).toEqual([])
     store.add(polera, 2)
-    expect(store.getState().cart.lines).toEqual([{ ...polera, quantity: 2 }])
+    expect(store.getState().cart.lines).toEqual([{ ...polera, key: 'polera-negra', selected: {}, quantity: 2 }])
     expect(reads).toBe(1)
     expect(writes).toBe(0)
 
@@ -155,7 +199,7 @@ describe('createStore', () => {
 
   it('Cualquier cambio', () => {
     const expected = {
-      items: [{ ...polera, quantity: 2 }],
+      items: [{ ...polera, key: 'polera-negra', selected: {}, quantity: 2 }],
       count: 2,
       subtotal: 25980,
     }

@@ -15,6 +15,13 @@ type orderItemDTO struct {
 	Total     amount.Minor `json:"total"`
 	ImageURL  string       `json:"image_url"`
 	URL       string       `json:"url"`
+	Options   []optionDTO  `json:"options"`
+}
+
+type optionDTO struct {
+	Name       string `json:"name"`
+	Value      string `json:"value"`
+	PriceDelta int64  `json:"price_delta"`
 }
 
 type orderDTO struct {
@@ -64,6 +71,7 @@ type itemProblemDTO struct {
 	ID          string `json:"id"`
 	Code        string `json:"code"`
 	MaxQuantity int    `json:"max_quantity,omitempty"`
+	Index       int    `json:"index"`
 }
 
 func toOrderDTO(o Order, lastPayment string, hasLast bool) orderDTO {
@@ -93,7 +101,17 @@ func toItemDTO(ln pricing.PricedLine) orderItemDTO {
 	return orderItemDTO{
 		ID: ln.ProductID, Name: ln.Name, UnitPrice: ln.UnitPrice,
 		Quantity: ln.Quantity, Total: ln.Total, ImageURL: ln.ImageURL, URL: ln.URL,
+		Options: toOptionDTOs(ln.Options),
 	}
+}
+
+// toOptionDTOs nunca devuelve nil: el contrato siempre trae `options`.
+func toOptionDTOs(in []pricing.ChosenOption) []optionDTO {
+	out := make([]optionDTO, len(in))
+	for i, o := range in {
+		out[i] = optionDTO{Name: o.Name, Value: o.Value, PriceDelta: o.PriceDelta}
+	}
+	return out
 }
 
 func toPreview(e *TotalChangedError) previewDTO {

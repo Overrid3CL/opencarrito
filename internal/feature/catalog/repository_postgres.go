@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -12,6 +13,17 @@ import (
 )
 
 const upsertBatch = 500
+
+// productColumns es el orden que espera scanProduct.
+const productColumns = `product_id, name, price, url, image_url, description, max_quantity, options, archived_at, updated_at`
+
+// nonNilOptions evita guardar `null` cuando el producto no tiene opciones.
+func nonNilOptions(o []Option) []Option {
+	if o == nil {
+		return []Option{}
+	}
+	return o
+}
 
 type PostgresRepository struct{ db *sql.DB }
 
@@ -25,7 +37,7 @@ func (r *PostgresRepository) begin(ctx context.Context) (*sql.Tx, error) {
 
 func (r *PostgresRepository) loadAll(ctx context.Context, tx *sql.Tx, orgID string) (map[string]Product, error) {
 	rows, err := tx.QueryContext(ctx, `
-		SELECT product_id, name, price, url, image_url, description, max_quantity, archived_at, updated_at
+		SELECT `+productColumns+`
 		FROM catalog_products WHERE org_id = $1`, orgID)
 	if err != nil {
 		return nil, err
@@ -49,10 +61,15 @@ func scanProduct(s rowScanner) (Product, error) {
 		p        Product
 		price    int64
 		maxQ     sql.NullInt64
+		options  []byte
 		archived sql.NullTime
 	)
-	if err := s.Scan(&p.ID, &p.Name, &price, &p.URL, &p.ImageURL, &p.Description, &maxQ, &archived, &p.UpdatedAt); err != nil {
+	if err := s.Scan(&p.ID, &p.Name, &price, &p.URL, &p.ImageURL, &p.Description, &maxQ, &options, &archived, &p.UpdatedAt); err != nil {
 		return Product{}, err
+	}
+	p.Options = []Option{}
+	if err := json.Unmarshal(options, &p.Options); err != nil {
+		return Product{}, fmt.Errorf("catalog: options de %q: %w", p.ID, err)
 	}
 	p.Price = amount.Minor(price)
 	if maxQ.Valid {
@@ -82,22 +99,26 @@ func (r *PostgresRepository) upsert(ctx context.Context, tx *sql.Tx, orgID strin
 
 func upsertChunk(ctx context.Context, tx *sql.Tx, orgID string, now time.Time, products []Product) error {
 	var b strings.Builder
-	args := make([]any, 0, len(products)*10)
+	args := make([]any, 0, len(products)*11)
 	b.WriteString(`INSERT INTO catalog_products
-		(org_id, product_id, name, price, currency, url, image_url, description, max_quantity, archived_at, created_at, updated_at)
+		(org_id, product_id, name, price, currency, url, image_url, description, max_quantity, options, archived_at, created_at, updated_at)
 		VALUES `)
 	for i, p := range products {
 		if i > 0 {
 			b.WriteString(",")
 		}
 		n := len(args)
-		fmt.Fprintf(&b, "($%d,$%d,$%d,$%d,'CLP',$%d,$%d,$%d,$%d,NULL,$%d,$%d)",
-			n+1, n+2, n+3, n+4, n+5, n+6, n+7, n+8, n+9, n+10)
+		fmt.Fprintf(&b, "($%d,$%d,$%d,$%d,'CLP',$%d,$%d,$%d,$%d,$%d::jsonb,NULL,$%d,$%d)",
+			n+1, n+2, n+3, n+4, n+5, n+6, n+7, n+8, n+9, n+10, n+11)
 		var maxQ any
 		if p.MaxQuantity != nil {
 			maxQ = *p.MaxQuantity
 		}
-		args = append(args, orgID, p.ID, p.Name, int64(p.Price), p.URL, p.ImageURL, p.Description, maxQ, now, now)
+		opts, err := json.Marshal(nonNilOptions(p.Options))
+		if err != nil {
+			return err
+		}
+		args = append(args, orgID, p.ID, p.Name, int64(p.Price), p.URL, p.ImageURL, p.Description, maxQ, string(opts), now, now)
 	}
 	b.WriteString(` ON CONFLICT (org_id, product_id) DO UPDATE SET
 		name = EXCLUDED.name,
@@ -106,6 +127,7 @@ func upsertChunk(ctx context.Context, tx *sql.Tx, orgID string, now time.Time, p
 		image_url = EXCLUDED.image_url,
 		description = EXCLUDED.description,
 		max_quantity = EXCLUDED.max_quantity,
+		options = EXCLUDED.options,
 		archived_at = NULL,
 		updated_at = EXCLUDED.updated_at`)
 	_, err := tx.ExecContext(ctx, b.String(), args...)
@@ -135,7 +157,7 @@ func (r *PostgresRepository) insertSync(ctx context.Context, tx *sql.Tx, orgID, 
 }
 
 func (r *PostgresRepository) list(ctx context.Context, orgID string, includeArchived bool) ([]Product, error) {
-	q := `SELECT product_id, name, price, url, image_url, description, max_quantity, archived_at, updated_at
+	q := `SELECT ` + productColumns + `
 		FROM catalog_products WHERE org_id = $1`
 	if !includeArchived {
 		q += ` AND archived_at IS NULL`
@@ -166,7 +188,7 @@ func (r *PostgresRepository) findActive(ctx context.Context, orgID string, ids [
 		return out, nil
 	}
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT product_id, name, price, url, image_url, description, max_quantity, archived_at, updated_at
+		SELECT `+productColumns+`
 		FROM catalog_products
 		WHERE org_id = $1 AND archived_at IS NULL AND product_id = ANY($2)`, orgID, ids)
 	if err != nil {
@@ -205,7 +227,7 @@ func (r *PostgresRepository) search(ctx context.Context, orgID, q, status string
 	args = append(args, pageSize, (page-1)*pageSize)
 	n := len(args)
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT product_id, name, price, url, image_url, description, max_quantity, archived_at, updated_at
+		SELECT `+productColumns+`
 		FROM catalog_products `+where+fmt.Sprintf(` ORDER BY product_id LIMIT $%d OFFSET $%d`, n-1, n), args...)
 	if err != nil {
 		return nil, 0, err

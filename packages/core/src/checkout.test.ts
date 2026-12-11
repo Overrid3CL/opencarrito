@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Config, OrderPreview } from './api-types'
-import type { Cart } from './cart'
+import { addItem, type Cart } from './cart'
+import type { Item } from './item'
 import {
   applyCartProblems,
   applyPreview,
   buildOrderRequest,
   isOrderToken,
+  requestItems,
   orderFingerprint,
   validateCheckout,
   type Customer,
@@ -24,7 +26,7 @@ const config: Config = {
 }
 
 const cart: Cart = {
-  lines: [{ id: 'polera-negra', name: 'Polera negra', price: 12990, quantity: 2 }],
+  lines: [{ id: 'polera-negra', name: 'Polera negra', price: 12990, quantity: 2, key: 'polera-negra', selected: {} }],
 }
 
 const customer: Customer = {
@@ -139,7 +141,7 @@ describe('orderFingerprint', () => {
 describe('applyPreview', () => {
   it('Precio manipulado o desactualizado', () => {
     const local: Cart = {
-      lines: [{ id: 'polera-negra', name: 'Polera negra', price: 1, quantity: 2 }],
+      lines: [{ id: 'polera-negra', name: 'Polera negra', price: 1, quantity: 2, key: 'polera-negra', selected: {} }],
     }
     const preview: OrderPreview = {
       currency: 'CLP',
@@ -154,6 +156,7 @@ describe('applyPreview', () => {
           name: 'Polera negra',
           unit_price: 12990,
           quantity: 2,
+          options: [],
           total: 25980,
         },
       ],
@@ -171,15 +174,17 @@ describe('applyCartProblems', () => {
   it('Producto retirado y cantidad excedida', () => {
     const input: Cart = {
       lines: [
-        { id: 'gone', name: 'Agotado', price: 1000, quantity: 1 },
-        { id: 'limited', name: 'Limitado', price: 2000, quantity: 9 },
+        { id: 'gone', name: 'Agotado', price: 1000, quantity: 1, key: 'gone', selected: {} },
+        { id: 'limited', name: 'Limitado', price: 2000, quantity: 9, key: 'limited', selected: {} },
       ],
     }
     const next = applyCartProblems(input, [
-      { id: 'gone', code: 'not_found' },
-      { id: 'limited', code: 'max_quantity_exceeded', max_quantity: 5 },
+      { id: 'gone', code: 'not_found', index: 0 },
+      { id: 'limited', code: 'max_quantity_exceeded', max_quantity: 5, index: 1 },
     ])
-    expect(next.lines).toEqual([{ id: 'limited', name: 'Limitado', price: 2000, quantity: 5, maxQuantity: 5 }])
+    expect(next.lines).toEqual([
+      { id: 'limited', name: 'Limitado', price: 2000, quantity: 5, maxQuantity: 5, key: 'limited', selected: {} },
+    ])
   })
 })
 
@@ -189,5 +194,152 @@ describe('isOrderToken', () => {
     expect(isOrderToken('a'.repeat(43))).toBe(true)
     expect(isOrderToken(`${'a'.repeat(42)}_`)).toBe(true)
     expect(isOrderToken('a'.repeat(42))).toBe(false)
+  })
+})
+
+// Variantes
+const poleron: Item = {
+  id: 'poleron-gris',
+  name: 'Polerón gris',
+  price: 24990,
+  options: [
+    { name: 'Talla', values: [{ name: 'M', price_delta: 0 }, { name: 'XL', price_delta: 2000 }] },
+    {
+      name: 'Estampado',
+      values: [
+        { name: 'Sin estampado', price_delta: 0 },
+        { name: 'Con estampado', price_delta: 3000 },
+      ],
+    },
+  ],
+}
+
+function withPoleron(selected: Record<string, string>, quantity = 1, base: Cart = cart): Cart {
+  return addItem(base, { ...poleron, selected }, quantity).cart
+}
+
+describe('opciones en la petición', () => {
+  it('requestItems envía lo elegido en el orden del producto y nada de precios', () => {
+    const mixed = withPoleron({ Estampado: 'Con estampado', Talla: 'XL' }, 2)
+    expect(requestItems(mixed)).toEqual([
+      { id: 'polera-negra', quantity: 2 },
+      { id: 'poleron-gris', quantity: 2, options: { Talla: 'XL', Estampado: 'Con estampado' } },
+    ])
+    expect(Object.keys(requestItems(mixed)[1]?.options ?? {})).toEqual(['Talla', 'Estampado'])
+  })
+
+  it('un producto sin opciones no lleva el campo options', () => {
+    expect(requestItems(cart)[0]).not.toHaveProperty('options')
+  })
+
+  it('buildOrderRequest incluye options por línea', () => {
+    const body = buildOrderRequest(withPoleron({ Talla: 'M', Estampado: 'Sin estampado' }), customer, delivery, 1)
+    expect(body.items[1]).toEqual({
+      id: 'poleron-gris',
+      quantity: 1,
+      options: { Talla: 'M', Estampado: 'Sin estampado' },
+    })
+  })
+
+  it('nombres con comillas y & viajan tal cual', () => {
+    const odd: Item = {
+      id: 'x',
+      name: 'X',
+      price: 1000,
+      options: [{ name: 'Talla "L" & más', values: [{ name: 'a&b', price_delta: 0 }] }],
+      selected: { 'Talla "L" & más': 'a&b' },
+    }
+    const body = buildOrderRequest(addItem({ lines: [] }, odd, 1).cart, customer, { method: 'pickup' }, 1000)
+    expect(JSON.parse(JSON.stringify(body)).items[0].options).toEqual({ 'Talla "L" & más': 'a&b' })
+  })
+
+  it('la huella cambia si cambia lo elegido, no el orden en que se eligió', () => {
+    const xl = orderFingerprint(withPoleron({ Talla: 'XL', Estampado: 'Sin estampado' }), customer, delivery)
+    const m = orderFingerprint(withPoleron({ Talla: 'M', Estampado: 'Sin estampado' }), customer, delivery)
+    const reordered = orderFingerprint(withPoleron({ Estampado: 'Sin estampado', Talla: 'XL' }), customer, delivery)
+    expect(xl).not.toBe(m)
+    expect(xl).toBe(reordered)
+  })
+})
+
+describe('applyPreview con opciones', () => {
+  const preview = (unit: number, deltas: number[]): OrderPreview => ({
+    currency: 'CLP',
+    subtotal: unit,
+    discount_total: 0,
+    shipping_total: 0,
+    total: unit,
+    tax_included: 0,
+    items: [
+      { id: 'polera-negra', name: 'Polera negra', unit_price: 12990, quantity: 2, options: [], total: 25980 },
+      {
+        id: 'poleron-gris',
+        name: 'Polerón gris',
+        unit_price: unit,
+        quantity: 1,
+        options: deltas.map((price_delta, index) => ({ name: `O${index}`, value: 'v', price_delta })),
+        total: unit,
+      },
+    ],
+  })
+
+  it('ubica la línea por posición y devuelve el precio base sin los modificadores', () => {
+    const local = withPoleron({ Talla: 'XL', Estampado: 'Con estampado' })
+    const next = applyPreview(local, preview(30990, [2000, 3000]))
+    expect(next.lines[1]?.price).toBe(25990)
+    expect(next.lines[0]?.price).toBe(12990)
+  })
+
+  it('con dos líneas del mismo producto cada una toma la suya', () => {
+    const two = withPoleron({ Talla: 'XL', Estampado: 'Sin estampado' }, 1, withPoleron({ Talla: 'M', Estampado: 'Sin estampado' }, 1, { lines: [] }))
+    const body: OrderPreview = {
+      ...preview(0, []),
+      items: [
+        { id: 'poleron-gris', name: 'A', unit_price: 24990, quantity: 1, options: [{ name: 'Talla', value: 'M', price_delta: 0 }], total: 24990 },
+        { id: 'poleron-gris', name: 'A', unit_price: 26990, quantity: 1, options: [{ name: 'Talla', value: 'XL', price_delta: 2000 }], total: 26990 },
+      ],
+    }
+    expect(applyPreview(two, body).lines.map((line) => line.price)).toEqual([24990, 24990])
+  })
+})
+
+describe('applyCartProblems con opciones', () => {
+  const two = (): Cart =>
+    withPoleron(
+      { Talla: 'XL', Estampado: 'Sin estampado' },
+      3,
+      withPoleron({ Talla: 'M', Estampado: 'Sin estampado' }, 3, { lines: [] }),
+    )
+
+  it('options_invalid quita solo la línea de esa posición', () => {
+    const next = applyCartProblems(two(), [{ id: 'poleron-gris', code: 'options_invalid', index: 1 }])
+    expect(next.lines.map((line) => line.selected.Talla)).toEqual(['M'])
+  })
+
+  it('not_found quita todas las líneas del producto', () => {
+    const input = withPoleron({ Talla: 'M', Estampado: 'Sin estampado' }, 1, two())
+    const next = applyCartProblems(input, [{ id: 'poleron-gris', code: 'not_found', index: 0 }])
+    expect(next.lines).toEqual([])
+  })
+
+  it('max_quantity_exceeded reparte lo que cabe entre las líneas del producto, en orden', () => {
+    const next = applyCartProblems(two(), [
+      { id: 'poleron-gris', code: 'max_quantity_exceeded', max_quantity: 4, index: 0 },
+    ])
+    expect(next.lines.map((line) => [line.selected.Talla, line.quantity, line.maxQuantity])).toEqual([
+      ['M', 3, 4],
+      ['XL', 1, 4],
+    ])
+    const tight = applyCartProblems(two(), [
+      { id: 'poleron-gris', code: 'max_quantity_exceeded', max_quantity: 3, index: 0 },
+    ])
+    expect(tight.lines.map((line) => line.quantity)).toEqual([3])
+  })
+
+  it('ignora un problema cuya posición no corresponde a ese producto', () => {
+    const input = two()
+    const next = applyCartProblems(input, [{ id: 'otro', code: 'options_invalid', index: 0 }])
+    expect(next.lines).toHaveLength(2)
+    expect(applyCartProblems(input, [{ id: 'poleron-gris', code: 'options_invalid', index: 9 }]).lines).toHaveLength(2)
   })
 })

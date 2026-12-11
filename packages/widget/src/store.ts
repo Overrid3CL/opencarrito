@@ -2,8 +2,10 @@ import {
   addItem,
   count,
   deserialize,
+  lineKey,
   removeItem,
   serialize,
+  selectOption,
   setQuantity as setLineQuantity,
   storageKey,
   subtotal,
@@ -23,8 +25,9 @@ export type Store = {
   getState(): StoreState
   subscribe(listener: () => void): () => void
   add(item: Item, quantity: number, options?: { open?: boolean }): void
-  setQuantity(id: string, quantity: number): void
-  remove(id: string): void
+  setQuantity(key: string, quantity: number): void
+  select(key: string, option: string, value: string): void
+  remove(key: string): void
   clear(): void
   open(): void
   close(): void
@@ -133,15 +136,15 @@ export function createStore(options: {
       if (opened) options.events.emit('cart.opened', {})
       notify()
     },
-    setQuantity(id, quantity) {
-      const result = setLineQuantity(state.cart, id, quantity)
+    setQuantity(key, quantity) {
+      const result = setLineQuantity(state.cart, key, quantity)
       const didChange = changed(state.cart, result.cart)
-      const before = state.cart.lines.find((line) => line.id === id)
-      const after = result.cart.lines.find((line) => line.id === id)
+      const before = state.cart.lines.find((line) => line.key === key)
+      const after = result.cart.lines.find((line) => line.key === key)
       const notice = result.capped ? es.maxUnits(result.capped.max) : undefined
       if (didChange) persistence.write(result.cart)
       state = { cart: result.cart, open: state.open, notice }
-      if (didChange && before && !after) options.events.emit('item.removed', { id })
+      if (didChange && before && !after) options.events.emit('item.removed', { id: before.id })
       else if (didChange && after) {
         const { quantity: nextQuantity, ...item } = after
         options.events.emit('item.updated', { item, quantity: nextQuantity })
@@ -149,13 +152,31 @@ export function createStore(options: {
       if (didChange) options.events.emit('cart.changed', snapshot(result.cart))
       notify()
     },
-    remove(id) {
-      const existed = state.cart.lines.some((line) => line.id === id)
-      const cart = removeItem(state.cart, id)
-      if (existed) persistence.write(cart)
+    select(key, option, value) {
+      const before = state.cart.lines.find((line) => line.key === key)
+      const result = selectOption(state.cart, key, option, value)
+      const didChange = changed(state.cart, result.cart)
+      const notice = result.capped ? es.maxUnits(result.capped.max) : undefined
+      if (didChange) persistence.write(result.cart)
+      state = { cart: result.cart, open: state.open, notice }
+      if (didChange) {
+        const next = before ? lineKey(before.id, before.options, { ...before.selected, [option]: value }) : key
+        const after = result.cart.lines.find((line) => line.key === next)
+        if (after) {
+          const { quantity, ...item } = after
+          options.events.emit('item.updated', { item, quantity })
+        }
+        options.events.emit('cart.changed', snapshot(result.cart))
+      }
+      notify()
+    },
+    remove(key) {
+      const line = state.cart.lines.find((candidate) => candidate.key === key)
+      const cart = removeItem(state.cart, key)
+      if (line) persistence.write(cart)
       state = { cart, open: state.open, notice: undefined }
-      if (existed) {
-        options.events.emit('item.removed', { id })
+      if (line) {
+        options.events.emit('item.removed', { id: line.id })
         options.events.emit('cart.changed', snapshot(cart))
       }
       notify()

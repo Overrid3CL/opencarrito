@@ -54,6 +54,46 @@ func TestNewOrderPaid_PedidoConDespacho(t *testing.T) {
 	}
 }
 
+// TestWebhook_OpcionesPorItem cubre el escenario «Webhook» de variantes: el
+// ítem trae options con los mismos tres campos por opción que la API pública.
+func TestWebhook_OpcionesPorItem(t *testing.T) {
+	now := time.Date(2026, 12, 10, 15, 0, 0, 0, time.UTC)
+	paidAt := now
+	o := sampleOrder(false, &paidAt)
+	o.Totals = pricing.Totals{Subtotal: 26990, ShippingTotal: 3990, Total: 30980, TaxIncluded: 4946}
+	items := []pricing.PricedLine{{
+		ProductID: "poleron-gris", Name: "Polerón gris",
+		UnitPrice: 26990, Quantity: 1, Total: 26990,
+		URL: "https://tienda.example/poleron-gris", ImageURL: "https://cdn.example/poleron.jpg",
+		Options: []pricing.ChosenOption{
+			{Name: "Talla", Value: "XL", PriceDelta: 2000},
+			{Name: "Estampado", Value: "Sin estampado", PriceDelta: 0},
+		},
+	}}
+	id, body, err := webhook.NewOrderPaid(o, items, payment.Payment{ID: "pay_abc", Gateway: "flow", Amount: 30980}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertGoldenOrderPaid(t, "pedido_con_opciones.json", id, body)
+	var env struct {
+		Data struct {
+			Order struct {
+				Items []struct {
+					Options []map[string]any `json:"options"`
+				} `json:"items"`
+			} `json:"order"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil {
+		t.Fatal(err)
+	}
+	opts := env.Data.Order.Items[0].Options
+	if len(opts) != 2 || opts[0]["name"] != "Talla" || opts[0]["value"] != "XL" || opts[0]["price_delta"] != float64(2000) ||
+		opts[1]["value"] != "Sin estampado" || opts[1]["price_delta"] != float64(0) {
+		t.Fatalf("options = %#v", opts)
+	}
+}
+
 func TestNewOrderPaid_RetiroEnTienda(t *testing.T) {
 	now := time.Date(2026, 12, 10, 15, 0, 0, 0, time.UTC)
 	paidAt := now

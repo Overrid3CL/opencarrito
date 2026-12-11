@@ -9,6 +9,7 @@ import {
 } from '@opencarrito/core'
 import { es } from '../texts'
 import { Notice } from './Notice'
+import { lineText } from './options'
 
 type Props = {
   lines: Line[]
@@ -33,6 +34,7 @@ type Props = {
 
 function problemMessage(item: CartInvalidItem): string {
   if (item.code === 'not_found') return es.notAvailable
+  if (item.code === 'options_invalid') return es.optionUnavailable
   if (item.code === 'max_quantity_exceeded') return es.maxUnits(item.max_quantity ?? 0)
   return item.code
 }
@@ -57,7 +59,8 @@ export function ReviewView({
   onUpdateCart,
   onRetryQuote,
 }: Props) {
-  const problems = new Map(cartProblems.map((item) => [item.id, item]))
+  const problems = new Map<number, CartInvalidItem>()
+  for (const item of cartProblems) if (!problems.has(item.index)) problems.set(item.index, item)
   const source =
     mode === 'total-changed' && preview
       ? preview
@@ -65,21 +68,23 @@ export function ReviewView({
         ? quote
         : null
 
-  const displayLines = source?.items
+  // Sin cotización no hay precios, subtotal ni envío: solo lo que se compra.
+  const displayLines = source
     ? source.items.map((item) => ({
-        id: item.id,
         name: item.name,
         price: item.unit_price,
         quantity: item.quantity,
+        options: (item.options ?? []).map((option) => `${option.name}: ${option.value}`).join(' · '),
       }))
-    : lines
+    : lines.map((line) => ({
+        name: line.name,
+        price: 0,
+        quantity: line.quantity,
+        options: lineText(line),
+      }))
 
-  const shippingTotal = source
-    ? source.shipping_total
-    : shipping.method === 'delivery'
-      ? config.shipping.delivery.cost
-      : 0
-  const cartSubtotal = source ? source.subtotal : displayLines.reduce((sum, line) => sum + line.price * line.quantity, 0)
+  const shippingTotal = source?.shipping_total ?? 0
+  const cartSubtotal = source?.subtotal ?? 0
   const total = source ? source.total : null
 
   const noGateways = config.gateways.length === 0
@@ -112,15 +117,16 @@ export function ReviewView({
 
       {!quoting ? (
         <div class="oc-lines">
-          {displayLines.map((line) => {
-            const problem = problems.get(line.id)
+          {displayLines.map((line, index) => {
+            const problem = problems.get(index)
             return (
-              <article class="oc-line" key={line.id}>
+              <article class="oc-line" key={index}>
                 <span />
                 <div>
                   <h3 class="oc-line-name">{line.name}</h3>
+                  {line.options ? <p class="oc-line-options">{line.options}</p> : null}
                   <p class="oc-line-price">
-                    {formatCLP(line.price)} × {line.quantity}
+                    {source ? `${formatCLP(line.price)} × ${line.quantity}` : es.quantity(line.quantity)}
                   </p>
                   {problem ? <p class="oc-line-problem">{problemMessage(problem)}</p> : null}
                 </div>
@@ -130,7 +136,7 @@ export function ReviewView({
         </div>
       ) : null}
 
-      {!quoting && (source || mode === 'cart-invalid') ? (
+      {!quoting && source ? (
         <dl class="oc-totals">
           <div>
             <dt>{es.subtotal}</dt>

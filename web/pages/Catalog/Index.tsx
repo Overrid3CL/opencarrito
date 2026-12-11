@@ -14,6 +14,7 @@ import {
 import { ListPagination } from '@/components/list-pagination'
 import { useListReload } from '@/hooks/use-list-reload'
 import { formatCLP } from '@/lib/clp'
+import { describeOptions, type CatalogOption } from '@/lib/product-options'
 import { formatQuotationDate } from '@/lib/format-datetime'
 import { tableDataRowClassName, tableHeaderRowClassName } from '@/lib/table-styles'
 import type { PageProps } from '@/types'
@@ -26,6 +27,7 @@ type Item = {
   imageUrl: string
   description: string
   maxQuantity: number | null
+  options: CatalogOption[]
   archivedAt: string
   updatedAt: string
   active: boolean
@@ -147,7 +149,14 @@ function Index({ list }: Props) {
                   {safe.items.map((item) => (
                     <tr key={item.id} className={tableDataRowClassName}>
                       <td className="px-3 py-2 font-mono text-xs">{item.id}</td>
-                      <td className="px-3 py-2">{item.name}</td>
+                      <td className="px-3 py-2">
+                        {item.name}
+                        {describeOptions(item.options).map((line) => (
+                          <p key={line} className="text-xs text-muted-foreground">
+                            {line}
+                          </p>
+                        ))}
+                      </td>
                       <td className="px-3 py-2 text-right tabular-nums">{formatCLP(item.price)}</td>
                       <td className="px-3 py-2">{item.active ? 'Activo' : 'Archivado'}</td>
                     </tr>

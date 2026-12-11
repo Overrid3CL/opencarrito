@@ -8,6 +8,7 @@ import {
 import { describe, expect, it } from 'vitest'
 import {
   initialCheckoutState,
+  quoteFingerprint,
   reduce,
   type CheckoutState,
   type MachineEvent,
@@ -26,7 +27,7 @@ const config: Config = {
 }
 
 const cart = {
-  lines: [{ id: 'polera-negra', name: 'Polera negra', price: 12990, quantity: 2 }],
+  lines: [{ id: 'polera-negra', key: 'polera-negra', selected: {}, name: 'Polera negra', price: 12990, quantity: 2 }],
 }
 
 const customer = {
@@ -83,6 +84,7 @@ function sampleQuote(overrides: Partial<import('@opencarrito/core').Quote> = {})
         name: 'Polera negra',
         unit_price: 12990,
         quantity: 2,
+        options: [],
         total: 25980,
       },
     ],
@@ -94,10 +96,7 @@ function withQuote(state: CheckoutState): CheckoutState {
   return {
     ...state,
     quote: sampleQuote(),
-    quoteFingerprint: JSON.stringify({
-      items: state.cart.lines.map((line) => ({ id: line.id, quantity: line.quantity })),
-      method: state.shipping.method,
-    }),
+    quoteFingerprint: quoteFingerprint(state.cart, state.shipping.method),
     quoteStatus: 'ready',
   }
 }
@@ -120,6 +119,7 @@ function createdOrder(overrides: Partial<CreatedOrder> = {}): CreatedOrder {
         name: 'Polera negra',
         unit_price: 12990,
         quantity: 2,
+        options: [],
         total: 25980,
       },
     ],
@@ -270,6 +270,7 @@ describe('checkout-machine transitions', () => {
           name: 'Polera negra',
           unit_price: 12990,
           quantity: 2,
+          options: [],
           total: 25980,
         },
       ],
@@ -277,7 +278,7 @@ describe('checkout-machine transitions', () => {
     const result = run(
       base({
         step: 'submitting',
-        cart: { lines: [{ id: 'polera-negra', name: 'Polera negra', price: 1, quantity: 2 }] },
+        cart: { lines: [{ id: 'polera-negra', key: 'polera-negra', selected: {}, name: 'Polera negra', price: 1, quantity: 2 }] },
       }),
       {
         type: 'ORDER_FAILED',
@@ -303,6 +304,7 @@ describe('checkout-machine transitions', () => {
           name: 'Polera negra',
           unit_price: 12990,
           quantity: 2,
+          options: [],
           total: 25980,
         },
       ],
@@ -318,8 +320,8 @@ describe('checkout-machine transitions', () => {
       type: 'ORDER_FAILED',
       error: apiError(422, 'cart_invalid', {
         items: [
-          { id: 'gone', code: 'not_found' },
-          { id: 'limited', code: 'max_quantity_exceeded', max_quantity: 5 },
+          { id: 'gone', code: 'not_found', index: 0 },
+          { id: 'limited', code: 'max_quantity_exceeded', max_quantity: 5, index: 1 },
         ],
       }),
     })
@@ -333,13 +335,13 @@ describe('checkout-machine transitions', () => {
         step: 'cart-invalid',
         cart: {
           lines: [
-            { id: 'gone', name: 'X', price: 1, quantity: 1 },
-            { id: 'limited', name: 'Y', price: 2, quantity: 9 },
+            { id: 'gone', key: 'gone', selected: {}, name: 'X', price: 1, quantity: 1 },
+            { id: 'limited', key: 'limited', selected: {}, name: 'Y', price: 2, quantity: 9 },
           ],
         },
         cartProblems: [
-          { id: 'gone', code: 'not_found' },
-          { id: 'limited', code: 'max_quantity_exceeded', max_quantity: 5 },
+          { id: 'gone', code: 'not_found', index: 0 },
+          { id: 'limited', code: 'max_quantity_exceeded', max_quantity: 5, index: 1 },
         ],
         pendingOrder: { token, number: 1, total: 1, fingerprint: 'x' },
       }),
@@ -347,7 +349,7 @@ describe('checkout-machine transitions', () => {
     )
     expect(result.state.step).toBe('cart')
     expect(result.state.cart.lines).toEqual([
-      { id: 'limited', name: 'Y', price: 2, quantity: 5, maxQuantity: 5 },
+      { id: 'limited', key: 'limited', selected: {}, name: 'Y', price: 2, quantity: 5, maxQuantity: 5 },
     ])
     expect(result.state.pendingOrder).toBeNull()
     expect(result.effects).toContainEqual({ type: 'clearPendingOrder' })
@@ -644,7 +646,11 @@ describe('checkout-machine transitions', () => {
 
   it('La cotización falla por red', () => {
     const loading = run(base({ step: 'details' }), { type: 'DETAILS_CONTINUE' })
-    const failed = run(loading.state, { type: 'QUOTE_FAILED', error: { kind: 'network' } })
+    const failed = run(loading.state, {
+      type: 'QUOTE_FAILED',
+      error: { kind: 'network' },
+      fingerprint: loading.state.quoteFingerprint ?? '',
+    })
     expect(failed.state.quoteStatus).toBe('error')
     expect(failed.state.quote).toBeNull()
     const pay = run(failed.state, { type: 'PAY', returnUrl })
@@ -655,11 +661,143 @@ describe('checkout-machine transitions', () => {
     const loading = run(base({ step: 'details' }), { type: 'DETAILS_CONTINUE' })
     const failed = run(loading.state, {
       type: 'QUOTE_FAILED',
+      fingerprint: loading.state.quoteFingerprint ?? '',
       error: apiError(422, 'cart_invalid', {
-        items: [{ id: 'polera-negra', code: 'not_found' }],
+        items: [{ id: 'polera-negra', code: 'not_found', index: 0 }],
       }),
     })
     expect(failed.state.step).toBe('cart-invalid')
     expect(failed.state.cartProblems[0]?.code).toBe('not_found')
+  })
+
+  describe('El carrito cambia mientras se compra', () => {
+    const other = {
+      id: 'gorro',
+      key: 'gorro',
+      selected: {},
+      name: 'Gorro',
+      price: 5990,
+      quantity: 1,
+    }
+    const changed = { lines: [...cart.lines, other] }
+
+    it('En el Resumen descarta la cotización y pide otra', () => {
+      const result = run(withQuote(base({ step: 'review' })), { type: 'CART_UPDATED', cart: changed })
+      expect(result.state.step).toBe('review')
+      expect(result.state.quote).toBeNull()
+      expect(result.state.quoteStatus).toBe('loading')
+      const effect = result.effects.find((item) => item.type === 'createQuote')
+      expect(effect && effect.type === 'createQuote' && effect.body.items).toEqual([
+        { id: 'polera-negra', quantity: 2 },
+        { id: 'gorro', quantity: 1 },
+      ])
+      expect(result.state.quoteFingerprint).toBe(quoteFingerprint(changed, 'delivery'))
+    })
+
+    it('La respuesta de la cotización vieja se ignora', () => {
+      const old = withQuote(base({ step: 'review' }))
+      const stale = old.quoteFingerprint ?? ''
+      const loading = run(old, { type: 'CART_UPDATED', cart: changed }).state
+      const late = run(loading, { type: 'QUOTE_LOADED', quote: sampleQuote(), fingerprint: stale })
+      expect(late.state.quoteStatus).toBe('loading')
+      expect(late.state.quote).toBeNull()
+      const lateError = run(loading, {
+        type: 'QUOTE_FAILED',
+        error: { kind: 'network' },
+        fingerprint: stale,
+      })
+      expect(lateError.state.quoteStatus).toBe('loading')
+      const fresh = run(loading, {
+        type: 'QUOTE_LOADED',
+        quote: sampleQuote(),
+        fingerprint: loading.quoteFingerprint ?? '',
+      })
+      expect(fresh.state.quoteStatus).toBe('ready')
+    })
+
+    it('Desde total-changed y cart-invalid también vuelve a cotizar', () => {
+      for (const step of ['total-changed', 'cart-invalid'] as const) {
+        const result = run(base({ step, cartProblems: [{ id: 'x', code: 'not_found', index: 0 }] }), {
+          type: 'CART_UPDATED',
+          cart: changed,
+        })
+        expect(result.state.step).toBe('review')
+        expect(result.state.cartProblems).toEqual([])
+        expect(result.state.preview).toBeNull()
+        expect(result.effects.some((effect) => effect.type === 'createQuote')).toBe(true)
+      }
+    })
+
+    it('Con el carrito vacío vuelve al carrito', () => {
+      const result = run(withQuote(base({ step: 'review' })), { type: 'CART_UPDATED', cart: { lines: [] } })
+      expect(result.state.step).toBe('cart')
+      expect(result.state.quote).toBeNull()
+      expect(result.effects.some((effect) => effect.type === 'createQuote')).toBe(false)
+    })
+
+    it('Enviando el pedido no cambia nada', () => {
+      for (const step of ['submitting', 'redirecting'] as const) {
+        const state = base({ step })
+        const result = run(state, { type: 'CART_UPDATED', cart: changed })
+        expect(result.state).toBe(state)
+        expect(result.effects).toEqual([])
+      }
+    })
+
+    it('En el carrito solo guarda el carrito nuevo', () => {
+      const result = run(base({ step: 'cart' }), { type: 'CART_UPDATED', cart: changed })
+      expect(result.state.cart).toBe(changed)
+      expect(result.effects).toEqual([])
+    })
+  })
+
+  describe('Opciones', () => {
+    const shirt = {
+      id: 'poleron',
+      name: 'Polerón',
+      price: 24990,
+      options: [{ name: 'Talla', values: [{ name: 'M', price_delta: 0 }, { name: 'XL', price_delta: 2000 }] }],
+    }
+    const chosen = {
+      lines: [{ ...shirt, key: 'poleron#["XL"]', selected: { Talla: 'XL' }, quantity: 1 }],
+    }
+    const pending = {
+      lines: [{ ...shirt, key: 'poleron#[null]', selected: {}, quantity: 1 }],
+    }
+
+    it('No pasa al checkout con una opción sin elegir', () => {
+      const result = run(base({ cart: pending }), { type: 'START_CHECKOUT' })
+      expect(result.state.step).toBe('cart')
+      expect(result.effects).toEqual([])
+    })
+
+    it('Pasa al checkout con todo elegido', () => {
+      const result = run(base({ cart: chosen }), { type: 'START_CHECKOUT' })
+      expect(result.state.step).toBe('details')
+    })
+
+    it('La cotización lleva las opciones elegidas', () => {
+      const result = run(base({ step: 'details', cart: chosen }), { type: 'DETAILS_CONTINUE' })
+      const effect = result.effects.find((item) => item.type === 'createQuote')
+      expect(effect && effect.type === 'createQuote' && effect.body.items).toEqual([
+        { id: 'poleron', quantity: 1, options: { Talla: 'XL' } },
+      ])
+    })
+
+    it('Cambiar la talla en el Resumen cotiza de nuevo', () => {
+      const other = {
+        lines: [{ ...chosen.lines[0], key: 'poleron#["M"]', selected: { Talla: 'M' } }],
+      }
+      const state = withQuote(base({ step: 'review', cart: chosen }))
+      const result = run(state, { type: 'CART_UPDATED', cart: other })
+      expect(result.state.quoteStatus).toBe('loading')
+      const effect = result.effects.find((item) => item.type === 'createQuote')
+      expect(effect && effect.type === 'createQuote' && effect.body.items[0]?.options).toEqual({ Talla: 'M' })
+    })
+
+    it('Una opción pendiente en el Resumen devuelve al carrito', () => {
+      const result = run(withQuote(base({ step: 'review' })), { type: 'CART_UPDATED', cart: pending })
+      expect(result.state.step).toBe('cart')
+    })
   })
 })
