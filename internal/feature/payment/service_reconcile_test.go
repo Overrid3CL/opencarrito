@@ -93,9 +93,14 @@ func TestTransicionNoPermitida(t *testing.T) {
 
 func TestPagoQueLlegaDespuesDeVencer(t *testing.T) {
 	f := newFix(t)
+	// El pedido y el pago nacen tres horas atrás: ExpireDue recorre toda la base y,
+	// con una fecha futura, vencería pedidos vigentes de otros paquetes que corren a la vez.
+	later := time.Now()
+	created := later.Add(-3 * time.Hour)
+	f.pay.SetClock(func() time.Time { return created })
+	f.orders.SetClock(func() time.Time { return created })
 	o, token := f.placeOrder(t, false)
 	p, _ := f.start(t, token, false, payment.StartInput{Gateway: "fake", ReturnURL: returnURL})
-	later := time.Now().Add(3 * time.Hour)
 	f.pay.SetClock(func() time.Time { return later })
 	f.orders.SetClock(func() time.Time { return later })
 	if err := f.pay.Reconcile(context.Background(), p.ID, payment.SourceJob); err != nil {

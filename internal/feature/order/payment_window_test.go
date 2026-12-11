@@ -15,13 +15,24 @@ import (
 	"github.com/google/uuid"
 )
 
+// ExpireDue recorre los pedidos de toda la base, también los que otros paquetes
+// crean a la vez con `go test ./...`. Por eso estos escenarios ocurren tres horas
+// atrás: su pedido ya venció para el reloj real y a ExpireDue nunca se le pasa
+// una fecha futura, que vencería pedidos vigentes de otros tests. Por lo mismo
+// se afirma sobre el pedido propio y no sobre cuántos venció ExpireDue.
+func pastClock(f fixture) time.Time {
+	now := time.Now().UTC().Add(-3 * time.Hour)
+	f.svc.SetClock(func() time.Time { return now })
+	return now
+}
+
 func TestPedidoVencidoConPagoEnCurso(t *testing.T) {
 	f := newFixture(t)
+	now := pastClock(f)
 	o, _, err := f.svc.Create(context.Background(), f.principal(false), input("polera-negra", 2, "delivery", 29970))
 	if err != nil {
 		t.Fatal(err)
 	}
-	now := time.Now().UTC()
 	if _, err := f.db.Exec(`
 		INSERT INTO payments (
 			id, org_id, order_id, livemode, attempt, gateway, status, amount, currency,
@@ -30,12 +41,8 @@ func TestPedidoVencidoConPagoEnCurso(t *testing.T) {
 		uuid.NewString(), f.orgID, o.ID, now, now.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	n, err := f.svc.ExpireDue(context.Background(), now.Add(3*time.Hour))
-	if err != nil {
+	if _, err := f.svc.ExpireDue(context.Background(), now.Add(3*time.Hour)); err != nil {
 		t.Fatal(err)
-	}
-	if n != 0 {
-		t.Fatalf("venció %d pedidos", n)
 	}
 	got, err := f.svc.GetByID(context.Background(), f.orgID, o.ID)
 	if err != nil {
@@ -48,11 +55,11 @@ func TestPedidoVencidoConPagoEnCurso(t *testing.T) {
 
 func TestPedidoVencidoSinPagoEnCurso(t *testing.T) {
 	f := newFixture(t)
+	now := pastClock(f)
 	o, _, err := f.svc.Create(context.Background(), f.principal(false), input("polera-negra", 2, "delivery", 29970))
 	if err != nil {
 		t.Fatal(err)
 	}
-	now := time.Now().UTC()
 	payID := uuid.NewString()
 	if _, err := f.db.Exec(`
 		INSERT INTO payments (
