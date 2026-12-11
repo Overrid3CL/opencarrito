@@ -113,6 +113,8 @@ export function CheckoutApp({ runner, onChange }: Props) {
           config={checkout.config}
           shipping={checkout.shipping}
           gatewayId={checkout.gatewayId}
+          coupon={checkout.coupon}
+          couponNote={checkout.couponNote}
           notice={checkout.notice}
           submitting={step === 'submitting'}
           mode={
@@ -128,6 +130,7 @@ export function CheckoutApp({ runner, onChange }: Props) {
           cartProblems={checkout.cartProblems}
           titleRef={titleRef}
           onGatewayChange={(gatewayId) => runner?.dispatch({ type: 'SET_GATEWAY', gatewayId })}
+          onCouponChange={(code) => runner?.dispatch({ type: 'SET_COUPON', code })}
           onPay={() => runner?.dispatch({ type: 'PAY', returnUrl: buildReturnUrl() })}
           onBack={() => runner?.dispatch({ type: 'BACK_TO_DETAILS' })}
           onConfirmTotal={() => runner?.dispatch({ type: 'CONFIRM_TOTAL' })}

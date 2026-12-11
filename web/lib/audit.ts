@@ -65,6 +65,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'order.cancelled': 'Canceló un pedido',
   'order.fulfilled': 'Marcó la entrega de un pedido',
   'order.tracking_updated': 'Actualizó el seguimiento de un pedido',
+  'coupon.created': 'Creó un cupón',
+  'coupon.updated': 'Actualizó un cupón',
+  'coupon.enabled': 'Habilitó un cupón',
+  'coupon.disabled': 'Deshabilitó un cupón',
   'webhook.endpoint_updated': 'Actualizó un destino de webhook',
   'webhook.secret_rotated': 'Regeneró el secreto de un webhook',
   'webhook.delivery_retried': 'Reenvió una entrega de webhook',
@@ -98,6 +102,7 @@ const ENTITY_HREFS: Record<string, (id: string) => string | undefined> = {
   role: (id) => (id ? `/settings/roles/${id}` : '/settings/roles'),
   tax_rate: () => '/settings/taxes',
   api_key: () => '/settings/api-keys',
+  coupon: () => '/coupons',
 }
 
 /** Enlace a la entidad afectada, o undefined cuando no tiene pantalla propia. */
@@ -120,6 +125,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   tax_rate: 'Impuesto',
   api_key: 'API key',
   public_link: 'Enlace público',
+  coupon: 'Cupón',
 }
 
 export function auditEntityTypeLabel(entityType: string): string {

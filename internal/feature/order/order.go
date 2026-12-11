@@ -26,12 +26,16 @@ var migration350 string
 //go:embed migrations/356_order_item_options.sql
 var migration356 string
 
+//go:embed migrations/361_order_coupon.sql
+var migration361 string
+
 func Migrations() []database.Migration {
 	return []database.Migration{
 		{Version: "320", Name: "orders", SQL: migration320},
 		{Version: "340", Name: "order_fulfillment", SQL: migration340},
 		{Version: "350", Name: "order_discount", SQL: migration350},
 		{Version: "356", Name: "order_item_options", SQL: migration356},
+		{Version: "361", Name: "order_coupon", SQL: migration361},
 	}
 }
 
@@ -42,11 +46,14 @@ type Feature struct {
 	Panel   *PanelHandler
 }
 
-func New(db *sql.DB, _ config.Config, stores storeReader, products catalogReader) (*Feature, error) {
+// New aplica las migraciones de pedidos. La 361 referencia coupons: las
+// migraciones de coupon van antes (migrateall.Catalog y coupon.New).
+func New(db *sql.DB, _ config.Config, stores storeReader, products catalogReader, coupons couponReader) (*Feature, error) {
 	if err := database.RunMigrations(db, Migrations()); err != nil {
 		return nil, err
 	}
 	svc := NewService(NewPostgresRepository(db), stores, products)
+	svc.SetCoupons(coupons)
 	svc.SetAudit(audit.NewRecorder(db))
 	return &Feature{Service: svc, Public: NewPublicHandler(svc)}, nil
 }

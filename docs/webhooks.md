@@ -38,6 +38,7 @@ Un pedido de prueba solo avisa al destino de prueba; uno real, al de real.
       "discount_total": 0,
       "total": 23980,
       "tax_included": 3829,
+      "coupon": null,
       "created_at": "2026-12-10T14:58:11Z",
       "paid_at": "2026-12-10T15:00:00Z",
       "customer": {
@@ -77,6 +78,7 @@ Un pedido de prueba solo avisa al destino de prueba; uno real, al de real.
 | `type` | Hoy solo `order.paid` (y `webhook.test` en el evento de prueba). |
 | `created_at` / fechas del pedido | RFC 3339 en UTC. |
 | Montos | Enteros en pesos chilenos (sin decimales). |
+| `discount_total` / `coupon` | Con cupón, el descuento en pesos y `{"code": "VERANO10"}`; sin cupón, `0` y `null`. El código es el del cupón al crear el pedido: editarlo después no cambia pedidos ya creados. |
 | `shipping_address` | `null` en retiro en tienda. |
 | `phone` / `rut` | `""` si el comprador no los dio. El RUT llega sin puntos y con guion (`12345678-5`). |
 | `items[].options` | Lo elegido en la línea, en el orden de las opciones del producto: `[{"name":"Talla","value":"XL","price_delta":2000}]`. `[]` si el producto no tiene opciones. `unit_price` ya incluye los `price_delta`. |

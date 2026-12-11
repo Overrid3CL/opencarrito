@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Overrid3CL/opencarrito/internal/feature/coupon"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 	"github.com/Overrid3CL/opencarrito/internal/platform/regioncl"
@@ -26,16 +27,40 @@ type bodyError struct{ msg string }
 func (e *bodyError) Error() string { return e.msg }
 
 type createBody struct {
-	Items         []itemBody    `json:"items"`
-	Customer      customerBody  `json:"customer"`
-	Shipping      shippingBody  `json:"shipping"`
-	ExpectedTotal *amount.Minor `json:"expected_total"`
+	Items         []itemBody      `json:"items"`
+	Customer      customerBody    `json:"customer"`
+	Shipping      shippingBody    `json:"shipping"`
+	ExpectedTotal *amount.Minor   `json:"expected_total"`
+	Coupon        json.RawMessage `json:"coupon"`
 }
 
 type quoteBody struct {
-	Items    []itemBody   `json:"items"`
-	Shipping shippingBody `json:"shipping"`
+	Items    []itemBody      `json:"items"`
+	Shipping shippingBody    `json:"shipping"`
+	Coupon   json.RawMessage `json:"coupon"`
 }
+
+const maxCouponLen = 40
+
+// parseCoupon lee `coupon`: ausente o null es «sin cupón»; una cadena de 1 a 40
+// caracteres se normaliza (espacios y mayúsculas). Otra forma devuelve ok=false.
+func parseCoupon(raw json.RawMessage) (code *string, ok bool) {
+	s := bytes.TrimSpace(raw)
+	if len(s) == 0 || string(s) == "null" {
+		return nil, true
+	}
+	var str string
+	if err := json.Unmarshal(s, &str); err != nil {
+		return nil, false
+	}
+	if n := utf8.RuneCountInString(str); n < 1 || n > maxCouponLen {
+		return nil, false
+	}
+	normalized, _ := coupon.NormalizeCode(str)
+	return &normalized, true
+}
+
+const couponShapeMessage = "El cupón debe ser un texto de 1 a 40 caracteres."
 
 type itemBody struct {
 	ID       string          `json:"id"`
@@ -147,6 +172,10 @@ func parseCreate(r *http.Request) (CreateInput, map[string]string, error) {
 	if body.ExpectedTotal == nil {
 		fields["expected_total"] = "El total esperado debe ser un entero en pesos."
 	}
+	couponCode, couponOK := parseCoupon(body.Coupon)
+	if !couponOK {
+		fields["coupon"] = couponShapeMessage
+	}
 	if len(fields) > 0 {
 		return CreateInput{}, fields, nil
 	}
@@ -156,6 +185,7 @@ func parseCreate(r *http.Request) (CreateInput, map[string]string, error) {
 		ShippingMethod: method,
 		Address:        addr,
 		ExpectedTotal:  *body.ExpectedTotal,
+		Coupon:         couponCode,
 	}, nil, nil
 }
 
@@ -167,10 +197,14 @@ func parseQuote(r *http.Request) (QuoteInput, map[string]string, error) {
 	fields := map[string]string{}
 	items := validateItems(body.Items, fields)
 	method := validateShippingMethod(body.Shipping.Method, fields)
+	couponCode, couponOK := parseCoupon(body.Coupon)
+	if !couponOK {
+		fields["coupon"] = couponShapeMessage
+	}
 	if len(fields) > 0 {
 		return QuoteInput{}, fields, nil
 	}
-	return QuoteInput{Items: items, ShippingMethod: method}, nil, nil
+	return QuoteInput{Items: items, ShippingMethod: method, Coupon: couponCode}, nil, nil
 }
 
 func validateItems(raw []itemBody, fields map[string]string) []pricing.Line {

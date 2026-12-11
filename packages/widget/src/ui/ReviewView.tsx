@@ -7,7 +7,9 @@ import {
   type Quote,
   type Shipping,
 } from '@opencarrito/core'
+import { useState } from 'preact/hooks'
 import { es } from '../texts'
+import { Field, inputA11y } from './Field'
 import { Notice } from './Notice'
 import { lineText } from './options'
 
@@ -16,6 +18,8 @@ type Props = {
   config: Config
   shipping: Shipping
   gatewayId: string | null
+  coupon?: string
+  couponNote?: string | null
   notice?: string | null
   submitting?: boolean
   mode?: 'review' | 'total-changed' | 'cart-invalid'
@@ -25,6 +29,7 @@ type Props = {
   cartProblems?: CartInvalidItem[]
   titleRef?: { current: HTMLHeadingElement | null }
   onGatewayChange: (gatewayId: string) => void
+  onCouponChange?: (code: string) => void
   onPay: () => void
   onBack: () => void
   onConfirmTotal?: () => void
@@ -44,6 +49,8 @@ export function ReviewView({
   config,
   shipping,
   gatewayId,
+  coupon = '',
+  couponNote = null,
   notice,
   submitting = false,
   mode = 'review',
@@ -53,12 +60,15 @@ export function ReviewView({
   cartProblems = [],
   titleRef,
   onGatewayChange,
+  onCouponChange,
   onPay,
   onBack,
   onConfirmTotal,
   onUpdateCart,
   onRetryQuote,
 }: Props) {
+  const [couponOpen, setCouponOpen] = useState(false)
+  const [couponInput, setCouponInput] = useState(coupon)
   const problems = new Map<number, CartInvalidItem>()
   for (const item of cartProblems) if (!problems.has(item.index)) problems.set(item.index, item)
   const source =
@@ -87,10 +97,13 @@ export function ReviewView({
   const cartSubtotal = source?.subtotal ?? 0
   const total = source ? source.total : null
 
+  const applied = source?.coupon?.applied ? source.coupon : null
+
   const noGateways = config.gateways.length === 0
   const singleGateway = config.gateways.length === 1 ? config.gateways[0] : null
   const quoting = mode === 'review' && quoteStatus === 'loading'
   const quoteError = mode === 'review' && quoteStatus === 'error'
+  const couponForm = mode === 'review' && !applied && !quoteError && !!onCouponChange
   const canPay =
     mode === 'review' &&
     quoteStatus === 'ready' &&
@@ -142,6 +155,19 @@ export function ReviewView({
             <dt>{es.subtotal}</dt>
             <dd>{formatCLP(cartSubtotal)}</dd>
           </div>
+          {applied ? (
+            <div>
+              <dt>{es.discount(applied.code)}</dt>
+              <dd>
+                −{formatCLP(source?.discount_total ?? 0)}
+                {mode === 'review' ? (
+                  <button type="button" onClick={() => onCouponChange?.('')}>
+                    {es.removeCoupon}
+                  </button>
+                ) : null}
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>{es.shipping}</dt>
             <dd>{shippingTotal === 0 ? es.shippingFree : formatCLP(shippingTotal)}</dd>
@@ -153,6 +179,35 @@ export function ReviewView({
             </div>
           ) : null}
         </dl>
+      ) : null}
+
+      {couponForm && !couponOpen && !couponNote ? (
+        <button type="button" class="oc-secondary" onClick={() => setCouponOpen(true)}>
+          {es.haveCoupon}
+        </button>
+      ) : null}
+      {couponForm && (couponOpen || couponNote) ? (
+        <form
+          class="oc-field"
+          onSubmit={(event) => {
+            event.preventDefault()
+            onCouponChange?.(couponInput)
+          }}
+        >
+          <Field id="oc-coupon" label={es.couponCode} error={couponNote ?? undefined}>
+            <input
+              class="oc-input"
+              value={couponInput}
+              disabled={quoting}
+              autoComplete="off"
+              onInput={(event) => setCouponInput(event.currentTarget.value)}
+              {...inputA11y('oc-coupon', couponNote ?? undefined)}
+            />
+          </Field>
+          <button type="submit" class="oc-secondary" disabled={quoting || couponInput.trim() === ''}>
+            {es.apply}
+          </button>
+        </form>
       ) : null}
 
       {!quoting && !quoteError && !noGateways && singleGateway ? (

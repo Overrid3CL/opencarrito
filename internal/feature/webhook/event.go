@@ -42,6 +42,7 @@ type orderPaidOrder struct {
 	DiscountTotal   amount.Minor      `json:"discount_total"`
 	Total           amount.Minor      `json:"total"`
 	TaxIncluded     amount.Minor      `json:"tax_included"`
+	Coupon          *orderPaidCoupon  `json:"coupon"`
 	CreatedAt       string            `json:"created_at"`
 	PaidAt          string            `json:"paid_at"`
 	Customer        orderPaidCustomer `json:"customer"`
@@ -49,6 +50,11 @@ type orderPaidOrder struct {
 	ShippingAddress *orderPaidAddress `json:"shipping_address"`
 	Items           []orderPaidItem   `json:"items"`
 	Payment         orderPaidPayment  `json:"payment"`
+}
+
+// orderPaidCoupon es el cupón del pedido; el monto está en discount_total.
+type orderPaidCoupon struct {
+	Code string `json:"code"`
 }
 
 type orderPaidCustomer struct {
@@ -155,6 +161,10 @@ func buildOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment
 			Comuna: o.Address.Comuna, Region: o.Address.Region,
 		}
 	}
+	var coupon *orderPaidCoupon
+	if o.CouponCode != "" {
+		coupon = &orderPaidCoupon{Code: o.CouponCode}
+	}
 	return Envelope{
 		ID:        id,
 		Type:      TypeOrderPaid,
@@ -165,6 +175,7 @@ func buildOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment
 				ID: o.ID, Number: o.Number, Status: o.Status, Currency: o.Currency,
 				Subtotal: o.Totals.Subtotal, ShippingTotal: o.Totals.ShippingTotal,
 				DiscountTotal: o.Totals.DiscountTotal, Total: o.Totals.Total, TaxIncluded: o.Totals.TaxIncluded,
+				Coupon:    coupon,
 				CreatedAt: o.CreatedAt.UTC().Format(time.RFC3339),
 				PaidAt:    paidAt.Format(time.RFC3339),
 				Customer: orderPaidCustomer{

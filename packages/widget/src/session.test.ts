@@ -66,3 +66,15 @@ describe('createSessionStore', () => {
     expect(store.read().order).toBeUndefined()
   })
 })
+
+describe('cupón en la sesión', () => {
+  it('se guarda y se lee; un valor que no es texto se ignora', () => {
+    const storage = memoryStorage()
+    const key = 'pk_test_abcdefghijklmnopqrstuvwx'
+    const store = createSessionStore({ publicKey: key, storage })
+    store.write({ ...sample, coupon: 'VERANO10' })
+    expect(store.read().coupon).toBe('VERANO10')
+    storage.setItem(sessionKey(key), JSON.stringify({ ...sample, coupon: 5 }))
+    expect(store.read().coupon).toBeUndefined()
+  })
+})

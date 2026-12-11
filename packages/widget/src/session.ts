@@ -11,6 +11,7 @@ export type CheckoutSession = {
   customer: Customer
   shipping: Shipping
   gatewayId?: string
+  coupon?: string
   order?: PendingOrder
   seen: string[]
 }
@@ -80,6 +81,7 @@ function parseSession(raw: string | null): CheckoutSession {
     if (isCustomer(parsed.customer)) session.customer = parsed.customer
     if (isShipping(parsed.shipping)) session.shipping = parsed.shipping
     if (typeof parsed.gatewayId === 'string') session.gatewayId = parsed.gatewayId
+    if (typeof parsed.coupon === 'string' && parsed.coupon !== '') session.coupon = parsed.coupon
     if (isPendingOrder(parsed.order)) session.order = parsed.order
     if (Array.isArray(parsed.seen) && parsed.seen.every((item) => typeof item === 'string')) {
       session.seen = parsed.seen

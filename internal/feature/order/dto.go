@@ -25,21 +25,35 @@ type optionDTO struct {
 }
 
 type orderDTO struct {
-	Currency          string         `json:"currency"`
-	Subtotal          amount.Minor   `json:"subtotal"`
-	DiscountTotal     amount.Minor   `json:"discount_total"`
-	ShippingTotal     amount.Minor   `json:"shipping_total"`
-	Total             amount.Minor   `json:"total"`
-	TaxIncluded       amount.Minor   `json:"tax_included"`
-	Number            int64          `json:"number"`
-	Status            string         `json:"status"`
-	Livemode          bool           `json:"livemode"`
-	Items             []orderItemDTO `json:"items"`
-	ShippingMethod    string         `json:"shipping_method"`
-	CreatedAt         string         `json:"created_at"`
-	ExpiresAt         string         `json:"expires_at"`
-	PaidAt            *string        `json:"paid_at,omitempty"`
-	LastPaymentStatus string         `json:"last_payment_status,omitempty"`
+	Currency          string          `json:"currency"`
+	Subtotal          amount.Minor    `json:"subtotal"`
+	DiscountTotal     amount.Minor    `json:"discount_total"`
+	ShippingTotal     amount.Minor    `json:"shipping_total"`
+	Total             amount.Minor    `json:"total"`
+	TaxIncluded       amount.Minor    `json:"tax_included"`
+	Number            int64           `json:"number"`
+	Status            string          `json:"status"`
+	Livemode          bool            `json:"livemode"`
+	Items             []orderItemDTO  `json:"items"`
+	ShippingMethod    string          `json:"shipping_method"`
+	CreatedAt         string          `json:"created_at"`
+	ExpiresAt         string          `json:"expires_at"`
+	PaidAt            *string         `json:"paid_at,omitempty"`
+	LastPaymentStatus string          `json:"last_payment_status,omitempty"`
+	Coupon            *orderCouponDTO `json:"coupon"`
+}
+
+// orderCouponDTO es el cupón de un pedido: solo el código; el monto está en discount_total.
+type orderCouponDTO struct {
+	Code string `json:"code"`
+}
+
+// quoteCouponDTO es lo que pasó con el cupón de una cotización.
+type quoteCouponDTO struct {
+	Code        string       `json:"code"`
+	Applied     bool         `json:"applied"`
+	Reason      string       `json:"reason,omitempty"`
+	MinSubtotal amount.Minor `json:"min_subtotal,omitempty"`
 }
 
 type createdOrderDTO struct {
@@ -48,23 +62,25 @@ type createdOrderDTO struct {
 }
 
 type quoteDTO struct {
-	Currency      string         `json:"currency"`
-	Subtotal      amount.Minor   `json:"subtotal"`
-	DiscountTotal amount.Minor   `json:"discount_total"`
-	ShippingTotal amount.Minor   `json:"shipping_total"`
-	Total         amount.Minor   `json:"total"`
-	TaxIncluded   amount.Minor   `json:"tax_included"`
-	Items         []orderItemDTO `json:"items"`
+	Currency      string          `json:"currency"`
+	Subtotal      amount.Minor    `json:"subtotal"`
+	DiscountTotal amount.Minor    `json:"discount_total"`
+	ShippingTotal amount.Minor    `json:"shipping_total"`
+	Total         amount.Minor    `json:"total"`
+	TaxIncluded   amount.Minor    `json:"tax_included"`
+	Items         []orderItemDTO  `json:"items"`
+	Coupon        *quoteCouponDTO `json:"coupon"`
 }
 
 type previewDTO struct {
-	Currency      string         `json:"currency"`
-	Subtotal      amount.Minor   `json:"subtotal"`
-	DiscountTotal amount.Minor   `json:"discount_total"`
-	ShippingTotal amount.Minor   `json:"shipping_total"`
-	Total         amount.Minor   `json:"total"`
-	TaxIncluded   amount.Minor   `json:"tax_included"`
-	Items         []orderItemDTO `json:"items"`
+	Currency      string          `json:"currency"`
+	Subtotal      amount.Minor    `json:"subtotal"`
+	DiscountTotal amount.Minor    `json:"discount_total"`
+	ShippingTotal amount.Minor    `json:"shipping_total"`
+	Total         amount.Minor    `json:"total"`
+	TaxIncluded   amount.Minor    `json:"tax_included"`
+	Items         []orderItemDTO  `json:"items"`
+	Coupon        *quoteCouponDTO `json:"coupon"`
 }
 
 type itemProblemDTO struct {
@@ -86,6 +102,9 @@ func toOrderDTO(o Order, lastPayment string, hasLast bool) orderDTO {
 		Items: items, ShippingMethod: o.ShippingMethod,
 		CreatedAt: o.CreatedAt.UTC().Format(time.RFC3339),
 		ExpiresAt: o.ExpiresAt.UTC().Format(time.RFC3339),
+	}
+	if o.CouponCode != "" {
+		out.Coupon = &orderCouponDTO{Code: o.CouponCode}
 	}
 	if o.PaidAt != nil {
 		s := o.PaidAt.UTC().Format(time.RFC3339)
@@ -122,7 +141,7 @@ func toPreview(e *TotalChangedError) previewDTO {
 	return previewDTO{
 		Currency: "CLP", Subtotal: e.Totals.Subtotal, DiscountTotal: e.Totals.DiscountTotal,
 		ShippingTotal: e.Totals.ShippingTotal, Total: e.Totals.Total, TaxIncluded: e.Totals.TaxIncluded,
-		Items: items,
+		Items: items, Coupon: toQuoteCoupon(e.Coupon),
 	}
 }
 
@@ -134,6 +153,13 @@ func toQuoteDTO(result pricing.Result) quoteDTO {
 	return quoteDTO{
 		Currency: "CLP", Subtotal: result.Totals.Subtotal, DiscountTotal: result.Totals.DiscountTotal,
 		ShippingTotal: result.Totals.ShippingTotal, Total: result.Totals.Total, TaxIncluded: result.Totals.TaxIncluded,
-		Items: items,
+		Items: items, Coupon: toQuoteCoupon(result.Coupon),
 	}
+}
+
+func toQuoteCoupon(c *pricing.CouponResult) *quoteCouponDTO {
+	if c == nil {
+		return nil
+	}
+	return &quoteCouponDTO{Code: c.Code, Applied: c.Applied, Reason: c.Reason, MinSubtotal: c.MinSubtotal}
 }

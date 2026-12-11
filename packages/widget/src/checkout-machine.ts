@@ -18,11 +18,13 @@ import {
   type OrderPreview,
   type PaymentSession,
   type Quote,
+  type QuoteCoupon,
   type QuoteRequest,
   type Shipping,
 } from '@opencarrito/core'
 import type { ApiError } from './http'
 import type { PendingOrder } from './session'
+import { es } from './texts'
 
 export type Step =
   | 'cart'
@@ -48,6 +50,10 @@ export type CheckoutState = {
   customer: Customer
   shipping: Shipping
   gatewayId: string | null
+  /** Código de cupón aplicado o en prueba (ya normalizado); vacío si no hay. */
+  coupon: string
+  /** Por qué el último código no se aplicó. */
+  couponNote: string | null
   fieldErrors: FieldErrors
   notice: string | null
   pendingOrder: PendingOrder | null
@@ -94,6 +100,7 @@ export type MachineEvent =
   | { type: 'SET_CUSTOMER'; customer: Customer }
   | { type: 'SET_SHIPPING'; shipping: Shipping }
   | { type: 'SET_GATEWAY'; gatewayId: string }
+  | { type: 'SET_COUPON'; code: string }
   | { type: 'DETAILS_CONTINUE' }
   | { type: 'BACK_TO_CART' }
   | { type: 'BACK_TO_DETAILS' }
@@ -120,6 +127,7 @@ export function initialCheckoutState(input: {
   customer?: Customer
   shipping?: Shipping
   gatewayId?: string | null
+  coupon?: string
   pendingOrder?: PendingOrder | null
   seen?: string[]
   config?: Config | null
@@ -132,6 +140,8 @@ export function initialCheckoutState(input: {
     shipping:
       input.shipping ?? { method: 'delivery', line1: '', line2: '', comuna: '', region: '' },
     gatewayId: input.gatewayId ?? null,
+    coupon: input.coupon ?? '',
+    couponNote: null,
     fieldErrors: {},
     notice: null,
     pendingOrder: input.pendingOrder ?? null,
@@ -151,13 +161,26 @@ export function initialCheckoutState(input: {
   }
 }
 
-function quoteRequest(cart: Cart, method: 'delivery' | 'pickup'): QuoteRequest {
-  return { items: requestItems(cart), shipping: { method } }
+function quoteRequest(cart: Cart, method: 'delivery' | 'pickup', coupon = ''): QuoteRequest {
+  const body: QuoteRequest = { items: requestItems(cart), shipping: { method } }
+  if (coupon !== '') body.coupon = coupon
+  return body
+}
+
+/** Texto bajo el campo de cupón cuando el servidor no lo aplicó. */
+function couponMessage(reason?: string, minSubtotal?: number): string {
+  return reason === 'min_subtotal' && minSubtotal !== undefined
+    ? es.couponMin(minSubtotal)
+    : es.couponInvalid
 }
 
 /** Es el cuerpo de la petición: el runner lo calcula igual y así reconoce respuestas de un carrito viejo. */
-export function quoteFingerprint(cart: Cart, method: 'delivery' | 'pickup'): string {
-  return JSON.stringify(quoteRequest(cart, method))
+export function quoteFingerprint(
+  cart: Cart,
+  method: 'delivery' | 'pickup',
+  coupon = '',
+): string {
+  return JSON.stringify(quoteRequest(cart, method, coupon))
 }
 
 function enterReview(
@@ -166,13 +189,14 @@ function enterReview(
   extraEffects: Effect[] = [],
 ) {
   const method = state.shipping.method
-  const fingerprint = quoteFingerprint(state.cart, method)
+  const fingerprint = quoteFingerprint(state.cart, method, state.coupon)
   const reuse =
     state.quoteStatus === 'ready' &&
     state.quote &&
     state.quoteFingerprint === fingerprint
   const next: CheckoutState = {
     ...state,
+    couponNote: null,
     ...extras,
     step: 'review',
     panelOpen: true,
@@ -182,7 +206,7 @@ function enterReview(
     notice: reuse ? (extras.notice ?? state.notice) : null,
   }
   const effects: Effect[] = [...extraEffects, { type: 'focusTitle' }]
-  if (!reuse) effects.unshift({ type: 'createQuote', body: quoteRequest(state.cart, method) })
+  if (!reuse) effects.unshift({ type: 'createQuote', body: quoteRequest(state.cart, method, state.coupon) })
   return ok(next, effects)
 }
 
@@ -244,7 +268,7 @@ function beginDetails(state: CheckoutState, config: Config, notice: string | nul
 }
 
 function createOrderEffects(state: CheckoutState, total: number) {
-  const body = buildOrderRequest(state.cart, state.customer, state.shipping, total)
+  const body = buildOrderRequest(state.cart, state.customer, state.shipping, total, state.coupon)
   return ok(
     {
       ...state,
@@ -306,6 +330,25 @@ export function reduce(
 
     case 'SET_GATEWAY':
       return ok({ ...state, gatewayId: event.gatewayId })
+
+    case 'SET_COUPON': {
+      if (state.step !== 'review') return ok(state)
+      const coupon = event.code.trim().toUpperCase()
+      if (coupon === state.coupon && coupon !== '') return ok(state)
+      const method = state.shipping.method
+      return ok(
+        {
+          ...state,
+          coupon,
+          couponNote: null,
+          quote: null,
+          quoteFingerprint: quoteFingerprint(state.cart, method, coupon),
+          quoteStatus: 'loading',
+          notice: null,
+        },
+        [{ type: 'createQuote', body: quoteRequest(state.cart, method, coupon) }, { type: 'saveSession' }],
+      )
+    }
 
     case 'START_CHECKOUT': {
       if (state.cart.lines.length === 0 || !isComplete(state.cart)) return ok(state)
@@ -425,7 +468,7 @@ export function reduce(
         paymentInProgressRetries: 0,
         notice: null,
       }
-      const fingerprint = orderFingerprint(next.cart, next.customer, next.shipping)
+      const fingerprint = orderFingerprint(next.cart, next.customer, next.shipping, next.coupon)
       if (next.pendingOrder && next.pendingOrder.fingerprint === fingerprint) {
         return createPaymentEffects(next)
       }
@@ -436,7 +479,7 @@ export function reduce(
     case 'RETRY_QUOTE': {
       if (state.step !== 'review') return ok(state)
       const method = state.shipping.method
-      const fingerprint = quoteFingerprint(state.cart, method)
+      const fingerprint = quoteFingerprint(state.cart, method, state.coupon)
       return ok(
         {
           ...state,
@@ -445,13 +488,29 @@ export function reduce(
           quoteStatus: 'loading',
           notice: null,
         },
-        [{ type: 'createQuote', body: quoteRequest(state.cart, method) }],
+        [{ type: 'createQuote', body: quoteRequest(state.cart, method, state.coupon) }],
       )
     }
 
     case 'QUOTE_LOADED': {
       if (state.step !== 'review' || state.quoteStatus !== 'loading') return ok(state)
       if (state.quoteFingerprint !== event.fingerprint) return ok(state)
+      const coupon: QuoteCoupon | null | undefined = event.quote.coupon
+      if (state.coupon !== '' && coupon && !coupon.applied) {
+        // El servidor no aplicó el código: los totales ya son los de «sin cupón».
+        return ok(
+          {
+            ...state,
+            quote: event.quote,
+            quoteStatus: 'ready',
+            notice: null,
+            coupon: '',
+            couponNote: couponMessage(coupon.reason, coupon.min_subtotal),
+            quoteFingerprint: quoteFingerprint(state.cart, state.shipping.method),
+          },
+          [{ type: 'saveSession' }],
+        )
+      }
       return ok({
         ...state,
         quote: event.quote,
@@ -495,7 +554,7 @@ export function reduce(
 
     case 'ORDER_CREATED': {
       if (state.step !== 'submitting') return ok(state)
-      const fingerprint = orderFingerprint(state.cart, state.customer, state.shipping)
+      const fingerprint = orderFingerprint(state.cart, state.customer, state.shipping, state.coupon)
       const pendingOrder: PendingOrder = {
         token: event.order.token,
         number: event.order.number,
@@ -657,13 +716,20 @@ function handleOrderFailed(state: CheckoutState, error: ApiError) {
           cart,
           preview: body.preview,
           quote: body.preview,
-          quoteFingerprint: quoteFingerprint(cart, state.shipping.method),
+          quoteFingerprint: quoteFingerprint(cart, state.shipping.method, state.coupon),
           quoteStatus: 'ready',
           notice: 'Los precios cambiaron',
         },
         [{ type: 'syncCart', cart }, { type: 'focusTitle' }],
       )
     }
+    case 'coupon_invalid':
+      // El pedido no se creó: se vuelve al Resumen sin el cupón y se cotiza de nuevo.
+      return enterReview(
+        { ...state, coupon: '' },
+        { couponNote: couponMessage(body.reason, body.min_subtotal), notice: null },
+        [{ type: 'saveSession' }],
+      )
     case 'cart_invalid':
       return ok(
         {
@@ -776,6 +842,8 @@ function handleOrderLoaded(state: CheckoutState, order: Order) {
         step: 'result-paid',
         resultOrder: order,
         pendingOrder: null,
+        coupon: '',
+        couponNote: null,
         seen,
         cart,
       },

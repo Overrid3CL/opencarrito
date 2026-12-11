@@ -13,6 +13,7 @@ import (
 var wantAdminKeys = []string{
 	"apikey.manage",
 	"audit.view",
+	"coupon.manage",
 	"catalog.view",
 	"order.manage",
 	"order.view",

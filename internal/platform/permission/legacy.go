@@ -32,6 +32,8 @@ var legacyAdminKeys = []string{
 	"store.manage",
 	// pagos (credenciales y habilitación de pasarelas)
 	"payment.manage",
+	// cupones de descuento
+	"coupon.manage",
 	// webhooks salientes
 	"webhook.manage",
 	// audit log

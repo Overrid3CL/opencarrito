@@ -30,6 +30,7 @@ export const PERM = {
   paymentManage: 'payment.manage',
   webhookManage: 'webhook.manage',
   catalogView: 'catalog.view',
+  couponManage: 'coupon.manage',
   orderView: 'order.view',
   orderManage: 'order.manage',
   auditView: 'audit.view',

@@ -54,6 +54,8 @@ export type CreateOrderRequest = {
     }
   }
   expected_total: Money
+  /** Código del cupón tal como lo escribió el comprador, ya normalizado. Se omite sin cupón. */
+  coupon?: string
 }
 
 /** Lo elegido en una línea, con el modificador que el servidor aplicó. */
@@ -87,10 +89,20 @@ export type OrderTotals = {
 export type QuoteRequest = {
   items: RequestItem[]
   shipping: { method: 'delivery' | 'pickup' }
+  coupon?: string
+}
+
+/** Resultado del cupón en una cotización: aplicado, o por qué no. */
+export type QuoteCoupon = {
+  code: string
+  applied: boolean
+  reason?: 'invalid' | 'min_subtotal'
+  min_subtotal?: Money
 }
 
 export type Quote = OrderTotals & {
   items: OrderItem[]
+  coupon?: QuoteCoupon | null
 }
 
 export type OrderStatus = 'pending_payment' | 'paid' | 'expired' | 'cancelled'
@@ -122,6 +134,9 @@ export type ErrorBody = {
   request_id?: string
   items?: CartInvalidItem[]
   preview?: OrderPreview
+  /** Con `coupon_invalid`: por qué el cupón no se aplicó. */
+  reason?: 'invalid' | 'min_subtotal'
+  min_subtotal?: Money
 }
 
 export type CartInvalidItem = {
@@ -134,4 +149,5 @@ export type CartInvalidItem = {
 
 export type OrderPreview = OrderTotals & {
   items: OrderItem[]
+  coupon?: QuoteCoupon | null
 }

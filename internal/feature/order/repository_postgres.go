@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/Overrid3CL/opencarrito/internal/feature/coupon"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 	"github.com/google/uuid"
@@ -44,21 +45,83 @@ func (r *PostgresRepository) insert(ctx context.Context, tx *sql.Tx, o Order, to
 			subtotal, discount_total, shipping_total, total, tax_included,
 			customer_email, customer_name, customer_phone, customer_rut,
 			shipping_method, shipping_address, origin_host,
-			created_at, updated_at, expires_at, paid_at, needs_review, review_reason
+			created_at, updated_at, expires_at, paid_at, needs_review, review_reason,
+			coupon_id, coupon_code
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,$7,
 			$8,$9,$10,$11,$12,
 			$13,$14,$15,$16,
 			$17,$18,$19,
-			$20,$21,$22,$23,$24,$25
+			$20,$21,$22,$23,$24,$25,
+			$26,$27
 		)`,
 		o.ID, o.OrgID, o.Livemode, o.Number, tokenHash, o.Status, o.Currency,
 		int64(o.Totals.Subtotal), int64(o.Totals.DiscountTotal), int64(o.Totals.ShippingTotal), int64(o.Totals.Total), int64(o.Totals.TaxIncluded),
 		o.Customer.Email, o.Customer.Name, o.Customer.Phone, o.Customer.RUT,
 		o.ShippingMethod, addr, o.OriginHost,
 		o.CreatedAt.UTC(), o.UpdatedAt.UTC(), o.ExpiresAt.UTC(), nil, o.NeedsReview, o.ReviewReason,
+		nullString(o.CouponID), o.CouponCode,
 	)
 	return err
+}
+
+func nullString(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+// usesCondition es la definición de «uso» del diseño: pagado, o pendiente y sin vencer.
+func usesCondition(nowParam int) string {
+	return fmt.Sprintf(`(status = 'paid' OR (status = 'pending_payment' AND expires_at > $%d))`, nowParam)
+}
+
+func (r *PostgresRepository) countCouponUses(ctx context.Context, tx *sql.Tx, orgID, couponID string, livemode bool, now time.Time) (int, error) {
+	q := `SELECT count(*) FROM orders
+		WHERE org_id = $1 AND coupon_id = $2 AND livemode = $3 AND ` + usesCondition(4)
+	var n int
+	var row *sql.Row
+	if tx != nil {
+		row = tx.QueryRowContext(ctx, q, orgID, couponID, livemode, now.UTC())
+	} else {
+		row = r.db.QueryRowContext(ctx, q, orgID, couponID, livemode, now.UTC())
+	}
+	err := row.Scan(&n)
+	return n, err
+}
+
+func (r *PostgresRepository) couponUsage(ctx context.Context, orgID string, ids []string, now time.Time) (map[string]coupon.Usage, error) {
+	out := make(map[string]coupon.Usage, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT coupon_id, livemode, count(*) FROM orders
+		WHERE org_id = $1 AND coupon_id = ANY($2) AND `+usesCondition(3)+`
+		GROUP BY coupon_id, livemode`, orgID, ids, now.UTC())
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var (
+			id   string
+			live bool
+			n    int
+		)
+		if err := rows.Scan(&id, &live, &n); err != nil {
+			return nil, err
+		}
+		u := out[id]
+		if live {
+			u.Live = n
+		} else {
+			u.Test = n
+		}
+		out[id] = u
+	}
+	return out, rows.Err()
 }
 
 func (r *PostgresRepository) insertItems(ctx context.Context, tx *sql.Tx, orgID, orderID string, items []pricing.PricedLine) error {
@@ -290,7 +353,7 @@ const selectOrder = `
 		shipping_method, shipping_address, origin_host,
 		created_at, updated_at, expires_at, paid_at, needs_review, review_reason,
 		fulfillment_status, fulfilled_at, tracking_carrier, tracking_number, tracking_url,
-		cancelled_at, cancel_reason
+		cancelled_at, cancel_reason, coupon_id, coupon_code
 	FROM orders`
 
 type rowScanner interface{ Scan(dest ...any) error }
@@ -320,6 +383,7 @@ func scanOrder(row rowScanner) (Order, error) {
 		paid      sql.NullTime
 		fulfilled sql.NullTime
 		cancelled sql.NullTime
+		couponID  sql.NullString
 	)
 	err := row.Scan(
 		&o.ID, &o.OrgID, &o.Livemode, &o.Number, &o.Status, &o.Currency,
@@ -328,7 +392,7 @@ func scanOrder(row rowScanner) (Order, error) {
 		&o.ShippingMethod, &addr, &o.OriginHost,
 		&o.CreatedAt, &o.UpdatedAt, &o.ExpiresAt, &paid, &o.NeedsReview, &o.ReviewReason,
 		&o.FulfillmentStatus, &fulfilled, &o.TrackingCarrier, &o.TrackingNumber, &o.TrackingURL,
-		&cancelled, &o.CancelReason,
+		&cancelled, &o.CancelReason, &couponID, &o.CouponCode,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Order{}, ErrNotFound
@@ -336,6 +400,7 @@ func scanOrder(row rowScanner) (Order, error) {
 	if err != nil {
 		return Order{}, err
 	}
+	o.CouponID = couponID.String
 	o.Totals = pricing.Totals{
 		Subtotal: amount.Minor(sub), DiscountTotal: amount.Minor(discount),
 		ShippingTotal: amount.Minor(ship), Total: amount.Minor(total), TaxIncluded: amount.Minor(tax),

@@ -115,6 +115,7 @@ type panelOrderDTO struct {
 	Currency          string            `json:"currency"`
 	Subtotal          amount.Minor      `json:"subtotal"`
 	DiscountTotal     amount.Minor      `json:"discountTotal"`
+	CouponCode        string            `json:"couponCode"`
 	ShippingTotal     amount.Minor      `json:"shippingTotal"`
 	Total             amount.Minor      `json:"total"`
 	TaxIncluded       amount.Minor      `json:"taxIncluded"`
@@ -169,6 +170,7 @@ func toPanelOrder(o Order, payments []PanelPayment, canManage bool) panelOrderDT
 		Customer: panelCustomerDTO{
 			Email: o.Customer.Email, Name: o.Customer.Name, Phone: o.Customer.Phone, RUT: o.Customer.RUT,
 		},
+		CouponCode: o.CouponCode,
 		OriginHost: o.OriginHost, NeedsReview: o.NeedsReview, ReviewReason: o.ReviewReason,
 		FulfillmentStatus: o.FulfillmentStatus, CancelReason: o.CancelReason,
 		Can: panelActions(o, canManage),

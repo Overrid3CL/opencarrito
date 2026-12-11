@@ -1,5 +1,5 @@
 import { Link, usePage } from "@inertiajs/react";
-import { ArrowLeft, Home, Package, Settings, Shield, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Home, Package, Settings, Shield, ShoppingBag, Ticket } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AppLogo } from "@/components/app-logo";
 import { NavMain, type NavMainItem } from "@/components/nav-main";
@@ -147,6 +147,7 @@ function buildOperationNavItems(
   isAuthenticated: boolean,
   showCatalog: boolean,
   showOrders: boolean,
+  showCoupons: boolean,
 ): NavMainItem[] {
   const items: NavMainItem[] = [];
 
@@ -168,6 +169,13 @@ function buildOperationNavItems(
         title: "Catálogo",
         url: "/catalog",
         icon: <Package className="size-4" aria-hidden />,
+      });
+    }
+    if (showCoupons) {
+      items.push({
+        title: "Cupones",
+        url: "/coupons",
+        icon: <Ticket className="size-4" aria-hidden />,
       });
     }
   }
@@ -217,6 +225,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     !!user,
     can(PERM.catalogView),
     can(PERM.orderView),
+    can(PERM.couponManage),
   );
   const orgSubtitle = nav.multitenant
     ? activeOrgName(nav.orgs, nav.activeOrgId)

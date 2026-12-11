@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
+	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 )
 
 var (
@@ -28,9 +29,18 @@ type CartError struct {
 
 func (e *CartError) Error() string { return "order: cart invalid" }
 
+// CouponError es un cupón que no se puede aplicar al crear el pedido.
+type CouponError struct {
+	Reason      string // pricing.ReasonInvalid | pricing.ReasonMinSubtotal
+	MinSubtotal amount.Minor
+}
+
+func (e *CouponError) Error() string { return "order: coupon invalid" }
+
 type TotalChangedError struct {
 	Lines  []pricing.PricedLine
 	Totals pricing.Totals
+	Coupon *pricing.CouponResult
 }
 
 func (e *TotalChangedError) Error() string { return "order: total changed" }

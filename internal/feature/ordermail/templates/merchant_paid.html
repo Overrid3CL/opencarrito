@@ -35,7 +35,11 @@
 <td style="padding:4px 0;">Subtotal</td>
 <td align="right" style="padding:4px 0;">{{clp .Subtotal}}</td>
 </tr>
-<tr>
+{{if .DiscountTotal}}<tr>
+<td style="padding:4px 0;">Descuento ({{.CouponCode}})</td>
+<td align="right" style="padding:4px 0;">−{{clp .DiscountTotal}}</td>
+</tr>
+{{end}}<tr>
 <td style="padding:4px 0;">Envío</td>
 <td align="right" style="padding:4px 0;">{{clp .Shipping}}</td>
 </tr>

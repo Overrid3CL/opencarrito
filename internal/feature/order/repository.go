@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"time"
 
+	"github.com/Overrid3CL/opencarrito/internal/feature/coupon"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
 )
 
@@ -29,4 +30,9 @@ type Repository interface {
 	cancel(ctx context.Context, tx *sql.Tx, orgID, id, reason string, cancelledAt time.Time) error
 	fulfill(ctx context.Context, tx *sql.Tx, orgID, id string, fulfilledAt time.Time, carrier, number, url string) error
 	updateTracking(ctx context.Context, tx *sql.Tx, orgID, id, carrier, number, url string, now time.Time) error
+	// countCouponUses cuenta los pedidos del cupón en ese modo que están pagados o
+	// pendientes y sin vencer. Con tx nil lee de la base; con tx, dentro de ella.
+	countCouponUses(ctx context.Context, tx *sql.Tx, orgID, couponID string, livemode bool, now time.Time) (int, error)
+	// couponUsage cuenta lo mismo para varios cupones, separado por modo.
+	couponUsage(ctx context.Context, orgID string, ids []string, now time.Time) (map[string]coupon.Usage, error)
 }

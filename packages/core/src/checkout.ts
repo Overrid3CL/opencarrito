@@ -81,6 +81,7 @@ export function buildOrderRequest(
   customer: Customer,
   shipping: Shipping,
   total: number,
+  coupon = '',
 ): CreateOrderRequest {
   const body: CreateOrderRequest = {
     items: requestItems(cart),
@@ -91,6 +92,7 @@ export function buildOrderRequest(
     shipping: { method: shipping.method },
     expected_total: total,
   }
+  if (coupon !== '') body.coupon = coupon
 
   const phone = customer.phone.replace(/\s+/g, '')
   if (phone !== '') body.customer.phone = phone
@@ -112,7 +114,12 @@ export function buildOrderRequest(
   return body
 }
 
-export function orderFingerprint(cart: Cart, customer: Customer, shipping: Shipping): string {
+export function orderFingerprint(
+  cart: Cart,
+  customer: Customer,
+  shipping: Shipping,
+  coupon = '',
+): string {
   const payload = {
     items: requestItems(cart),
     customer: {
@@ -131,6 +138,8 @@ export function orderFingerprint(cart: Cart, customer: Customer, shipping: Shipp
             comuna: shipping.comuna.trim(),
             region: shipping.region,
           },
+    // Sin cupón la huella queda como siempre; con cupón un pedido pendiente sin él no se reutiliza.
+    ...(coupon !== '' && { coupon }),
   }
   return JSON.stringify(payload)
 }
