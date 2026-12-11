@@ -102,10 +102,14 @@ test.describe('tienda de ejemplo', () => {
     await openCart(page)
     await continueFromCart(page)
     await fillDetails(page, { method: 'delivery' })
-    await pay(page)
 
-    await expect(shadow(page).getByText('Los precios cambiaron')).toBeVisible()
-    await shadow(page).getByRole('button', { name: /Confirmar y pagar/ }).click()
+    // Escenario «Precio local distinto del catálogo»: el Resumen usa el
+    // catálogo del servidor sin pasar por «Los precios cambiaron».
+    await expect(shadow(page).locator('.oc-step-title', { hasText: 'Resumen' })).toBeVisible()
+    await expect(shadow(page).getByText('Los precios cambiaron')).toHaveCount(0)
+    // Catálogo: 8990 + despacho 3990 = 12980
+    await expect(shadow(page).getByRole('button', { name: 'Pagar $12.980' })).toBeVisible()
+    await pay(page)
 
     await page.getByRole('button', { name: 'Aprobar' }).click()
     await expect(shadow(page).getByText('¡Gracias por tu compra!')).toBeVisible({
@@ -118,7 +122,6 @@ test.describe('tienda de ejemplo', () => {
     await loginPanel(page)
     await page.goto(`${API_URL}/orders?mode=test`)
     await page.getByRole('link', { name: String(orderNumber), exact: true }).click()
-    // Catálogo: 8990 + despacho 3990 = 12980
     await expect(page.locator('body')).toContainText('$12.980')
   })
 
@@ -137,27 +140,29 @@ test.describe('tienda de ejemplo', () => {
     await page.getByRole('button', { name: 'Inventado' }).click()
     await openCart(page)
     await continueFromCart(page)
-    await fillDetails(page, { method: 'delivery' })
 
     const paymentRequests: string[] = []
     page.on('request', (req) => {
       if (req.url().includes('/payments')) paymentRequests.push(req.url())
     })
-    const orderResponsePromise = page.waitForResponse(
+    const quoteResponsePromise = page.waitForResponse(
       (res) =>
         res.request().method() === 'POST' &&
-        res.url().includes('/api/public/v1/orders'),
+        res.url().includes('/api/public/v1/quotes'),
     )
 
-    await pay(page)
+    await fillDetails(page, { method: 'delivery' })
 
-    const orderResponse = await orderResponsePromise
-    expect(orderResponse.status()).toBe(422)
-    const body = (await orderResponse.json()) as { error?: { code?: string } }
+    const quoteResponse = await quoteResponsePromise
+    expect(quoteResponse.status()).toBe(422)
+    const body = (await quoteResponse.json()) as { error?: { code?: string } }
     expect(body.error?.code).toBe('cart_invalid')
     expect(paymentRequests).toEqual([])
 
+    // Escenario «El carrito no se puede vender»: cart_invalid en cotización.
     await expect(shadow(page).getByText('Ya no está disponible')).toBeVisible()
+    await expect(shadow(page).getByRole('button', { name: 'Actualizar carrito' })).toBeVisible()
+    await expect(shadow(page).getByRole('button', { name: /^Pagar / })).toHaveCount(0)
   })
 })
 

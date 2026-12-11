@@ -104,11 +104,11 @@ ningún error: se quita la causa.
 
 ## 7. Listo
 
-- [ ] 7.1 `make lint && make test`.
-- [ ] 7.2 `bun run lint:packages && bun run test:packages && bun run build:packages`.
-- [ ] 7.3 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
-- [ ] 7.4 E2E del panel y de la tienda de ejemplo.
-- [ ] 7.5 En el PR: tamaño del widget antes y después, y una captura del
+- [x] 7.1 `make lint && make test`.
+- [x] 7.2 `bun run lint:packages && bun run test:packages && bun run build:packages`.
+- [x] 7.3 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
+- [x] 7.4 E2E del panel y de la tienda de ejemplo.
+- [x] 7.5 En el PR: tamaño del widget antes y después, y una captura del
       Resumen.
-- [ ] 7.6 `openspec validate f1b-04-cotizacion --strict`.
+- [x] 7.6 `openspec validate f1b-04-cotizacion --strict`.
 - [ ] 7.7 CI en verde.

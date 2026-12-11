@@ -67,6 +67,43 @@ func TestRestriccionDeTotales_TotalCero(t *testing.T) {
 	}
 }
 
+func TestPedidosAnteriores_DiscountTotalPorDefecto(t *testing.T) {
+	// Escenario «Pedidos anteriores»: filas sin descuento explícito
+	// quedan con discount_total 0 tras la migración (DEFAULT 0).
+	db := testdb.Open(t)
+	if err := database.RunMigrations(db, migrateall.Catalog(db)); err != nil {
+		t.Fatalf("migrations: %v", err)
+	}
+	orgID, _ := testdb.SeedOrg(t, db)
+	now := time.Now().UTC()
+	id := uuid.NewString()
+
+	_, err := db.Exec(`
+		INSERT INTO orders (
+			id, org_id, livemode, number, token_hash, status, currency,
+			subtotal, shipping_total, total, tax_included,
+			customer_email, customer_name, shipping_method, origin_host,
+			created_at, updated_at, expires_at
+		) VALUES (
+			$1,$2,true,1,$3,'pending_payment','CLP',
+			1000,0,1000,159,
+			'a@example.com','A','pickup','',
+			$4,$4,$5
+		)`,
+		id, orgID, uuid.NewString(), now, now.Add(2*time.Hour),
+	)
+	if err != nil {
+		t.Fatalf("insert sin discount_total: %v", err)
+	}
+	var discount int64
+	if err := db.QueryRow(`SELECT discount_total FROM orders WHERE id = $1`, id).Scan(&discount); err != nil {
+		t.Fatal(err)
+	}
+	if discount != 0 {
+		t.Fatalf("discount_total = %d, want 0", discount)
+	}
+}
+
 func TestMigracion350_IdempotenteYUnaSolaRestriccion(t *testing.T) {
 	db := testdb.Open(t)
 	if err := database.RunMigrations(db, migrateall.Catalog(db)); err != nil {
