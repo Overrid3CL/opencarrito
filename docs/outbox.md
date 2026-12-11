@@ -1,8 +1,8 @@
 # Outbox de mensajes salientes
 
-Cola persistente para mensajes que la aplicación debe entregar a terceros (hoy correo; mañana WhatsApp, SMS o webhooks) sin perderlos aunque el proveedor falle o el proceso se caiga. Implementa el patrón *transactional outbox*: la feature escribe el mensaje en la **misma transacción** que su cambio de negocio y un worker lo entrega después.
+Cola persistente para mensajes que la aplicación debe entregar a terceros (correo y webhooks salientes; mañana WhatsApp o SMS) sin perderlos aunque el proveedor falle o el proceso se caiga. Implementa el patrón *transactional outbox*: la feature escribe el mensaje en la **misma transacción** que su cambio de negocio y un worker lo entrega después.
 
-Código: `internal/feature/outbox/`. Tabla: `outbound_messages` (migración 230). Pantalla del operador: `/admin/outbox`.
+Código: `internal/feature/outbox/`. Tabla: `outbound_messages` (migración 230). Pantalla del operador: `/admin/outbox`. Canal `webhook`: [docs/webhooks.md](webhooks.md).
 
 ## Cuándo usar el outbox y cuándo enviar directo
 
@@ -127,7 +127,7 @@ Validación: se rechazan (`ErrInvalidMessage`) organización vacía, canal que n
 
 3. Encola con `Channel: "whatsapp"`. Si el canal usa plantillas aprobadas, rellena `Template` y `Data`. Un mensaje cuyo canal no tiene `Sender` registrado pasa a `failed` (`no sender registered for channel`) y se puede reintentar desde `/admin/outbox` una vez desplegado el driver.
 
-El canal `email` es un adaptador sobre `internal/platform/mail` (el driver real lo decide `MAIL_DRIVER`); `mail.Mailer` no distingue 4xx de 5xx, así que sus errores se reintentan con backoff y, si persisten, acaban en `dead`. El canal `log` solo registra metadata (nunca asunto ni cuerpo) y siempre tiene éxito.
+El canal `email` es un adaptador sobre `internal/platform/mail` (el driver real lo decide `MAIL_DRIVER`); `mail.Mailer` no distingue 4xx de 5xx, así que sus errores se reintentan con backoff y, si persisten, acaban en `dead`. El canal `log` solo registra metadata (nunca asunto ni cuerpo) y siempre tiene éxito. El canal `webhook` lo registra `internal/feature/webhook` (firma Standard Webhooks, protección de destino; ver [webhooks.md](webhooks.md)).
 
 ## Worker y configuración
 

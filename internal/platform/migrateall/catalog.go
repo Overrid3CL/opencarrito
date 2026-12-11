@@ -14,6 +14,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/payment"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/store"
+	"github.com/Overrid3CL/opencarrito/internal/feature/webhook"
 	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/Overrid3CL/opencarrito/internal/platform/database"
 	"github.com/Overrid3CL/opencarrito/internal/platform/ratelimit"
@@ -35,5 +36,6 @@ func Catalog(db *sql.DB) []database.Migration {
 	migrations = append(migrations, catalog.Migrations()...)
 	migrations = append(migrations, order.Migrations()...)
 	migrations = append(migrations, payment.Migrations()...)
+	migrations = append(migrations, webhook.Migrations()...)
 	return migrations
 }

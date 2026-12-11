@@ -30,6 +30,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
 	"github.com/Overrid3CL/opencarrito/internal/feature/store"
+	"github.com/Overrid3CL/opencarrito/internal/feature/webhook"
 	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
 	"github.com/Overrid3CL/opencarrito/internal/platform/config"
 	"github.com/Overrid3CL/opencarrito/internal/platform/database"
@@ -129,12 +130,27 @@ func main() {
 
 	auditLogFeature := auditlog.New(db, cfg)
 
+	// Webhooks salientes (docs/webhooks.md, ADR-0012): se crea antes del outbox
+	// para registrar el Sender del canal "webhook".
+	webhookFeature, err := webhook.New(db, cfg, webhook.Options{Audit: auditLogFeature.Recorder})
+	if err != nil {
+		slog.Error("webhook feature init failed", "err", err)
+		os.Exit(1)
+	}
+
 	// Outbox de mensajes salientes (docs/outbox.md)
-	outboxFeature, err := outbox.New(db, cfg, outbox.Options{Mailer: mailer, Audit: auditLogFeature.Recorder})
+	outboxFeature, err := outbox.New(db, cfg, outbox.Options{
+		Mailer: mailer,
+		Audit:  auditLogFeature.Recorder,
+		Senders: map[string]outbox.Sender{
+			"webhook": webhookFeature.Sender,
+		},
+	})
 	if err != nil {
 		slog.Error("outbox feature init failed", "err", err)
 		os.Exit(1)
 	}
+	webhookFeature.SetOutbox(outboxFeature.Service)
 
 	adminFeature := admin.New(db, cfg, admin.Options{
 		Sessions: authFeature.Store,
@@ -176,6 +192,7 @@ func main() {
 	_ = payRegistry.Register(payment.Registration{Gateway: flowGW, Config: paymentFeature.Credentials.StoredConfig(flow.ID)})
 	orderMail := ordermail.New(storeFeature.Service, orderFeature.Service, cfg.Auth.AppBaseURL)
 	paymentFeature.Service.OnPaid(orderMail.PaidHook)
+	paymentFeature.Service.OnPaid(webhookFeature.PaidHook(orderFeature.Service))
 	publicAPIFeature.Gateways = payRegistry
 	publicAPIFeature.Routes.CreatePayment = paymentFeature.Public.Start
 	publicAPIFeature.Routes.PaymentReturn = paymentFeature.Public.Return
@@ -231,6 +248,7 @@ func main() {
 		PublicAPI:   publicAPIFeature,
 		Payment:     paymentFeature,
 		Order:       orderFeature,
+		Webhook:     webhookFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,
 		Legal: legal.NewHandler(legal.Entity{

@@ -89,6 +89,9 @@ type Config struct {
 	// SecretsKey es la clave maestra para cifrar secretos con secretbox.
 	// Leída de OPENCARRITO_SECRETS_KEY (base64, 32 bytes). Nil si no está configurada.
 	SecretsKey []byte
+	// WebhookAllowPrivateHosts permite destinos HTTP y IPs privadas en los
+	// webhooks salientes (WEBHOOK_ALLOW_PRIVATE_HOSTS). Falso por defecto.
+	WebhookAllowPrivateHosts bool
 }
 
 func Load() Config {
@@ -150,6 +153,7 @@ func Load() Config {
 		Legal:       loadLegalConfig(),
 		PublicLinks: loadPublicLinkConfig(),
 		SecretsKey:  loadSecretsKey(),
+		WebhookAllowPrivateHosts: os.Getenv("WEBHOOK_ALLOW_PRIVATE_HOSTS") == "true",
 	}
 	return cfg
 }

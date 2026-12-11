@@ -1,0 +1,170 @@
+package webhook
+
+import (
+	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/Overrid3CL/opencarrito/internal/feature/order"
+	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
+	"github.com/Overrid3CL/opencarrito/internal/feature/payment"
+	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
+	"github.com/google/uuid"
+)
+
+const (
+	TypeOrderPaid   = "order.paid"
+	TypeWebhookTest = "webhook.test"
+
+	maxEventBody = 200 * 1024
+)
+
+// Envelope es el sobre común de todos los eventos salientes.
+type Envelope struct {
+	ID        string `json:"id"`
+	Type      string `json:"type"`
+	CreatedAt string `json:"created_at"`
+	Livemode  bool   `json:"livemode"`
+	Data      any    `json:"data"`
+}
+
+type orderPaidData struct {
+	Order orderPaidOrder `json:"order"`
+}
+
+type orderPaidOrder struct {
+	ID              string             `json:"id"`
+	Number          int64              `json:"number"`
+	Status          string             `json:"status"`
+	Currency        string             `json:"currency"`
+	Subtotal        amount.Minor       `json:"subtotal"`
+	ShippingTotal   amount.Minor       `json:"shipping_total"`
+	Total           amount.Minor       `json:"total"`
+	TaxIncluded     amount.Minor       `json:"tax_included"`
+	CreatedAt       string             `json:"created_at"`
+	PaidAt          string             `json:"paid_at"`
+	Customer        orderPaidCustomer  `json:"customer"`
+	ShippingMethod  string             `json:"shipping_method"`
+	ShippingAddress *orderPaidAddress  `json:"shipping_address"`
+	Items           []orderPaidItem    `json:"items"`
+	Payment         orderPaidPayment   `json:"payment"`
+}
+
+type orderPaidCustomer struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
+	Phone string `json:"phone"`
+	RUT   string `json:"rut"`
+}
+
+type orderPaidAddress struct {
+	Line1  string `json:"line1"`
+	Line2  string `json:"line2"`
+	Comuna string `json:"comuna"`
+	Region string `json:"region"`
+}
+
+type orderPaidItem struct {
+	ID        string       `json:"id"`
+	Name      string       `json:"name"`
+	UnitPrice amount.Minor `json:"unit_price"`
+	Quantity  int          `json:"quantity"`
+	Total     amount.Minor `json:"total"`
+	URL       string       `json:"url"`
+	ImageURL  string       `json:"image_url"`
+}
+
+type orderPaidPayment struct {
+	ID      string       `json:"id"`
+	Gateway string       `json:"gateway"`
+	Amount  amount.Minor `json:"amount"`
+}
+
+// NewEventID genera un identificador evt_ + UUID v4 sin guiones.
+func NewEventID() string {
+	return "evt_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+}
+
+// NewOrderPaid arma el cuerpo de order.paid. Si supera 200 KiB, vacía url e
+// image_url de todas las líneas y vuelve a serializar.
+func NewOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment, now time.Time) (id string, body []byte, err error) {
+	id = NewEventID()
+	payload := buildOrderPaid(o, items, p, now, id, false)
+	body, err = json.Marshal(payload)
+	if err != nil {
+		return "", nil, err
+	}
+	if len(body) <= maxEventBody {
+		return id, body, nil
+	}
+	payload = buildOrderPaid(o, items, p, now, id, true)
+	body, err = json.Marshal(payload)
+	if err != nil {
+		return "", nil, err
+	}
+	return id, body, nil
+}
+
+// NewTestEvent arma un evento webhook.test con data vacío.
+func NewTestEvent(livemode bool, now time.Time) (id string, body []byte, err error) {
+	id = NewEventID()
+	env := Envelope{
+		ID:        id,
+		Type:      TypeWebhookTest,
+		CreatedAt: now.UTC().Format(time.RFC3339),
+		Livemode:  livemode,
+		Data:      map[string]any{},
+	}
+	body, err = json.Marshal(env)
+	return id, body, err
+}
+
+func buildOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment, now time.Time, id string, stripURLs bool) Envelope {
+	paidAt := now.UTC()
+	if o.PaidAt != nil {
+		paidAt = o.PaidAt.UTC()
+	}
+	lines := make([]orderPaidItem, len(items))
+	for i, ln := range items {
+		url, image := ln.URL, ln.ImageURL
+		if stripURLs {
+			url, image = "", ""
+		}
+		lines[i] = orderPaidItem{
+			ID: ln.ProductID, Name: ln.Name, UnitPrice: ln.UnitPrice,
+			Quantity: ln.Quantity, Total: ln.Total, URL: url, ImageURL: image,
+		}
+	}
+	var addr *orderPaidAddress
+	if o.Address != nil {
+		addr = &orderPaidAddress{
+			Line1: o.Address.Line1, Line2: o.Address.Line2,
+			Comuna: o.Address.Comuna, Region: o.Address.Region,
+		}
+	}
+	return Envelope{
+		ID:        id,
+		Type:      TypeOrderPaid,
+		CreatedAt: now.UTC().Format(time.RFC3339),
+		Livemode:  o.Livemode,
+		Data: orderPaidData{
+			Order: orderPaidOrder{
+				ID: o.ID, Number: o.Number, Status: o.Status, Currency: o.Currency,
+				Subtotal: o.Totals.Subtotal, ShippingTotal: o.Totals.ShippingTotal,
+				Total: o.Totals.Total, TaxIncluded: o.Totals.TaxIncluded,
+				CreatedAt: o.CreatedAt.UTC().Format(time.RFC3339),
+				PaidAt:    paidAt.Format(time.RFC3339),
+				Customer: orderPaidCustomer{
+					Name: o.Customer.Name, Email: o.Customer.Email,
+					Phone: o.Customer.Phone, RUT: o.Customer.RUT,
+				},
+				ShippingMethod:  o.ShippingMethod,
+				ShippingAddress: addr,
+				Items:           lines,
+				Payment: orderPaidPayment{
+					ID: p.ID, Gateway: p.Gateway, Amount: p.Amount,
+				},
+			},
+		},
+	}
+}

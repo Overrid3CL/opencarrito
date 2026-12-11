@@ -93,3 +93,15 @@ func (s *Service) Retry(ctx context.Context, actor Actor, id string) error {
 func IsDomainError(err error) bool {
 	return errors.Is(err, ErrNotFound) || errors.Is(err, ErrNotRetryable)
 }
+
+// ListByOrg returns the newest messages of a channel for one organization.
+func (s *Service) ListByOrg(ctx context.Context, orgID, channel string, limit int) ([]Record, error) {
+	return s.repo.ListByOrg(ctx, orgID, channel, limit)
+}
+
+// RetryByOrg requeues a failed or dead message of that organization and channel.
+// An id from another organization or channel returns ErrNotFound.
+func (s *Service) RetryByOrg(ctx context.Context, orgID, channel, id string) error {
+	_, err := s.repo.RetryByOrg(ctx, orgID, channel, id, s.clock())
+	return err
+}

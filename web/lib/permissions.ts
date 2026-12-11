@@ -28,6 +28,7 @@ export const PERM = {
   apikeyManage: 'apikey.manage',
   storeManage: 'store.manage',
   paymentManage: 'payment.manage',
+  webhookManage: 'webhook.manage',
   catalogView: 'catalog.view',
   orderView: 'order.view',
   orderManage: 'order.manage',

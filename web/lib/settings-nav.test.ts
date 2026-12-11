@@ -133,7 +133,14 @@ describe('resolveSettingsSectionsByGroup', () => {
     const { workspace, advanced } = resolveSettingsSectionsByGroup({
       permissions: ALL_PERMISSIONS,
     })
-    expect(workspace.map((s) => s.code)).toEqual(['general', 'team', 'modules', 'store', 'payments'])
+    expect(workspace.map((s) => s.code)).toEqual([
+      'general',
+      'team',
+      'modules',
+      'store',
+      'payments',
+      'webhooks',
+    ])
     expect(advanced.map((s) => s.code)).toEqual(['audit', 'api-keys', 'danger'])
   })
 

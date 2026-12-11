@@ -3,11 +3,12 @@
 Carrito de compras de código abierto para Chile. Se agrega a cualquier sitio con
 un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 
-> **Estado: F1a casi completa.** Funcionan el panel, el catálogo, el widget, el
-> checkout, los correos, los pedidos y la integración Astro, con una tienda de
-> ejemplo y una prueba de punta a punta sobre la pasarela de prueba. **Todavía
-> no se puede cobrar de verdad:** falta verificar Flow con una compra en su
-> ambiente de pruebas, y hasta entonces el modo real queda bloqueado.
+> **Estado: F1a casi completa + webhooks.** Funcionan el panel, el catálogo, el
+> widget, el checkout, los correos, los pedidos, los webhooks firmados
+> (`order.paid`) y la integración Astro, con una tienda de ejemplo y una prueba
+> de punta a punta sobre la pasarela de prueba. **Todavía no se puede cobrar de
+> verdad:** falta verificar Flow con una compra en su ambiente de pruebas, y
+> hasta entonces el modo real queda bloqueado.
 
 ```html
 <button class="opencarrito-add-item"
@@ -24,6 +25,7 @@ un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 - Cobro en pesos chilenos con pasarelas locales. La primera es Flow.
 - Precios validados en el servidor contra un catálogo que tu sitio publica al compilar.
 - Panel para ver pedidos, cancelarlos, marcar la entrega y configurar la tienda.
+- Webhook firmado a tu sistema cuando un pedido se paga ([docs/webhooks.md](docs/webhooks.md)).
 - Autoalojable. Licencia MIT.
 
 ## Documentos
@@ -32,6 +34,7 @@ un `<script>` y atributos HTML, sin migrar el sitio a otra plataforma.
 |---|---|
 | [docs/PRD.md](docs/PRD.md) | Qué se construye, para quién y qué queda fuera |
 | [docs/guia-astro.md](docs/guia-astro.md) | Integrar Opencarrito en un sitio Astro |
+| [docs/webhooks.md](docs/webhooks.md) | Recibir avisos firmados de pedidos pagados |
 | [docs/adr/](docs/adr/README.md) | Decisiones de arquitectura y sus razones |
 | [docs/ejecucion.md](docs/ejecucion.md) | Orden de trabajo, dependencias y reparto |
 | [docs/contracts/](docs/contracts/) | Contratos congelados de la API |

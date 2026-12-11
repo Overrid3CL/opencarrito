@@ -57,6 +57,12 @@ const (
 	ActionOrderFulfilled       = "order.fulfilled"
 	ActionOrderTrackingUpdated = "order.tracking_updated"
 
+	// Webhooks salientes. metadata lleva el modo y, al guardar, enabled y el
+	// host de la dirección; nunca el secreto ni la URL completa.
+	ActionWebhookEndpointUpdated = "webhook.endpoint_updated"
+	ActionWebhookSecretRotated   = "webhook.secret_rotated"
+	ActionWebhookDeliveryRetried = "webhook.delivery_retried"
+
 	// Enlaces públicos firmados (docs/enlaces-publicos.md). metadata lleva el tipo
 	// de recurso, su id y la expiración; nunca el token ni su hash.
 	ActionPublicLinkCreated = "public_link.created"
@@ -80,9 +86,10 @@ const (
 	EntityStore        = "store"
 	EntityStoreDomain  = "store_domain"
 	EntityStoreKey     = "store_publishable_key"
-	EntityGateway      = "gateway"
-	EntityPublicLink   = "public_link"
-	EntityOrder        = "order"
+	EntityGateway         = "gateway"
+	EntityPublicLink      = "public_link"
+	EntityOrder           = "order"
+	EntityWebhookEndpoint = "webhook_endpoint"
 
 	EntityOutboundMessage = "outbound_message"
 )
@@ -102,6 +109,7 @@ func AllActions() []string {
 		ActionStoreUpdated, ActionStoreDomainAdded, ActionStoreDomainRemoved, ActionStoreKeyRotated,
 		ActionPaymentCredentialsUpdated, ActionPaymentGatewayEnabled, ActionPaymentGatewayDisabled,
 		ActionOrderCancelled, ActionOrderFulfilled, ActionOrderTrackingUpdated,
+		ActionWebhookEndpointUpdated, ActionWebhookSecretRotated, ActionWebhookDeliveryRetried,
 		ActionPublicLinkCreated, ActionPublicLinkRevoked,
 		ActionPlatformOutboundMessageRetried,
 	}

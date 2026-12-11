@@ -45,7 +45,9 @@ export async function fillDetails(
   opts: { method: 'delivery' | 'pickup' },
 ) {
   const root = shadow(page)
-  await expect(root.getByRole('heading', { name: 'Datos' })).toBeVisible()
+  // Esperar el título del paso (no el del encabezado del panel): ambos dicen
+  // «Datos» y getByRole('heading') falla por modo estricto cuando ya cargó.
+  await expect(root.locator('h2.oc-step-title', { hasText: 'Datos' })).toBeVisible()
   await root.getByLabel('Correo').fill('comprador@ejemplo.cl')
   await root.getByLabel('Nombre').fill('Comprador Demo')
   await root.getByLabel('Teléfono (opcional)').fill('+56912345678')

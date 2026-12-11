@@ -281,6 +281,63 @@ func (r *Repository) Get(ctx context.Context, id string) (Record, error) {
 	return rec, err
 }
 
+// ListByOrg returns the newest messages of a channel for one organization.
+func (r *Repository) ListByOrg(ctx context.Context, orgID, channel string, limit int) ([]Record, error) {
+	if limit < 1 {
+		limit = 25
+	}
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT `+recordColumns+`
+		FROM outbound_messages
+		WHERE org_id = $1 AND channel = $2
+		ORDER BY created_at DESC, id DESC
+		LIMIT $3`, orgID, channel, limit)
+	if err != nil {
+		return nil, fmt.Errorf("outbox: list by org: %w", err)
+	}
+	defer rows.Close()
+	var out []Record
+	for rows.Next() {
+		rec, err := scanRecord(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rec)
+	}
+	return out, rows.Err()
+}
+
+// RetryByOrg requeues a failed/dead message belonging to orgID and channel.
+func (r *Repository) RetryByOrg(ctx context.Context, orgID, channel, id string, now time.Time) (Record, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Record{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	prev, err := scanRecord(tx.QueryRowContext(ctx,
+		`SELECT `+recordColumns+` FROM outbound_messages
+		 WHERE id = $1 AND org_id = $2 AND channel = $3 FOR UPDATE`, id, orgID, channel))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Record{}, ErrNotFound
+	}
+	if err != nil {
+		return Record{}, err
+	}
+	if !prev.Status.Retryable() {
+		return prev, ErrNotRetryable
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE outbound_messages
+		SET status = 'pending', attempts = 0, next_attempt_at = $2, locked_at = NULL, updated_at = $2
+		WHERE id = $1 AND org_id = $3 AND channel = $4`, id, now.UTC(), orgID, channel); err != nil {
+		return Record{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Record{}, err
+	}
+	return prev, nil
+}
+
 // ListFilter filtra el listado del operador.
 type ListFilter struct {
 	Status   string // "" = todos
