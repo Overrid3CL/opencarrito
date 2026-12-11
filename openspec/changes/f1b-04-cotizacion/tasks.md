@@ -19,10 +19,10 @@ ningún error: se quita la causa.
       del panel y el del paso). Ya quedó resuelto en `main` con el PR #64:
       ahora espera `h2.oc-step-title` con el texto «Datos». No hay nada que
       hacer aquí; se deja escrito porque explica la tarea 0.2.
-- [ ] 0.2 Revisar los demás localizadores de `examples/astro-basic/e2e/` y
+- [x] 0.2 Revisar los demás localizadores de `examples/astro-basic/e2e/` y
       `web/e2e/` que busquen un título del widget por nombre: ninguno puede
       depender de en qué instante se evalúa.
-- [ ] 0.3 `packages/widget`: `destroy()` quita `#opencarrito-root` del
+- [x] 0.3 `packages/widget`: `destroy()` quita `#opencarrito-root` del
       documento pero no desmonta el árbol de Preact (`mountWidget` hace
       `render(...)` y nadie hace `render(null, ...)`). Los efectos
       pendientes siguen vivos y, si corren cuando la prueba ya terminó,
@@ -31,10 +31,10 @@ ningún error: se quita la causa.
       lo llama antes de quitar el nodo.
       Evidencia: job `test` del 2026-12-10 sobre el commit `fc01f99`
       (`src/main.test.ts`, «2 errors» con 142 pruebas en verde).
-- [ ] 0.4 Prueba en `packages/widget`: con el panel abierto, después de
+- [x] 0.4 Prueba en `packages/widget`: con el panel abierto, después de
       `destroy()` ningún efecto ni suscripción del árbol vuelve a ejecutarse
       (un cambio en el store no vuelve a renderizar).
-- [ ] 0.5 El arquitecto no pudo reproducir 0.3 en local (12 corridas de
+- [x] 0.5 El arquitecto no pudo reproducir 0.3 en local (12 corridas de
       `src/main.test.ts`, 0 fallos): depende de cuánto tarde en cerrarse el
       entorno. Si después del arreglo el error vuelve a aparecer en CI,
       detenerse y avisar en el issue con el registro.
