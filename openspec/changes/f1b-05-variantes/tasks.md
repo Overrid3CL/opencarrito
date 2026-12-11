@@ -4,6 +4,25 @@
 > [ADR-0013](../../../docs/adr/0013-calculo-del-total-y-cotizacion.md),
 > puntos 4, 9, 10, 11 y 13.
 
+## 0. Arrastre de la revisión de `f1b-04-cotizacion`
+
+Dos huecos del Resumen que la revisión de `f1b-04` encontró probando en el
+navegador. No bloquearon la mezcla porque el servidor protege el cobro con
+`409 total_changed`, pero el requisito «Cuándo se vuelve a cotizar» de
+`widget-checkout` ya los exige.
+
+- [ ] 0.1 Si el carrito cambia mientras el comprador está en el Resumen
+      (otra pestaña o `Opencarrito.cart.add()` desde el sitio), el widget
+      MUST descartar la cotización y pedir una nueva. Hoy deja en pantalla el
+      total anterior y el comprador se entera con «Los precios cambiaron»
+      al pagar.
+- [ ] 0.2 Mientras no hay cotización (error de red, 429, 5xx o carrito
+      inválido) el Resumen MUST NOT mostrar precios, subtotal ni envío
+      calculados con datos locales: lista los productos con su cantidad y
+      nada más. Hoy muestra el precio del botón del sitio (`$1 × 2`) y, con
+      carrito inválido, un subtotal y un envío locales.
+- [ ] 0.3 Pruebas de la máquina y del Resumen para 0.1 y 0.2.
+
 ## 1. Catálogo
 
 - [ ] 1.1 Migración `355_catalog_options.sql`.
