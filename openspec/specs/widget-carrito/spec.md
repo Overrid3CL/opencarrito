@@ -70,7 +70,7 @@ La interpretación de atributos MUST aceptar un `id` de 1 a 100 caracteres de `A
 
 ### Requirement: Operaciones del carrito
 
-Agregar un producto que ya está en el carrito MUST sumar las cantidades en una sola línea y actualizar nombre, precio, URL e imagen con los valores más recientes. La cantidad de una línea MUST quedar entre 1 y el menor entre 999 y la cantidad máxima del producto. Fijar la cantidad en 0 MUST quitar la línea. El carrito MUST aceptar como máximo 100 productos distintos.
+Agregar un producto que ya está en el carrito con las mismas opciones elegidas MUST sumar las cantidades en una sola línea y actualizar nombre, precio, URL, imagen y opciones con los valores más recientes; con opciones distintas MUST crear otra línea. La cantidad de una línea MUST quedar entre 1 y el menor entre 999 y lo que queda de la cantidad máxima del producto descontando sus otras líneas. Fijar la cantidad en 0 MUST quitar la línea. El carrito MUST aceptar como máximo 100 líneas.
 
 #### Scenario: Mismo producto dos veces
 
@@ -89,13 +89,23 @@ Agregar un producto que ya está en el carrito MUST sumar las cantidades en una 
 
 #### Scenario: Carrito lleno
 
-- **WHEN** el carrito tiene 100 productos distintos y se intenta agregar otro
+- **WHEN** el carrito tiene 100 líneas y se intenta agregar otra
 - **THEN** el carrito no cambia y el panel muestra que no caben más productos
 
 #### Scenario: Subtotal
 
 - **WHEN** el carrito tiene 2 unidades a 12990 y 1 unidad a 11990
 - **THEN** el subtotal es 37970 y la cantidad total es 3
+
+#### Scenario: Subtotal con modificadores
+
+- **WHEN** el carrito tiene 1 `poleron-gris` a 24990 con «XL» (+2000) elegido
+- **THEN** el subtotal es 26990
+
+#### Scenario: Carrito guardado antes de las opciones
+
+- **WHEN** `localStorage` tiene un carrito guardado por una versión anterior del widget, con líneas sin opciones
+- **THEN** el carrito se restaura con las mismas líneas y cantidades
 
 ### Requirement: Persistencia en el navegador
 

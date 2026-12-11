@@ -113,4 +113,4 @@ navegador. No bloquearon la mezcla porque el servidor protege el cobro con
       carrito con selectores, del Resumen y del detalle del pedido las tomó
       la revisión al probar en el navegador; no van adjuntas al PR.
 - [x] 8.6 `openspec validate f1b-05-variantes --strict`.
-- [ ] 8.7 CI en verde.
+- [x] 8.7 CI en verde.

@@ -5,6 +5,11 @@
 > [ADR-0013](../../../docs/adr/0013-calculo-del-total-y-cotizacion.md),
 > puntos 4, 10, 11, 12 y 13. La lista de comunas, su validación en el pedido
 > y el selector del widget ya existen: este change no los vuelve a hacer.
+>
+> Presupuesto del widget: desde `f1b-10-widget-en-dos-archivos`
+> ([ADR-0014](../../../docs/adr/0014-widget-en-dos-archivos.md)) hay dos
+> archivos con su propio límite: la entrada 18 000 bytes y el checkout
+> 25 000. `f1b-10` debe estar en `main` antes de empezar.
 
 ## 1. El destino en la cotización
 
@@ -66,8 +71,8 @@
 - [ ] 6.3 Cotización con región y comuna; huella.
 - [ ] 6.4 `shipping_destination_unavailable`: volver a Datos con el mensaje.
 - [ ] 6.5 Pruebas: «Despacho por zona en el widget».
-- [ ] 6.6 Anotar el tamaño después. Si supera 25 000 bytes, detenerse y
-      avisar.
+- [ ] 6.6 Anotar el tamaño de cada archivo después. Si alguno supera su
+      límite (ADR-0014), detenerse y avisar.
 
 ## 7. Mostrar
 

@@ -5,6 +5,11 @@
 > puntos 12 y 13, y el
 > [ADR-0011](../../../docs/adr/0011-procedencia-del-codigo.md) sobre datos de
 > referencia. Este change no usa migraciones.
+>
+> Presupuesto del widget: desde `f1b-10-widget-en-dos-archivos`
+> ([ADR-0014](../../../docs/adr/0014-widget-en-dos-archivos.md)) hay dos
+> archivos con su propio límite: la entrada 18 000 bytes y el checkout
+> 25 000. `f1b-10` debe estar en `main` antes de empezar.
 
 ## 1. Comunas
 
@@ -39,8 +44,8 @@
 - [ ] 3.3 `DetailsView`: selector de comuna dependiente de la región, con
       etiqueta; estados de carga y de error.
 - [ ] 3.4 Pruebas: cada escenario de «Selector de comuna en el checkout».
-- [ ] 3.5 Anotar el tamaño después. Si supera 25 000 bytes, detenerse y
-      avisar.
+- [ ] 3.5 Anotar el tamaño de cada archivo después. Si alguno supera su
+      límite (ADR-0014), detenerse y avisar.
 
 ## 4. Mostrar
 
