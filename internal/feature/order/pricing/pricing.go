@@ -23,6 +23,7 @@ type PricedLine struct {
 
 type Totals struct {
 	Subtotal      amount.Minor
+	DiscountTotal amount.Minor
 	ShippingTotal amount.Minor
 	Total         amount.Minor
 	TaxIncluded   amount.Minor
@@ -34,11 +35,48 @@ type ItemProblem struct {
 	MaxQuantity int    // solo con max_quantity_exceeded
 }
 
-// CheckCart valida las líneas contra los productos que FindActive devolvió.
+type Shipping struct {
+	Method   string       // "delivery" | "pickup"
+	FlatCost amount.Minor // costo fijo de la tienda; se ignora con pickup
+}
+
+type Input struct {
+	Lines    []Line
+	Products map[string]catalog.Product // lo que devolvió FindActive
+	Shipping Shipping
+}
+
+type Result struct {
+	Lines  []PricedLine
+	Totals Totals
+}
+
+// Compute valida el carrito y calcula líneas y totales. Si hay problemas de
+// carrito devuelve los problemas y un Result vacío. error solo es
+// amount.ErrOutOfRange.
+func Compute(in Input) (Result, []ItemProblem, error) {
+	priced, problems := checkCart(in.Lines, in.Products)
+	if len(problems) > 0 {
+		return Result{}, problems, nil
+	}
+
+	shipping := amount.Minor(0)
+	if in.Shipping.Method == "delivery" {
+		shipping = in.Shipping.FlatCost
+	}
+
+	totals, err := total(priced, shipping)
+	if err != nil {
+		return Result{}, nil, err
+	}
+	return Result{Lines: priced, Totals: totals}, nil, nil
+}
+
+// checkCart valida las líneas contra los productos que FindActive devolvió.
 // Si hay problemas, las líneas devueltas son nil y los problemas siguen el
 // orden del carrito. Un id repetido produce un solo problema duplicated, en
 // la posición de su primera aparición, y no se evalúa nada más de ese id.
-func CheckCart(lines []Line, products map[string]catalog.Product) ([]PricedLine, []ItemProblem) {
+func checkCart(lines []Line, products map[string]catalog.Product) ([]PricedLine, []ItemProblem) {
 	count := make(map[string]int, len(lines))
 	for _, ln := range lines {
 		count[ln.ProductID]++
@@ -69,7 +107,7 @@ func CheckCart(lines []Line, products map[string]catalog.Product) ([]PricedLine,
 		}
 		lineTotal, err := prod.Price.Mul(ln.Quantity)
 		if err != nil {
-			// El desborde lo rechaza Total. La línea igual sale para que el
+			// El desborde lo rechaza total. La línea igual sale para que el
 			// llamador pueda llegar a ese paso.
 			lineTotal = 0
 		}
@@ -89,9 +127,10 @@ func CheckCart(lines []Line, products map[string]catalog.Product) ([]PricedLine,
 	return priced, nil
 }
 
-// Total suma las líneas y el envío. shipping es el costo fijo del despacho, o 0
+// total suma las líneas y el envío. shipping es el costo fijo del despacho, o 0
 // si el pedido es retiro. Devuelve amount.ErrOutOfRange si alguna suma supera amount.Max.
-func Total(lines []PricedLine, shipping amount.Minor) (Totals, error) {
+// DiscountTotal es 0 hasta que existan los cupones.
+func total(lines []PricedLine, shipping amount.Minor) (Totals, error) {
 	parts := make([]amount.Minor, 0, len(lines))
 	for _, ln := range lines {
 		lineTotal, err := ln.UnitPrice.Mul(ln.Quantity)
@@ -104,6 +143,8 @@ func Total(lines []PricedLine, shipping amount.Minor) (Totals, error) {
 	if err != nil {
 		return Totals{}, err
 	}
+	// DiscountTotal es 0 hasta los cupones: total = subtotal − 0 + shipping.
+	const discount amount.Minor = 0
 	grand, err := amount.Sum(subtotal, shipping)
 	if err != nil {
 		return Totals{}, err
@@ -111,6 +152,7 @@ func Total(lines []PricedLine, shipping amount.Minor) (Totals, error) {
 	_, vat := amount.VATIncluded(grand)
 	return Totals{
 		Subtotal:      subtotal,
+		DiscountTotal: discount,
 		ShippingTotal: shipping,
 		Total:         grand,
 		TaxIncluded:   vat,

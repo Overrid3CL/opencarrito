@@ -41,11 +41,11 @@ ningún error: se quita la causa.
 
 ## 1. Calculadora
 
-- [ ] 1.1 `pricing.Compute(Input) (Result, []ItemProblem, error)` y
+- [x] 1.1 `pricing.Compute(Input) (Result, []ItemProblem, error)` y
       `Totals.DiscountTotal` como dice el diseño.
-- [ ] 1.2 Reescribir las pruebas de `CheckCart` y `Total` contra `Compute`,
+- [x] 1.2 Reescribir las pruebas de `CheckCart` y `Total` contra `Compute`,
       conservando cada caso. Ninguna se borra.
-- [ ] 1.3 `CheckCart` y `Total` dejan de usarse fuera del paquete.
+- [x] 1.3 `CheckCart` y `Total` dejan de usarse fuera del paquete.
 
 ## 2. Datos
 

@@ -75,12 +75,15 @@ func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateIn
 	if err != nil {
 		return Order{}, "", err
 	}
-	priced, problems := pricing.CheckCart(lines, found)
+	method := in.ShippingMethod
+	result, problems, err := pricing.Compute(pricing.Input{
+		Lines:    lines,
+		Products: found,
+		Shipping: pricing.Shipping{Method: method, FlatCost: shipping},
+	})
 	if len(problems) > 0 {
 		return Order{}, "", &CartError{Items: problems}
 	}
-
-	totals, err := pricing.Total(priced, shipping)
 	if errors.Is(err, amount.ErrOutOfRange) {
 		return Order{}, "", &ValidationError{Fields: map[string]string{
 			"items": "El total supera el máximo permitido.",
@@ -89,6 +92,8 @@ func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateIn
 	if err != nil {
 		return Order{}, "", err
 	}
+	priced := result.Lines
+	totals := result.Totals
 	if totals.Total != in.ExpectedTotal {
 		return Order{}, "", &TotalChangedError{Lines: priced, Totals: totals}
 	}
