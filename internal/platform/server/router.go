@@ -11,6 +11,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/auditlog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
 	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
+	"github.com/Overrid3CL/opencarrito/internal/feature/coupon"
 	"github.com/Overrid3CL/opencarrito/internal/feature/home"
 	"github.com/Overrid3CL/opencarrito/internal/feature/legal"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
@@ -61,6 +62,8 @@ type Features struct {
 	Catalog *catalog.Feature
 	// Order es /orders (solo lectura) en el panel.
 	Order *order.Feature
+	// Coupon es /coupons: cupones de descuento del panel.
+	Coupon *coupon.Feature
 	// Webhook es Configuración → Webhooks.
 	Webhook *webhook.Feature
 	// Search is the global search endpoint (GET /search, header Ctrl/Cmd+K).
@@ -219,6 +222,9 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 			}
 			if features.Order != nil && features.Order.Panel != nil {
 				order.RegisterRoutes(r, features.Order.Panel)
+			}
+			if features.Coupon != nil && features.Coupon.Panel != nil {
+				coupon.RegisterRoutes(r, features.Coupon.Panel)
 			}
 			if features.Home != nil && features.Home.Handler != nil {
 				home.RegisterRoutes(r, features.Home.Handler)

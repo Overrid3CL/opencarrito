@@ -58,15 +58,41 @@ type Shipping struct {
 	FlatCost amount.Minor // costo fijo de la tienda; se ignora con pickup
 }
 
+// Motivos por los que un cupón no se aplica (CouponResult.Reason).
+const (
+	ReasonInvalid     = "invalid"
+	ReasonMinSubtotal = "min_subtotal"
+)
+
+// Coupon es un cupón disponible que se intenta aplicar. Kind es "percent"
+// (Value de 1 a 100) o "fixed" (Value en pesos).
+type Coupon struct {
+	Code        string
+	Kind        string
+	Value       int64
+	MinSubtotal amount.Minor
+}
+
+// CouponResult dice qué pasó con el cupón pedido. MinSubtotal solo va con
+// ReasonMinSubtotal.
+type CouponResult struct {
+	Code        string
+	Applied     bool
+	Reason      string
+	MinSubtotal amount.Minor
+}
+
 type Input struct {
 	Lines    []Line
 	Products map[string]catalog.Product // lo que devolvió FindActive
 	Shipping Shipping
+	Coupon   *Coupon // solo llega si el cupón está disponible
 }
 
 type Result struct {
 	Lines  []PricedLine
 	Totals Totals
+	Coupon *CouponResult // nil si no se pidió cupón
 }
 
 // Compute valida el carrito y calcula líneas y totales. Si hay problemas de
@@ -86,11 +112,11 @@ func Compute(in Input) (Result, []ItemProblem, error) {
 		shipping = in.Shipping.FlatCost
 	}
 
-	totals, err := total(priced, shipping)
+	totals, couponResult, err := total(priced, shipping, in.Coupon)
 	if err != nil {
 		return Result{}, nil, err
 	}
-	return Result{Lines: priced, Totals: totals}, nil, nil
+	return Result{Lines: priced, Totals: totals, Coupon: couponResult}, nil, nil
 }
 
 // checkCart valida las líneas contra los productos que FindActive devolvió,
@@ -241,28 +267,28 @@ func comboKey(picked map[string]string) string {
 	return b.String()
 }
 
-// total suma las líneas y el envío. shipping es el costo fijo del despacho, o 0
-// si el pedido es retiro. Devuelve amount.ErrOutOfRange si alguna suma supera amount.Max.
-// DiscountTotal es 0 hasta que existan los cupones.
-func total(lines []PricedLine, shipping amount.Minor) (Totals, error) {
+// total suma las líneas, aplica el cupón al subtotal y suma el envío. shipping
+// es el costo fijo del despacho, o 0 si el pedido es retiro. Devuelve
+// amount.ErrOutOfRange si alguna suma supera amount.Max.
+func total(lines []PricedLine, shipping amount.Minor, cp *Coupon) (Totals, *CouponResult, error) {
 	parts := make([]amount.Minor, 0, len(lines))
 	for _, ln := range lines {
 		lineTotal, err := ln.UnitPrice.Mul(ln.Quantity)
 		if err != nil {
-			return Totals{}, err
+			return Totals{}, nil, err
 		}
 		parts = append(parts, lineTotal)
 	}
 	subtotal, err := amount.Sum(parts...)
 	if err != nil {
-		return Totals{}, err
+		return Totals{}, nil, err
 	}
-	// DiscountTotal es 0 hasta los cupones: total = subtotal − 0 + shipping.
-	const discount amount.Minor = 0
 	grand, err := amount.Sum(subtotal, shipping)
 	if err != nil {
-		return Totals{}, err
+		return Totals{}, nil, err
 	}
+	discount, result := applyCoupon(cp, subtotal, shipping)
+	grand -= discount
 	_, vat := amount.VATIncluded(grand)
 	return Totals{
 		Subtotal:      subtotal,
@@ -270,5 +296,31 @@ func total(lines []PricedLine, shipping amount.Minor) (Totals, error) {
 		ShippingTotal: shipping,
 		Total:         grand,
 		TaxIncluded:   vat,
-	}, nil
+	}, result, nil
+}
+
+// applyCoupon calcula el descuento sobre el subtotal (ADR-0013, puntos 4.4, 5 y
+// 7). El despacho no se descuenta. Devuelve 0 si el cupón no se aplica.
+func applyCoupon(cp *Coupon, subtotal, shipping amount.Minor) (amount.Minor, *CouponResult) {
+	if cp == nil {
+		return 0, nil
+	}
+	if subtotal < cp.MinSubtotal {
+		return 0, &CouponResult{Code: cp.Code, Reason: ReasonMinSubtotal, MinSubtotal: cp.MinSubtotal}
+	}
+	var discount int64
+	switch cp.Kind {
+	case "percent":
+		// subtotal ≤ amount.Max y Value ≤ 100: el producto cabe en int64.
+		discount = int64(subtotal) * cp.Value / 100
+	case "fixed":
+		discount = cp.Value
+	}
+	if discount > int64(subtotal) {
+		discount = int64(subtotal)
+	}
+	if int64(subtotal)-discount+int64(shipping) <= 0 {
+		return 0, &CouponResult{Code: cp.Code, Reason: ReasonInvalid}
+	}
+	return amount.Minor(discount), &CouponResult{Code: cp.Code, Applied: true}
 }

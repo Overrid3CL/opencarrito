@@ -76,10 +76,12 @@
 300 stores
 310 catalog
 355 catalog_options
+360 coupons
 320 orders
 340 order_fulfillment
 350 order_discount
 356 order_item_options
+361 order_coupon
 330 payments
 335 gateway_configs
 345 webhook_endpoints

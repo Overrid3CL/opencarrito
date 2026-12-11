@@ -33,6 +33,7 @@ export function createCheckoutRunner(options: {
     customer: session.customer,
     shipping: session.shipping,
     gatewayId: session.gatewayId ?? null,
+    coupon: session.coupon,
     pendingOrder: session.order ?? null,
     seen: session.seen,
   })
@@ -54,6 +55,7 @@ export function createCheckoutRunner(options: {
       customer: next.customer,
       shipping: next.shipping,
       gatewayId: next.gatewayId ?? undefined,
+      coupon: next.coupon || undefined,
       order: next.pendingOrder ?? undefined,
       seen: next.seen,
     })
@@ -169,7 +171,7 @@ export function createCheckoutRunner(options: {
 
   function dispatch(event: MachineEvent) {
     if (destroyed) return
-    if (event.type === 'SET_CUSTOMER' || event.type === 'SET_SHIPPING' || event.type === 'SET_GATEWAY') {
+    if (event.type === 'SET_CUSTOMER' || event.type === 'SET_SHIPPING' || event.type === 'SET_GATEWAY' || event.type === 'SET_COUPON') {
       const result = reduce(state, event)
       setState(result.state)
       runEffects(result.effects)

@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatCLP } from '@/lib/clp'
+import { discountAmountLabel, orderDiscountLabel } from '@/lib/coupons'
 import { formatQuotationDateTime } from '@/lib/format-datetime'
 import { chosenOptionsText, type ChosenOption } from '@/lib/product-options'
 import {
@@ -56,6 +57,8 @@ type OrderDetail = {
   livemode: boolean
   currency: string
   subtotal: number
+  discountTotal: number
+  couponCode: string
   shippingTotal: number
   total: number
   taxIncluded: number
@@ -200,6 +203,12 @@ function Show({ order, payments }: Props) {
           <dl className="grid grid-cols-2 gap-y-1 text-sm sm:max-w-xs sm:ml-auto">
             <dt className="text-muted-foreground">Subtotal</dt>
             <dd className="text-right tabular-nums">{formatCLP(order.subtotal)}</dd>
+            {order.discountTotal > 0 ? (
+              <>
+                <dt className="text-muted-foreground">{orderDiscountLabel(order.couponCode)}</dt>
+                <dd className="text-right tabular-nums">{discountAmountLabel(order.discountTotal)}</dd>
+              </>
+            ) : null}
             <dt className="text-muted-foreground">Envío</dt>
             <dd className="text-right tabular-nums">{formatCLP(order.shippingTotal)}</dd>
             <dt className="font-medium">Total</dt>

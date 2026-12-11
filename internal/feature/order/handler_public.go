@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
+	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 	"github.com/Overrid3CL/opencarrito/internal/platform/httpx"
 	"github.com/Overrid3CL/opencarrito/internal/platform/redact"
 	"github.com/go-chi/chi/v5"
@@ -118,11 +120,15 @@ type apiError struct {
 	RequestID string           `json:"request_id,omitempty"`
 	Items     []itemProblemDTO `json:"items,omitempty"`
 	Preview   *previewDTO      `json:"preview,omitempty"`
+	// Reason y MinSubtotal acompañan a coupon_invalid.
+	Reason      string       `json:"reason,omitempty"`
+	MinSubtotal amount.Minor `json:"min_subtotal,omitempty"`
 }
 
 func writeCreateError(w http.ResponseWriter, r *http.Request, err error) {
 	var cart *CartError
 	var changed *TotalChangedError
+	var badCoupon *CouponError
 	var invalid *ValidationError
 	switch {
 	case errors.As(err, &invalid):
@@ -136,6 +142,14 @@ func writeCreateError(w http.ResponseWriter, r *http.Request, err error) {
 		}
 		writeExtra(w, r, http.StatusUnprocessableEntity, apiError{
 			Code: "cart_invalid", Message: "Hay productos del carrito que no se pueden vender.", Items: items,
+		})
+	case errors.As(err, &badCoupon):
+		msg := "El cupón no es válido o ya no está disponible."
+		if badCoupon.Reason == pricing.ReasonMinSubtotal {
+			msg = "El subtotal del pedido no alcanza la compra mínima del cupón."
+		}
+		writeExtra(w, r, http.StatusUnprocessableEntity, apiError{
+			Code: "coupon_invalid", Message: msg, Reason: badCoupon.Reason, MinSubtotal: badCoupon.MinSubtotal,
 		})
 	case errors.As(err, &changed):
 		preview := toPreview(changed)

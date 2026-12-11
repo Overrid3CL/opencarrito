@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
+	"github.com/Overrid3CL/opencarrito/internal/feature/coupon"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
@@ -33,6 +34,7 @@ type fixture struct {
 	svc      *order.Service
 	stores   *store.Service
 	catalogs *catalog.Service
+	coupons  *coupon.Service
 	orgID    string
 	userID   string
 	testKey  string
@@ -48,8 +50,11 @@ func newFixture(t *testing.T) fixture {
 	orgID, userID := testdb.SeedOrg(t, db)
 	stores := store.NewService(store.NewPostgresRepository(db))
 	catalogs := catalog.NewService(catalog.NewPostgresRepository(db))
+	coupons := coupon.NewService(coupon.NewPostgresRepository(db))
 	svc := order.NewService(order.NewPostgresRepository(db), stores, catalogs)
-	f := fixture{db: db, svc: svc, stores: stores, catalogs: catalogs, orgID: orgID, userID: userID}
+	svc.SetCoupons(coupons)
+	coupons.SetUsage(svc)
+	f := fixture{db: db, svc: svc, stores: stores, catalogs: catalogs, coupons: coupons, orgID: orgID, userID: userID}
 	f.configureStore(t, true, "3990", false)
 	f.sync(t, negra(), blanca())
 	ctx, _ := f.owner()

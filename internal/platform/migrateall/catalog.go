@@ -8,6 +8,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/auth"
 	"github.com/Overrid3CL/opencarrito/internal/feature/catalog"
 	"github.com/Overrid3CL/opencarrito/internal/feature/client"
+	"github.com/Overrid3CL/opencarrito/internal/feature/coupon"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
 	"github.com/Overrid3CL/opencarrito/internal/feature/organization"
 	"github.com/Overrid3CL/opencarrito/internal/feature/outbox"
@@ -34,6 +35,8 @@ func Catalog(db *sql.DB) []database.Migration {
 	migrations = append(migrations, outbox.Migrations()...)
 	migrations = append(migrations, store.Migrations()...)
 	migrations = append(migrations, catalog.Migrations()...)
+	// coupon antes que order: la migración 361 de pedidos referencia coupons.
+	migrations = append(migrations, coupon.Migrations()...)
 	migrations = append(migrations, order.Migrations()...)
 	migrations = append(migrations, payment.Migrations()...)
 	migrations = append(migrations, webhook.Migrations()...)

@@ -52,6 +52,7 @@ export type {
   PaymentSession,
   PaymentStatus,
   Quote,
+  QuoteCoupon,
   QuoteRequest,
   Region,
   RequestItem,

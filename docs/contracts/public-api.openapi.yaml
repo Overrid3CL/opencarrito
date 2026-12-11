@@ -61,6 +61,10 @@ paths:
       description: |
         Calcula líneas y totales con las mismas reglas que `POST /orders`, sin
         guardar nada. Change `f1b-04-cotizacion`.
+
+        Con `coupon`, la respuesta trae en `coupon` si se aplicó. Un cupón que
+        no se aplica no es un error: responde 200 con los totales sin descuento
+        y `coupon.applied` en `false` (change `f1b-06-cupones`).
       security:
         - publishableKey: []
       requestBody:
@@ -112,6 +116,11 @@ paths:
 
         Si `expected_total` no coincide con el total calculado, responde
         `409 total_changed` con el detalle correcto y **no** crea el pedido.
+
+        Con `coupon`, el cupón se valida después del carrito y antes del total
+        esperado: si no se puede aplicar responde `422 coupon_invalid` y **no**
+        crea el pedido (nunca lo crea sin descuento por su cuenta). Un pedido
+        sin pagar reserva un uso del cupón hasta que vence o se cancela.
       security:
         - publishableKey: []
       requestBody:
@@ -159,12 +168,15 @@ paths:
             - `validation_failed`: algún campo es inválido; ver `fields`.
             - `cart_invalid`: algún producto no se puede vender; ver `items`.
             - `shipping_method_unavailable`: la tienda no ofrece ese método.
+            - `coupon_invalid`: el cupón no existe, no está disponible o no se
+              puede aplicar; ver `reason` y `min_subtotal`.
           content:
             application/json:
               schema:
                 oneOf:
                   - $ref: "#/components/schemas/Error"
                   - $ref: "#/components/schemas/CartInvalidError"
+                  - $ref: "#/components/schemas/CouponInvalidError"
         "429":
           $ref: "#/components/responses/RateLimited"
 
@@ -564,6 +576,33 @@ components:
           allOf:
             - $ref: "#/components/schemas/Money"
           description: Total que el widget le mostró al comprador.
+        coupon:
+          $ref: "#/components/schemas/CouponCode"
+
+    CouponCode:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: |
+        Código de cupón. Se recortan los espacios y se pasa a mayúsculas; el
+        código guardado cumple `^[A-Z0-9_-]{3,40}$`. Una cadena que no cumple
+        el patrón se trata como un cupón que no existe.
+      examples: [VERANO10]
+
+    OrderItemOption:
+      type: object
+      required: [name, value, price_delta]
+      properties:
+        name:
+          type: string
+          description: Nombre de la opción («Talla»).
+        value:
+          type: string
+          description: Valor elegido («XL»).
+        price_delta:
+          type: integer
+          format: int64
+          description: Modificador de precio aplicado al precio unitario. Puede ser negativo.
 
     OrderItemOption:
       type: object
@@ -650,24 +689,61 @@ components:
             method:
               type: string
               enum: [delivery, pickup]
+        coupon:
+          $ref: "#/components/schemas/CouponCode"
+
+    QuoteCoupon:
+      type: object
+      required: [code, applied]
+      description: |
+        Qué pasó con el cupón pedido. Sin `coupon` en la petición es `null`.
+        `reason` `invalid` no distingue la causa (no existe, deshabilitado, aún
+        no empieza, venció, sin usos o dejaría el total en 0).
+      properties:
+        code:
+          type: string
+          description: El código normalizado.
+        applied:
+          type: boolean
+        reason:
+          type: string
+          enum: [invalid, min_subtotal]
+          description: Solo con `applied` en `false`.
+        min_subtotal:
+          allOf:
+            - $ref: "#/components/schemas/Money"
+          description: Solo con `reason` `min_subtotal`.
 
     Quote:
       allOf:
         - $ref: "#/components/schemas/OrderTotals"
         - type: object
-          required: [items]
+          required: [items, coupon]
           properties:
             items:
               type: array
               items:
                 $ref: "#/components/schemas/OrderItem"
+            coupon:
+              oneOf:
+                - $ref: "#/components/schemas/QuoteCoupon"
+                - type: "null"
 
     Order:
       allOf:
         - $ref: "#/components/schemas/OrderTotals"
         - type: object
-          required: [number, status, livemode, items, shipping_method, created_at, expires_at]
+          required: [number, status, livemode, items, shipping_method, created_at, expires_at, coupon]
           properties:
+            coupon:
+              description: El cupón del pedido, o `null`. El monto está en `discount_total`.
+              oneOf:
+                - type: object
+                  required: [code]
+                  properties:
+                    code:
+                      type: string
+                - type: "null"
             number:
               type: integer
               format: int64
@@ -797,6 +873,27 @@ components:
                         description: |
                           Posición en `items` de la primera línea afectada. La lista
                           viene ordenada por `index`.
+
+    CouponInvalidError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorBody"
+            - type: object
+              required: [reason]
+              properties:
+                code:
+                  type: string
+                  enum: [coupon_invalid]
+                reason:
+                  type: string
+                  enum: [invalid, min_subtotal]
+                min_subtotal:
+                  allOf:
+                    - $ref: "#/components/schemas/Money"
+                  description: Solo con `reason` `min_subtotal`.
 
     TotalChangedError:
       type: object

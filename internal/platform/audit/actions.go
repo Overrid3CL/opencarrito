@@ -57,6 +57,12 @@ const (
 	ActionOrderFulfilled       = "order.fulfilled"
 	ActionOrderTrackingUpdated = "order.tracking_updated"
 
+	// Cupones de descuento. metadata lleva el código; nunca datos del comprador.
+	ActionCouponCreated  = "coupon.created"
+	ActionCouponUpdated  = "coupon.updated"
+	ActionCouponEnabled  = "coupon.enabled"
+	ActionCouponDisabled = "coupon.disabled"
+
 	// Webhooks salientes. metadata lleva el modo y, al guardar, enabled y el
 	// host de la dirección; nunca el secreto ni la URL completa.
 	ActionWebhookEndpointUpdated = "webhook.endpoint_updated"
@@ -76,20 +82,21 @@ const (
 
 // Tipos de entidad usados por las acciones anteriores.
 const (
-	EntityMember       = "member"
-	EntityRole         = "role"
-	EntityInvitation   = "invitation"
-	EntityOrganization = "organization"
-	EntityTaxRate      = "tax_rate"
-	EntityClient       = "client"
-	EntityAPIKey       = "api_key"
-	EntityStore        = "store"
-	EntityStoreDomain  = "store_domain"
-	EntityStoreKey     = "store_publishable_key"
+	EntityMember          = "member"
+	EntityRole            = "role"
+	EntityInvitation      = "invitation"
+	EntityOrganization    = "organization"
+	EntityTaxRate         = "tax_rate"
+	EntityClient          = "client"
+	EntityAPIKey          = "api_key"
+	EntityStore           = "store"
+	EntityStoreDomain     = "store_domain"
+	EntityStoreKey        = "store_publishable_key"
 	EntityGateway         = "gateway"
 	EntityPublicLink      = "public_link"
 	EntityOrder           = "order"
 	EntityWebhookEndpoint = "webhook_endpoint"
+	EntityCoupon          = "coupon"
 
 	EntityOutboundMessage = "outbound_message"
 )
@@ -109,6 +116,7 @@ func AllActions() []string {
 		ActionStoreUpdated, ActionStoreDomainAdded, ActionStoreDomainRemoved, ActionStoreKeyRotated,
 		ActionPaymentCredentialsUpdated, ActionPaymentGatewayEnabled, ActionPaymentGatewayDisabled,
 		ActionOrderCancelled, ActionOrderFulfilled, ActionOrderTrackingUpdated,
+		ActionCouponCreated, ActionCouponUpdated, ActionCouponEnabled, ActionCouponDisabled,
 		ActionWebhookEndpointUpdated, ActionWebhookSecretRotated, ActionWebhookDeliveryRetried,
 		ActionPublicLinkCreated, ActionPublicLinkRevoked,
 		ActionPlatformOutboundMessageRetried,

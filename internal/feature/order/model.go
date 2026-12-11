@@ -63,6 +63,10 @@ type Order struct {
 	TrackingURL       string
 	CancelledAt       *time.Time
 	CancelReason      string
+	// CouponID y CouponCode son del cupón aplicado; vacíos si no hubo. El
+	// descuento está en Totals.DiscountTotal.
+	CouponID   string
+	CouponCode string
 }
 
 // Payable dice si ahora se puede iniciar un pago.
@@ -77,10 +81,12 @@ type CreateInput struct {
 	ShippingMethod string
 	Address        *Address
 	ExpectedTotal  amount.Minor
+	Coupon         *string // código normalizado; nil si no se envió
 }
 
 // QuoteInput es una cotización ya validada en formato.
 type QuoteInput struct {
 	Items          []pricing.Line
 	ShippingMethod string
+	Coupon         *string // código normalizado; nil si no se envió
 }

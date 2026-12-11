@@ -343,3 +343,24 @@ describe('applyCartProblems con opciones', () => {
     expect(applyCartProblems(input, [{ id: 'poleron-gris', code: 'options_invalid', index: 9 }]).lines).toHaveLength(2)
   })
 })
+
+describe('cupón en la petición', () => {
+  const ship: Shipping = { method: 'pickup' }
+
+  it('buildOrderRequest lleva coupon solo si hay código', () => {
+    expect(buildOrderRequest(cart, customer, ship, 25980)).not.toHaveProperty('coupon')
+    expect(buildOrderRequest(cart, customer, ship, 23382, 'VERANO10')).toMatchObject({
+      coupon: 'VERANO10',
+      expected_total: 23382,
+    })
+  })
+
+  it('orderFingerprint no cambia sin cupón y cambia con él', () => {
+    const plain = orderFingerprint(cart, customer, ship)
+    expect(orderFingerprint(cart, customer, ship, '')).toBe(plain)
+    expect(orderFingerprint(cart, customer, ship, 'VERANO10')).not.toBe(plain)
+    expect(orderFingerprint(cart, customer, ship, 'VERANO10')).not.toBe(
+      orderFingerprint(cart, customer, ship, 'OTRO10'),
+    )
+  })
+})

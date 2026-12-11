@@ -60,3 +60,11 @@ export function formatQuotationDateTime(value: string): string {
   }
   return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
+
+/** Fecha con hora en la zona del tenant (no la del navegador): dd-mm-aaaa hh:mm. */
+export function formatTenantDateTime(value: string): string {
+  if (!value || Number.isNaN(new Date(value).getTime())) {
+    return value || '—'
+  }
+  return `${formatQuotationDate(value)} ${formatQuotationTime(value)}`
+}

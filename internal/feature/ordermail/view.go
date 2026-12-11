@@ -30,6 +30,7 @@ type view struct {
 	Lines           []lineView
 	Subtotal        amount.Minor
 	DiscountTotal   amount.Minor
+	CouponCode      string // del cupón aplicado; vacío sin cupón
 	Shipping        amount.Minor
 	Total           amount.Minor
 	TaxIncluded     amount.Minor
@@ -61,6 +62,7 @@ func buildView(st store.Store, o order.Order, panelURL string) view {
 		Lines:           lines,
 		Subtotal:        o.Totals.Subtotal,
 		DiscountTotal:   o.Totals.DiscountTotal,
+		CouponCode:      o.CouponCode,
 		Shipping:        o.Totals.ShippingTotal,
 		Total:           o.Totals.Total,
 		TaxIncluded:     o.Totals.TaxIncluded,
