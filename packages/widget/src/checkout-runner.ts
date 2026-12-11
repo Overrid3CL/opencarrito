@@ -70,6 +70,13 @@ export function createCheckoutRunner(options: {
             else dispatch({ type: 'CONFIG_FAILED', error: result.error })
           })
           break
+        case 'createQuote':
+          void options.client.createQuote(effect.body).then((result) => {
+            if (destroyed) return
+            if (result.ok) dispatch({ type: 'QUOTE_LOADED', quote: result.data })
+            else dispatch({ type: 'QUOTE_FAILED', error: result.error })
+          })
+          break
         case 'createOrder':
           void options.client.createOrder(effect.body).then((result) => {
             if (destroyed) return

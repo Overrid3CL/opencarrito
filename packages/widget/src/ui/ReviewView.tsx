@@ -1,11 +1,10 @@
 import {
-  expectedTotal,
   formatCLP,
-  subtotal,
   type CartInvalidItem,
   type Config,
   type Line,
   type OrderPreview,
+  type Quote,
   type Shipping,
 } from '@opencarrito/core'
 import { es } from '../texts'
@@ -20,6 +19,8 @@ type Props = {
   submitting?: boolean
   mode?: 'review' | 'total-changed' | 'cart-invalid'
   preview?: OrderPreview | null
+  quote?: Quote | null
+  quoteStatus?: 'idle' | 'loading' | 'ready' | 'error'
   cartProblems?: CartInvalidItem[]
   titleRef?: { current: HTMLHeadingElement | null }
   onGatewayChange: (gatewayId: string) => void
@@ -27,6 +28,7 @@ type Props = {
   onBack: () => void
   onConfirmTotal?: () => void
   onUpdateCart?: () => void
+  onRetryQuote?: () => void
 }
 
 function problemMessage(item: CartInvalidItem): string {
@@ -44,6 +46,8 @@ export function ReviewView({
   submitting = false,
   mode = 'review',
   preview,
+  quote = null,
+  quoteStatus = 'idle',
   cartProblems = [],
   titleRef,
   onGatewayChange,
@@ -51,33 +55,44 @@ export function ReviewView({
   onBack,
   onConfirmTotal,
   onUpdateCart,
+  onRetryQuote,
 }: Props) {
   const problems = new Map(cartProblems.map((item) => [item.id, item]))
-  const displayLines =
+  const source =
     mode === 'total-changed' && preview
-      ? preview.items.map((item) => ({
-          id: item.id,
-          name: item.name,
-          price: item.unit_price,
-          quantity: item.quantity,
-        }))
-      : lines
+      ? preview
+      : mode === 'review' && quoteStatus === 'ready' && quote
+        ? quote
+        : null
 
-  const shippingTotal =
-    mode === 'total-changed' && preview
-      ? preview.shipping_total
-      : shipping.method === 'delivery'
-        ? config.shipping.delivery.cost
-        : 0
-  const cartSubtotal =
-    mode === 'total-changed' && preview ? preview.subtotal : subtotal({ lines: displayLines })
-  const total =
-    mode === 'total-changed' && preview
-      ? preview.total
-      : expectedTotal({ lines }, config, shipping.method)
+  const displayLines = source?.items
+    ? source.items.map((item) => ({
+        id: item.id,
+        name: item.name,
+        price: item.unit_price,
+        quantity: item.quantity,
+      }))
+    : lines
+
+  const shippingTotal = source
+    ? source.shipping_total
+    : shipping.method === 'delivery'
+      ? config.shipping.delivery.cost
+      : 0
+  const cartSubtotal = source ? source.subtotal : displayLines.reduce((sum, line) => sum + line.price * line.quantity, 0)
+  const total = source ? source.total : null
 
   const noGateways = config.gateways.length === 0
   const singleGateway = config.gateways.length === 1 ? config.gateways[0] : null
+  const quoting = mode === 'review' && quoteStatus === 'loading'
+  const quoteError = mode === 'review' && quoteStatus === 'error'
+  const canPay =
+    mode === 'review' &&
+    quoteStatus === 'ready' &&
+    total !== null &&
+    !submitting &&
+    !noGateways &&
+    !!gatewayId
 
   return (
     <div class="oc-view">
@@ -86,49 +101,59 @@ export function ReviewView({
       </h2>
       {mode === 'total-changed' ? (
         <Notice>{es.pricesChanged}</Notice>
+      ) : quoteError ? (
+        <Notice>{es.quoteFailed}</Notice>
       ) : notice ? (
         <Notice>{notice}</Notice>
       ) : null}
       {noGateways ? <Notice>{es.noGateways}</Notice> : null}
 
-      <div class="oc-lines">
-        {displayLines.map((line) => {
-          const problem = problems.get(line.id)
-          return (
-            <article class="oc-line" key={line.id}>
-              <span />
-              <div>
-                <h3 class="oc-line-name">{line.name}</h3>
-                <p class="oc-line-price">
-                  {formatCLP(line.price)} × {line.quantity}
-                </p>
-                {problem ? <p class="oc-line-problem">{problemMessage(problem)}</p> : null}
-              </div>
-            </article>
-          )
-        })}
-      </div>
+      {quoting ? <p class="oc-empty">{es.calculatingTotal}</p> : null}
 
-      <dl class="oc-totals">
-        <div>
-          <dt>{es.subtotal}</dt>
-          <dd>{formatCLP(cartSubtotal)}</dd>
+      {!quoting ? (
+        <div class="oc-lines">
+          {displayLines.map((line) => {
+            const problem = problems.get(line.id)
+            return (
+              <article class="oc-line" key={line.id}>
+                <span />
+                <div>
+                  <h3 class="oc-line-name">{line.name}</h3>
+                  <p class="oc-line-price">
+                    {formatCLP(line.price)} × {line.quantity}
+                  </p>
+                  {problem ? <p class="oc-line-problem">{problemMessage(problem)}</p> : null}
+                </div>
+              </article>
+            )
+          })}
         </div>
-        <div>
-          <dt>{es.shipping}</dt>
-          <dd>{shippingTotal === 0 ? es.shippingFree : formatCLP(shippingTotal)}</dd>
-        </div>
-        <div class="oc-total-row">
-          <dt>{es.total}</dt>
-          <dd>{formatCLP(total)}</dd>
-        </div>
-      </dl>
+      ) : null}
 
-      {!noGateways && singleGateway ? (
+      {!quoting && (source || mode === 'cart-invalid') ? (
+        <dl class="oc-totals">
+          <div>
+            <dt>{es.subtotal}</dt>
+            <dd>{formatCLP(cartSubtotal)}</dd>
+          </div>
+          <div>
+            <dt>{es.shipping}</dt>
+            <dd>{shippingTotal === 0 ? es.shippingFree : formatCLP(shippingTotal)}</dd>
+          </div>
+          {total !== null ? (
+            <div class="oc-total-row">
+              <dt>{es.total}</dt>
+              <dd>{formatCLP(total)}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
+
+      {!quoting && !quoteError && !noGateways && singleGateway ? (
         <p class="oc-gateway-note">{es.payWith(singleGateway.label)}</p>
       ) : null}
 
-      {!noGateways && !singleGateway ? (
+      {!quoting && !quoteError && !noGateways && !singleGateway ? (
         <fieldset class="oc-fieldset">
           <legend class="oc-label">{es.gateway}</legend>
           {config.gateways.map((gateway) => (
@@ -150,22 +175,39 @@ export function ReviewView({
           <button type="button" class="oc-continue" onClick={onUpdateCart}>
             {es.updateCart}
           </button>
-        ) : mode === 'total-changed' ? (
+        ) : mode === 'total-changed' && total !== null ? (
           <button type="button" class="oc-continue" onClick={onConfirmTotal}>
             {es.confirmAndPay(total)}
           </button>
+        ) : quoteError ? (
+          <>
+            <button type="button" class="oc-secondary" onClick={onBack}>
+              {es.back}
+            </button>
+            <button type="button" class="oc-continue" onClick={onRetryQuote}>
+              {es.retryQuote}
+            </button>
+          </>
         ) : (
           <>
-            <button type="button" class="oc-secondary" onClick={onBack} disabled={submitting}>
+            <button type="button" class="oc-secondary" onClick={onBack} disabled={submitting || quoting}>
               {es.back}
             </button>
             <button
               type="button"
               class="oc-continue"
-              disabled={submitting || noGateways || !gatewayId}
+              disabled={!canPay}
               onClick={onPay}
             >
-              {submitting ? es.processing : notice ? es.tryAgain : es.pay(total)}
+              {submitting
+                ? es.processing
+                : quoting
+                  ? es.calculatingTotal
+                  : notice
+                    ? es.tryAgain
+                    : total !== null
+                      ? es.pay(total)
+                      : es.pay(0)}
             </button>
           </>
         )}

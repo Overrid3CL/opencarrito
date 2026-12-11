@@ -5,6 +5,8 @@ import type {
   ErrorBody,
   Order,
   PaymentSession,
+  Quote,
+  QuoteRequest,
 } from '@opencarrito/core'
 
 export type ApiError =
@@ -94,6 +96,12 @@ export function createClient(apiUrl: string, publicKey: string) {
   return {
     getConfig(): Promise<ApiResult<Config>> {
       return request<Config>(apiUrl, publicKey, '/api/public/v1/config')
+    },
+    createQuote(body: QuoteRequest): Promise<ApiResult<Quote>> {
+      return request<Quote>(apiUrl, publicKey, '/api/public/v1/quotes', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
     },
     createOrder(body: CreateOrderRequest): Promise<ApiResult<CreatedOrder>> {
       return request<CreatedOrder>(apiUrl, publicKey, '/api/public/v1/orders', {

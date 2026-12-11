@@ -23,9 +23,18 @@ test.describe('tienda de ejemplo', () => {
       .click()
     await expect(shadow(page).locator('.oc-qty')).toHaveText('2')
 
+    const quoteRequests: string[] = []
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && req.url().includes('/api/public/v1/quotes')) {
+        quoteRequests.push(req.url())
+      }
+    })
+
     await continueFromCart(page)
     await fillDetails(page, { method: 'delivery' })
     await expect(shadow(page).locator('.oc-step-title', { hasText: 'Resumen' })).toBeVisible()
+    await expect(shadow(page).getByRole('button', { name: /^Pagar / })).toBeVisible()
+    expect(quoteRequests.length).toBeGreaterThan(0)
     await pay(page)
 
     await page.getByRole('button', { name: 'Aprobar' }).click()

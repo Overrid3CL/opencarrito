@@ -164,6 +164,8 @@ export function App({ store, testMode, runner }: Props) {
                   : 'review'
             }
             preview={checkout.preview}
+            quote={checkout.quote}
+            quoteStatus={checkout.quoteStatus}
             cartProblems={checkout.cartProblems}
             titleRef={titleRef}
             onGatewayChange={(gatewayId) => runner?.dispatch({ type: 'SET_GATEWAY', gatewayId })}
@@ -171,6 +173,7 @@ export function App({ store, testMode, runner }: Props) {
             onBack={() => runner?.dispatch({ type: 'BACK_TO_DETAILS' })}
             onConfirmTotal={() => runner?.dispatch({ type: 'CONFIRM_TOTAL' })}
             onUpdateCart={() => runner?.dispatch({ type: 'UPDATE_CART' })}
+            onRetryQuote={() => runner?.dispatch({ type: 'RETRY_QUOTE' })}
           />
         ) : null}
 

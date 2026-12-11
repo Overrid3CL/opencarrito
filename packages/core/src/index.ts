@@ -45,7 +45,6 @@ export {
   applyCartProblems,
   applyPreview,
   buildOrderRequest,
-  expectedTotal,
   isOrderToken,
   orderFingerprint,
   validateCheckout,

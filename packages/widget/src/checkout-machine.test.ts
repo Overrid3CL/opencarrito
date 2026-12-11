@@ -69,6 +69,39 @@ function apiError(
   }
 }
 
+function sampleQuote(overrides: Partial<import('@opencarrito/core').Quote> = {}): import('@opencarrito/core').Quote {
+  return {
+    currency: 'CLP',
+    subtotal: 25980,
+    discount_total: 0,
+    shipping_total: 3990,
+    total: 29970,
+    tax_included: 4786,
+    items: [
+      {
+        id: 'polera-negra',
+        name: 'Polera negra',
+        unit_price: 12990,
+        quantity: 2,
+        total: 25980,
+      },
+    ],
+    ...overrides,
+  }
+}
+
+function withQuote(state: CheckoutState): CheckoutState {
+  return {
+    ...state,
+    quote: sampleQuote(),
+    quoteFingerprint: JSON.stringify({
+      items: state.cart.lines.map((line) => ({ id: line.id, quantity: line.quantity })),
+      method: state.shipping.method,
+    }),
+    quoteStatus: 'ready',
+  }
+}
+
 function createdOrder(overrides: Partial<CreatedOrder> = {}): CreatedOrder {
   return {
     token,
@@ -77,6 +110,7 @@ function createdOrder(overrides: Partial<CreatedOrder> = {}): CreatedOrder {
     livemode: false,
     currency: 'CLP',
     subtotal: 25980,
+    discount_total: 0,
     shipping_total: 3990,
     total: 29970,
     tax_included: 4786,
@@ -146,11 +180,13 @@ describe('checkout-machine transitions', () => {
   it('details + Continuar válido → review + saveSession', () => {
     const result = run(base({ step: 'details' }), { type: 'DETAILS_CONTINUE' })
     expect(result.state.step).toBe('review')
+    expect(result.state.quoteStatus).toBe('loading')
+    expect(result.effects.some((effect) => effect.type === 'createQuote')).toBe(true)
     expect(result.effects).toContainEqual({ type: 'saveSession' })
   })
 
   it('review + Pagar sin pedido → submitting + createOrder', () => {
-    const result = run(base({ step: 'review' }), { type: 'PAY', returnUrl })
+    const result = run(withQuote(base({ step: 'review' })), { type: 'PAY', returnUrl })
     expect(result.state.step).toBe('submitting')
     expect(result.effects[0]?.type).toBe('createOrder')
     const body = result.effects[0] && result.effects[0].type === 'createOrder' ? result.effects[0].body : null
@@ -195,10 +231,12 @@ describe('checkout-machine transitions', () => {
       shipping,
     )
     const result = run(
-      base({
-        step: 'review',
-        pendingOrder: { token, number: 12, total: 16980, fingerprint: oldFingerprint },
-      }),
+      withQuote(
+        base({
+          step: 'review',
+          pendingOrder: { token, number: 12, total: 16980, fingerprint: oldFingerprint },
+        }),
+      ),
       { type: 'PAY', returnUrl },
     )
     expect(result.effects.some((effect) => effect.type === 'createOrder')).toBe(true)
@@ -222,6 +260,7 @@ describe('checkout-machine transitions', () => {
     const preview = {
       currency: 'CLP' as const,
       subtotal: 25980,
+      discount_total: 0,
       shipping_total: 3990,
       total: 29970,
       tax_included: 4786,
@@ -254,6 +293,7 @@ describe('checkout-machine transitions', () => {
     const preview = {
       currency: 'CLP' as const,
       subtotal: 25980,
+      discount_total: 0,
       shipping_total: 3990,
       total: 29970,
       tax_included: 4786,
@@ -534,6 +574,7 @@ describe('checkout-machine transitions', () => {
     expect(loaded.state.config).toEqual(config)
     expect(loaded.state.reloadConfigReason).toBeNull()
     expect(loaded.state.gatewayId).toBe('fake')
+    expect(loaded.effects.some((effect) => effect.type === 'createQuote')).toBe(true)
 
     const pay = run(loaded.state, { type: 'PAY', returnUrl })
     expect(pay.effects.some((effect) => effect.type === 'createPayment')).toBe(true)
@@ -569,5 +610,56 @@ describe('checkout-machine transitions', () => {
     const result = run(base({ step: 'review' }), { type: 'RETRY_PAY', returnUrl })
     expect(result.state.step).toBe('review')
     expect(result.effects).toEqual([])
+  })
+
+  it('Cotización al llegar al Resumen', () => {
+    const result = run(base({ step: 'details' }), { type: 'DETAILS_CONTINUE' })
+    expect(result.state.step).toBe('review')
+    expect(result.state.quoteStatus).toBe('loading')
+    const effect = result.effects.find((item) => item.type === 'createQuote')
+    expect(effect && effect.type === 'createQuote' && effect.body).toEqual({
+      items: [{ id: 'polera-negra', quantity: 2 }],
+      shipping: { method: 'delivery' },
+    })
+  })
+
+  it('Ir y volver sin cambios', () => {
+    let state = withQuote(base({ step: 'review' }))
+    state = run(state, { type: 'BACK_TO_DETAILS' }).state
+    const again = run(state, { type: 'DETAILS_CONTINUE' })
+    expect(again.state.quoteStatus).toBe('ready')
+    expect(again.effects.some((effect) => effect.type === 'createQuote')).toBe(false)
+  })
+
+  it('Cambia el método de entrega', () => {
+    let state = withQuote(base({ step: 'review' }))
+    state = run(state, { type: 'BACK_TO_DETAILS' }).state
+    state = run(state, { type: 'SET_SHIPPING', shipping: { method: 'pickup' } }).state
+    const again = run(state, { type: 'DETAILS_CONTINUE' })
+    expect(again.state.quoteStatus).toBe('loading')
+    expect(again.effects.some((effect) => effect.type === 'createQuote')).toBe(true)
+    const effect = again.effects.find((item) => item.type === 'createQuote')
+    expect(effect && effect.type === 'createQuote' && effect.body.shipping.method).toBe('pickup')
+  })
+
+  it('La cotización falla por red', () => {
+    const loading = run(base({ step: 'details' }), { type: 'DETAILS_CONTINUE' })
+    const failed = run(loading.state, { type: 'QUOTE_FAILED', error: { kind: 'network' } })
+    expect(failed.state.quoteStatus).toBe('error')
+    expect(failed.state.quote).toBeNull()
+    const pay = run(failed.state, { type: 'PAY', returnUrl })
+    expect(pay.effects.some((effect) => effect.type === 'createOrder')).toBe(false)
+  })
+
+  it('El carrito no se puede vender', () => {
+    const loading = run(base({ step: 'details' }), { type: 'DETAILS_CONTINUE' })
+    const failed = run(loading.state, {
+      type: 'QUOTE_FAILED',
+      error: apiError(422, 'cart_invalid', {
+        items: [{ id: 'polera-negra', code: 'not_found' }],
+      }),
+    })
+    expect(failed.state.step).toBe('cart-invalid')
+    expect(failed.state.cartProblems[0]?.code).toBe('not_found')
   })
 })

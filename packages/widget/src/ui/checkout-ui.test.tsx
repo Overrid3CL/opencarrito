@@ -1,4 +1,4 @@
-import type { Config, CreatedOrder, Order, PaymentSession } from '@opencarrito/core'
+import type { Config, CreatedOrder, Order, PaymentSession, Quote } from '@opencarrito/core'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { options } from 'preact'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -51,12 +51,44 @@ function memoryStorage(): Storage {
   }
 }
 
+
+function quoteResponse(init?: RequestInit) {
+  const body = init?.body ? JSON.parse(String(init.body)) : {}
+  if (body?.shipping?.method === 'pickup') return jsonResponse(200, quotePickup)
+  return jsonResponse(200, quote)
+}
+
 function jsonResponse(status: number, body: unknown) {
   return {
     ok: status >= 200 && status < 300,
     status,
     text: async () => JSON.stringify(body),
   }
+}
+
+const quote: Quote = {
+  currency: 'CLP',
+  subtotal: 25980,
+  discount_total: 0,
+  shipping_total: 3990,
+  total: 29970,
+  tax_included: 4786,
+  items: [
+    {
+      id: 'polera-negra',
+      name: 'Polera negra',
+      unit_price: 12990,
+      quantity: 2,
+      total: 25980,
+    },
+  ],
+}
+
+const quotePickup: Quote = {
+  ...quote,
+  shipping_total: 0,
+  total: 25980,
+  tax_included: 4147,
 }
 
 const created: CreatedOrder = {
@@ -66,6 +98,7 @@ const created: CreatedOrder = {
   livemode: false,
   currency: 'CLP',
   subtotal: 25980,
+  discount_total: 0,
   shipping_total: 3990,
   total: 29970,
   tax_included: 4786,
@@ -172,8 +205,34 @@ describe('Checkout UI', () => {
     expect((screen.getByRole('button', { name: /Pagar/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
+  it('Cotización al llegar al Resumen', async () => {
+    const bodies: unknown[] = []
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/quotes') && init?.method === 'POST') {
+          bodies.push(JSON.parse(String(init.body)))
+          return quoteResponse(init)
+        }
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
+    await fillDetailsAndContinue()
+    expect(bodies).toEqual([{ items: [{ id: 'polera-negra', quantity: 2 }], shipping: { method: 'delivery' } }])
+    expect(screen.getByText('$25.980')).toBeTruthy()
+    expect(screen.getByText('$3.990')).toBeTruthy()
+    expect(screen.getByText('$29.970')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pagar $29.970' })).toBeTruthy()
+  })
+
   it('Total con despacho', async () => {
-    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
     await fillDetailsAndContinue()
     expect(screen.getByText('$25.980')).toBeTruthy()
     expect(screen.getByText('$3.990')).toBeTruthy()
@@ -181,8 +240,81 @@ describe('Checkout UI', () => {
     expect(screen.getByRole('button', { name: 'Pagar $29.970' })).toBeTruthy()
   })
 
+  it('Mientras se calcula', async () => {
+    let resolveQuote: ((value: unknown) => void) | null = null
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/quotes') && init?.method === 'POST') {
+          await new Promise((resolve) => {
+            resolveQuote = resolve
+          })
+          return quoteResponse(init)
+        }
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByLabelText('Correo'))
+    fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
+    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
+    fireEvent.input(screen.getByLabelText('Dirección'), { target: { value: 'Av. 1' } })
+    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
+    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText('Calculando el total…'))
+    expect((screen.getByRole('button', { name: /Calculando|Pagar/ }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
+    resolveQuote?.(null)
+    await waitFor(() => screen.getByRole('button', { name: 'Pagar $29.970' }))
+  })
+
+  it('La cotización falla por red', async () => {
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/config')) return jsonResponse(200, config)
+        if (url.endsWith('/quotes') && init?.method === 'POST') throw new TypeError('Failed to fetch')
+        return jsonResponse(404, { error: { code: 'not_found' } })
+      }) as unknown as typeof fetch,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByLabelText('Correo'))
+    fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
+    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
+    fireEvent.input(screen.getByLabelText('Dirección'), { target: { value: 'Av. 1' } })
+    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
+    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText('No pudimos calcular el total. Revisa tu conexión.'))
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('Precio local distinto del catálogo', async () => {
+    const { store } = await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
+    store.remove('polera-negra')
+    store.add({ id: 'polera-negra', name: 'Polera negra', price: 1 }, 2, { open: true })
+    await fillDetailsAndContinue()
+    expect(screen.getByText(/\$12\.990/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pagar $29.970' })).toBeTruthy()
+    expect(screen.queryByText('Los precios cambiaron')).toBeNull()
+  })
+
   it('Total con retiro', async () => {
-    await boot(vi.fn(async () => jsonResponse(200, config)) as unknown as typeof fetch)
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => screen.getByText('Retiro en tienda (gratis)'))
     fireEvent.click(screen.getByLabelText('Retiro en tienda (gratis)'))
@@ -197,6 +329,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') {
         const body = JSON.parse(String(init.body))
         expect(body.items).toEqual([{ id: 'polera-negra', quantity: 2 }])
@@ -222,6 +355,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') {
         orderCalls++
         await new Promise((resolve) => setTimeout(resolve, 50))
@@ -246,6 +380,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') {
         return jsonResponse(409, {
           error: {
@@ -254,6 +389,7 @@ describe('Checkout UI', () => {
             preview: {
               currency: 'CLP',
               subtotal: 25980,
+              discount_total: 0,
               shipping_total: 3990,
               total: 29970,
               tax_included: 4786,
@@ -290,6 +426,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') {
         const body = JSON.parse(String(init.body))
         expectedTotals.push(body.expected_total)
@@ -300,6 +437,7 @@ describe('Checkout UI', () => {
               preview: {
                 currency: 'CLP',
                 subtotal: 25980,
+                discount_total: 0,
                 shipping_total: 3990,
                 total: 29970,
                 tax_included: 4786,
@@ -326,6 +464,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') {
         return jsonResponse(422, {
           error: {
@@ -356,6 +495,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') {
         return jsonResponse(422, {
           error: {
@@ -393,6 +533,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') return jsonResponse(201, created)
       if (url.includes('/payments')) {
         return jsonResponse(409, { error: { code: 'order_not_payable', message: 'No pagable' } })
@@ -409,6 +550,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') return jsonResponse(201, created)
       if (url.includes('/payments')) {
         return jsonResponse(502, { error: { code: 'gateway_error' } })
@@ -423,9 +565,10 @@ describe('Checkout UI', () => {
   })
 
   it('Sin conexión', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       throw new TypeError('Failed to fetch')
     })
     const { store, runner } = await boot(fetchMock as unknown as typeof fetch)
@@ -444,6 +587,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') return jsonResponse(500, { oops: true })
       return jsonResponse(404, { error: { code: 'not_found' } })
     })
@@ -546,10 +690,11 @@ describe('Checkout UI', () => {
       last_payment_status: 'failed' as const,
     }
     delete (orderFailed as { token?: string }).token
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.includes('/orders/') && !url.includes('/payments')) return jsonResponse(200, orderFailed)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       return jsonResponse(404, { error: { code: 'not_found' } })
     })
     const { runner } = await boot(fetchMock as unknown as typeof fetch)
@@ -568,6 +713,7 @@ describe('Checkout UI', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/config')) return jsonResponse(200, config)
+      if (url.endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
       if (url.endsWith('/orders') && init?.method === 'POST') {
         orderCalls++
         return jsonResponse(201, created)

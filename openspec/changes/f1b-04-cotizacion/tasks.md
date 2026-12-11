@@ -82,23 +82,23 @@ ningún error: se quita la causa.
 
 ## 5. Widget
 
-- [ ] 5.1 Anotar el tamaño del widget antes de empezar.
-- [ ] 5.2 `createQuote` en `api.ts`.
-- [ ] 5.3 Máquina: cotizar al pasar a Resumen, huella para no repetir, y los
+- [x] 5.1 Anotar el tamaño del widget antes de empezar.
+- [x] 5.2 `createQuote` en `api.ts`.
+- [x] 5.3 Máquina: cotizar al pasar a Resumen, huella para no repetir, y los
       tres tratamientos de error del diseño.
-- [ ] 5.4 `ReviewView` muestra la cotización; «Calculando el total…»;
+- [x] 5.4 `ReviewView` muestra la cotización; «Calculando el total…»;
       «Reintentar».
-- [ ] 5.5 Quitar `expectedTotal` de `packages/core` y sus usos.
-- [ ] 5.6 Pruebas de la máquina y de la vista para cada escenario de
+- [x] 5.5 Quitar `expectedTotal` de `packages/core` y sus usos.
+- [x] 5.6 Pruebas de la máquina y de la vista para cada escenario de
       `specs/widget-checkout`.
-- [ ] 5.7 Las pruebas existentes de `total_changed` y `cart_invalid` al crear
+- [x] 5.7 Las pruebas existentes de `total_changed` y `cart_invalid` al crear
       el pedido siguen pasando sin relajarlas.
-- [ ] 5.8 Anotar el tamaño después. Si supera 25 000 bytes, detenerse y
+- [x] 5.8 Anotar el tamaño después. Si supera 25 000 bytes, detenerse y
       avisar.
 
 ## 6. De punta a punta
 
-- [ ] 6.1 `examples/astro-basic/e2e`: la compra completa sigue pasando; se
+- [x] 6.1 `examples/astro-basic/e2e`: la compra completa sigue pasando; se
       agrega la comprobación de que el Resumen muestra el total antes de
       pagar y de que se envió `POST /quotes`.
 

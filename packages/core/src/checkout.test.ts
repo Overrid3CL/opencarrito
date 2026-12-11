@@ -5,7 +5,6 @@ import {
   applyCartProblems,
   applyPreview,
   buildOrderRequest,
-  expectedTotal,
   isOrderToken,
   orderFingerprint,
   validateCheckout,
@@ -77,16 +76,6 @@ describe('validateCheckout', () => {
     expect(errors['shipping.address.line1']).toBeTruthy()
     expect(errors['shipping.address.comuna']).toBeTruthy()
     expect(errors['shipping.address.region']).toBeTruthy()
-  })
-})
-
-describe('expectedTotal', () => {
-  it('Total con despacho', () => {
-    expect(expectedTotal(cart, config, 'delivery')).toBe(29970)
-  })
-
-  it('Total con retiro', () => {
-    expect(expectedTotal(cart, config, 'pickup')).toBe(25980)
   })
 })
 

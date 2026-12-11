@@ -2,7 +2,6 @@ import {
   applyCartProblems,
   applyPreview,
   buildOrderRequest,
-  expectedTotal,
   orderFingerprint,
   validateCheckout,
   type Cart,
@@ -16,6 +15,8 @@ import {
   type Order,
   type OrderPreview,
   type PaymentSession,
+  type Quote,
+  type QuoteRequest,
   type Shipping,
 } from '@opencarrito/core'
 import type { ApiError } from './http'
@@ -54,6 +55,9 @@ export type CheckoutState = {
   resultOrder: Order | null
   cartProblems: CartInvalidItem[]
   preview: OrderPreview | null
+  quote: Quote | null
+  quoteFingerprint: string | null
+  quoteStatus: 'idle' | 'loading' | 'ready' | 'error'
   seen: string[]
   panelOpen: boolean
   returnUrl: string
@@ -62,6 +66,7 @@ export type CheckoutState = {
 
 export type Effect =
   | { type: 'fetchConfig' }
+  | { type: 'createQuote'; body: QuoteRequest }
   | { type: 'createOrder'; body: CreateOrderRequest }
   | { type: 'createPayment'; token: string; gateway: string; returnUrl: string }
   | { type: 'fetchOrder'; token: string }
@@ -98,6 +103,9 @@ export type MachineEvent =
   | { type: 'CONFIRM_TOTAL' }
   | { type: 'UPDATE_CART' }
   | { type: 'RETRY_PAY'; returnUrl: string }
+  | { type: 'RETRY_QUOTE' }
+  | { type: 'QUOTE_LOADED'; quote: Quote }
+  | { type: 'QUOTE_FAILED'; error: ApiError }
   | { type: 'LOAD_RESULT'; token: string }
   | { type: 'POLL_ORDER' }
   | { type: 'RETRY_PAYMENT_IN_PROGRESS' }
@@ -131,11 +139,54 @@ export function initialCheckoutState(input: {
     resultOrder: null,
     cartProblems: [],
     preview: null,
+    quote: null,
+    quoteFingerprint: null,
+    quoteStatus: 'idle',
     seen: input.seen ?? [],
     panelOpen: false,
     returnUrl: '',
     reloadConfigReason: null,
   }
+}
+
+export function quoteFingerprint(cart: Cart, method: 'delivery' | 'pickup'): string {
+  return JSON.stringify({
+    items: cart.lines.map((line) => ({ id: line.id, quantity: line.quantity })),
+    method,
+  })
+}
+
+function quoteRequest(cart: Cart, method: 'delivery' | 'pickup'): QuoteRequest {
+  return {
+    items: cart.lines.map((line) => ({ id: line.id, quantity: line.quantity })),
+    shipping: { method },
+  }
+}
+
+function enterReview(
+  state: CheckoutState,
+  extras: Partial<CheckoutState> = {},
+  extraEffects: Effect[] = [],
+) {
+  const method = state.shipping.method
+  const fingerprint = quoteFingerprint(state.cart, method)
+  const reuse =
+    state.quoteStatus === 'ready' &&
+    state.quote &&
+    state.quoteFingerprint === fingerprint
+  const next: CheckoutState = {
+    ...state,
+    ...extras,
+    step: 'review',
+    panelOpen: true,
+    quoteFingerprint: fingerprint,
+    quoteStatus: reuse ? 'ready' : 'loading',
+    quote: reuse ? state.quote : null,
+    notice: reuse ? (extras.notice ?? state.notice) : null,
+  }
+  const effects: Effect[] = [...extraEffects, { type: 'focusTitle' }]
+  if (!reuse) effects.unshift({ type: 'createQuote', body: quoteRequest(state.cart, method) })
+  return ok(next, effects)
 }
 
 function ok(state: CheckoutState, effects: Effect[] = []) {
@@ -259,34 +310,26 @@ export function reduce(
         )
       }
       if (state.reloadConfigReason === 'gateway_unavailable') {
-        return ok(
-          {
-            ...state,
-            config: event.config,
-            shipping: normalizeShipping(event.config, state.shipping),
-            gatewayId: defaultGateway(event.config, state.gatewayId),
-            step: 'review',
-            notice: 'Ese medio de pago ya no está disponible. Elige otro.',
-            reloadConfigReason: null,
-            panelOpen: true,
-          },
-          [{ type: 'focusTitle' }],
-        )
+        const withConfig = {
+          ...state,
+          config: event.config,
+          shipping: normalizeShipping(event.config, state.shipping),
+          gatewayId: defaultGateway(event.config, state.gatewayId),
+          reloadConfigReason: null as CheckoutState['reloadConfigReason'],
+        }
+        return enterReview(withConfig, {
+          notice: 'Ese medio de pago ya no está disponible. Elige otro.',
+        })
       }
       if (state.reloadConfigReason === 'retry') {
-        return ok(
-          {
-            ...state,
-            config: event.config,
-            shipping: normalizeShipping(event.config, state.shipping),
-            gatewayId: defaultGateway(event.config, state.gatewayId),
-            step: 'review',
-            notice: null,
-            reloadConfigReason: null,
-            panelOpen: true,
-          },
-          [{ type: 'focusTitle' }],
-        )
+        const withConfig = {
+          ...state,
+          config: event.config,
+          shipping: normalizeShipping(event.config, state.shipping),
+          gatewayId: defaultGateway(event.config, state.gatewayId),
+          reloadConfigReason: null as CheckoutState['reloadConfigReason'],
+        }
+        return enterReview(withConfig, { notice: null })
       }
       if (state.step === 'loading-config' || state.step === 'cart') {
         return beginDetails(state, event.config)
@@ -335,15 +378,14 @@ export function reduce(
       if (state.step !== 'details') return ok(state)
       const errors = validateCheckout(state.customer, state.shipping)
       if (Object.keys(errors).length > 0) return ok({ ...state, fieldErrors: errors })
-      return ok(
+      return enterReview(
         {
           ...state,
-          step: 'review',
           fieldErrors: {},
-          notice: null,
           gatewayId: defaultGateway(state.config, state.gatewayId),
         },
-        [{ type: 'saveSession' }, { type: 'focusTitle' }],
+        { notice: null },
+        [{ type: 'saveSession' }],
       )
     }
 
@@ -371,25 +413,52 @@ export function reduce(
       if (next.pendingOrder && next.pendingOrder.fingerprint === fingerprint) {
         return createPaymentEffects(next)
       }
-      const total = expectedTotal(next.cart, config, next.shipping.method)
-      return createOrderEffects(next, total)
+      if (state.quoteStatus !== 'ready' || !state.quote) return ok(state)
+      return createOrderEffects(next, state.quote.total)
     }
+
+    case 'RETRY_QUOTE': {
+      if (state.step !== 'review') return ok(state)
+      const method = state.shipping.method
+      const fingerprint = quoteFingerprint(state.cart, method)
+      return ok(
+        {
+          ...state,
+          quote: null,
+          quoteFingerprint: fingerprint,
+          quoteStatus: 'loading',
+          notice: null,
+        },
+        [{ type: 'createQuote', body: quoteRequest(state.cart, method) }],
+      )
+    }
+
+    case 'QUOTE_LOADED': {
+      if (state.step !== 'review' || state.quoteStatus !== 'loading') return ok(state)
+      const fingerprint = quoteFingerprint(state.cart, state.shipping.method)
+      if (state.quoteFingerprint !== fingerprint) return ok(state)
+      return ok({
+        ...state,
+        quote: event.quote,
+        quoteStatus: 'ready',
+        notice: null,
+      })
+    }
+
+    case 'QUOTE_FAILED':
+      return handleQuoteFailed(state, event.error)
 
     case 'RETRY_PAY': {
       // «Intentar de nuevo» nunca inicia el pago solo: lleva al Resumen.
       if (state.step !== 'result-failed') return ok(state)
       if (state.config) {
-        return ok(
-          {
-            ...state,
-            step: 'review',
-            notice: null,
-            returnUrl: event.returnUrl || state.returnUrl,
-            shipping: normalizeShipping(state.config, state.shipping),
-            gatewayId: defaultGateway(state.config, state.gatewayId),
-          },
-          [{ type: 'focusTitle' }],
-        )
+        const withConfig = {
+          ...state,
+          returnUrl: event.returnUrl || state.returnUrl,
+          shipping: normalizeShipping(state.config, state.shipping),
+          gatewayId: defaultGateway(state.config, state.gatewayId),
+        }
+        return enterReview(withConfig, { notice: null })
       }
       return ok(
         {
@@ -514,6 +583,41 @@ export function reduce(
   }
 }
 
+function handleQuoteFailed(state: CheckoutState, error: ApiError) {
+  if (state.step !== 'review' || state.quoteStatus !== 'loading') return ok(state)
+
+  if (error.kind === 'api' && error.code === 'cart_invalid') {
+    return ok(
+      {
+        ...state,
+        step: 'cart-invalid',
+        quoteStatus: 'idle',
+        quote: null,
+        cartProblems: error.body.items ?? [],
+      },
+      [{ type: 'focusTitle' }],
+    )
+  }
+  if (error.kind === 'api' && error.code === 'shipping_method_unavailable') {
+    return ok(
+      {
+        ...state,
+        step: 'loading-config',
+        quoteStatus: 'idle',
+        quote: null,
+        reloadConfigReason: 'shipping_method_unavailable',
+      },
+      [{ type: 'fetchConfig' }],
+    )
+  }
+  return ok({
+    ...state,
+    quoteStatus: 'error',
+    quote: null,
+    notice: null,
+  }, [{ type: 'focusTitle' }])
+}
+
 function handleOrderFailed(state: CheckoutState, error: ApiError) {
   if (state.step !== 'submitting') return ok(state)
 
@@ -536,6 +640,9 @@ function handleOrderFailed(state: CheckoutState, error: ApiError) {
           step: 'total-changed',
           cart,
           preview: body.preview,
+          quote: body.preview,
+          quoteFingerprint: quoteFingerprint(cart, state.shipping.method),
+          quoteStatus: 'ready',
           notice: 'Los precios cambiaron',
         },
         [{ type: 'syncCart', cart }, { type: 'focusTitle' }],
