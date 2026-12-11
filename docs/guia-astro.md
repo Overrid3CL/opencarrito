@@ -79,6 +79,13 @@ OPENCARRITO_SECRET_KEY=…          # solo en el build; nunca en el navegador
 Declara siempre `site` en la configuración de Astro: las URLs relativas de los
 botones se resuelven contra ese valor.
 
+El widget se entrega en dos archivos: `opencarrito.js`, que carga toda página, y
+`opencarrito-checkout.js`, que el primero descarga cuando el visitante abre el
+carrito con productos o vuelve de la pasarela de pago. Si el sitio usa una
+política de seguridad de contenido (`Content-Security-Policy`), basta con
+permitir el origen de `OPENCARRITO_API_URL` en `script-src`: el segundo archivo
+sale del mismo origen que el primero.
+
 ## 5. Escribe un botón de compra
 
 ```html

@@ -1,30 +1,18 @@
 import { formatCLP } from '@opencarrito/core'
 
 export const es = {
-  cartTitle: 'Carrito de compras',
-  close: 'Cerrar',
-  empty: 'Tu carrito está vacío',
   subtotal: 'Subtotal',
   continue: 'Continuar',
-  testMode: 'Modo de prueba',
-  cartFull: 'No caben más productos en el carrito',
   maxUnits: (count: number) => `Máximo ${count} unidades`,
-  increase: (name: string) => `Aumentar cantidad de ${name}`,
-  decrease: (name: string) => `Disminuir cantidad de ${name}`,
-  remove: (name: string) => `Quitar ${name}`,
-  choose: (option: string) => `Elige ${option}`,
-  chooseOptions: 'Elige las opciones de cada producto',
   optionUnavailable: 'Esta combinación ya no está disponible',
   quantity: (count: number) => `Cantidad: ${count}`,
-
-  stepsCart: 'Carrito',
-  stepsDetails: 'Datos',
-  stepsReview: 'Resumen',
 
   detailsTitle: 'Datos',
   reviewTitle: 'Resumen',
   resultTitle: 'Resultado',
   loading: 'Cargando…',
+  versionChanged: 'Hay una versión nueva del carrito. Recarga la página para continuar.',
+  reload: 'Recargar',
   processing: 'Procesando…',
   redirecting: 'Te estamos llevando al medio de pago…',
   consultingOrder: 'Consultando tu pedido…',

@@ -3,6 +3,11 @@
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-06
 
+> **Nota (2026-12-11):** el widget ya no es un único archivo ni tiene un único
+> límite de tamaño. El [ADR-0014](0014-widget-en-dos-archivos.md) lo separa en
+> `opencarrito.js` y `opencarrito-checkout.js` y reemplaza el punto 8 de esta
+> decisión. El resto sigue vigente.
+
 ## Contexto
 
 El widget se carga en sitios que no controlamos, con estilos y scripts

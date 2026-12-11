@@ -129,7 +129,7 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 	sess := features.Auth.Store
 	resolver := features.Auth.Resolver
 
-	r.Handle("/static/*", http.StripPrefix("/static/", staticHandler("static")))
+	r.Handle("/static/*", staticMount("static"))
 
 	// Legal documents: public (readable before creating an account).
 	if features.Legal != nil {

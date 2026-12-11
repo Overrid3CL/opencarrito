@@ -1,5 +1,5 @@
 import { h, render } from 'preact'
-import type { CheckoutRunner } from '../checkout-runner'
+import type { CheckoutHost } from '../checkout-host'
 import type { Store } from '../store'
 import { App } from './App'
 import styles from './styles.css?inline'
@@ -7,7 +7,7 @@ import styles from './styles.css?inline'
 /** Monta el panel en `#opencarrito-root`. Devuelve cómo desmontar el árbol de Preact. */
 export function mountWidget(
   store: Store,
-  options: { testMode: boolean; runner?: CheckoutRunner },
+  options: { testMode: boolean; checkout?: CheckoutHost },
 ): () => void {
   let host = document.getElementById('opencarrito-root')
   if (!host) {
@@ -25,7 +25,7 @@ export function mountWidget(
   const container = document.createElement('div')
   container.className = 'oc-root'
   shadow.appendChild(container)
-  render(h(App, { store, testMode: options.testMode, runner: options.runner }), container)
+  render(h(App, { store, testMode: options.testMode, checkout: options.checkout }), container)
   return () => {
     render(null, container)
   }

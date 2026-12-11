@@ -1,9 +1,9 @@
 import { VERSION } from '@opencarrito/core'
 import { createAPI } from './api'
-import { createCheckoutRunner } from './checkout-runner'
+import { createCheckoutHost } from './checkout-host'
+import { checkoutUrl, createCheckoutLoader } from './checkout-loader'
 import { activateDOM } from './dom'
 import { createEventBus } from './events'
-import { createClient } from './http'
 import { buildReturnUrl, resolveResultToken, takeOrderTokenFromUrl } from './return-url'
 import { readSettings } from './settings'
 import { createSessionStore } from './session'
@@ -51,38 +51,44 @@ function boot(rawOrderToken: string | null) {
 
   const events = createEventBus()
   const session = createSessionStore({ publicKey: settings.settings.publicKey })
-  const client = createClient(settings.settings.apiUrl, settings.settings.publicKey)
-
-  let runner: ReturnType<typeof createCheckoutRunner> | null = null
 
   const store = createStore({
     publicKey: settings.settings.publicKey,
     events,
     onStartCheckout() {
-      runner?.dispatch({ type: 'START_CHECKOUT' })
+      checkout.start()
     },
   })
 
-  runner = createCheckoutRunner({
-    store,
-    session,
-    client,
-    events,
-    returnUrl: () => buildReturnUrl(),
+  const checkout = createCheckoutHost({
+    load: createCheckoutLoader(checkoutUrl(scriptSource, settings.settings.apiUrl)),
+    deps: {
+      apiUrl: settings.settings.apiUrl,
+      publicKey: settings.settings.publicKey,
+      store,
+      session,
+      events,
+      returnUrl: () => buildReturnUrl(),
+    },
   })
 
   const resultToken = resolveResultToken(rawOrderToken)
-  if (resultToken) runner.dispatch({ type: 'LOAD_RESULT', token: resultToken })
 
+  // Vuelta desde la pasarela: se abre el panel y se pide el checkout sin esperar al comprador.
+  // Un pedido que ya se mostró en esta pestaña no vuelve a abrir nada.
+  if (resultToken && !session.read().seen.includes(resultToken)) {
+    store.open()
+    checkout.request({ type: 'result', token: resultToken })
+  }
   const api = createAPI({ version: VERSION, store, events })
-  const unmount = mountWidget(store, { testMode: settings.settings.testMode, runner })
+  const unmount = mountWidget(store, { testMode: settings.settings.testMode, checkout })
   const dom = activateDOM(store)
   window.Opencarrito = api
   document.dispatchEvent(new CustomEvent('opencarrito:ready'))
   setHandle({
     destroy() {
       dom.destroy()
-      runner?.destroy()
+      checkout.destroy()
       unmount()
       store.destroy()
       document.getElementById('opencarrito-root')?.remove()

@@ -1,50 +1,41 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
-import type { CheckoutRunner } from '../checkout-runner'
-import { buildReturnUrl } from '../return-url'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import type { CheckoutHost } from '../checkout-host'
 import type { Store } from '../store'
-import { es } from '../texts'
+import { es } from '../texts-entry'
 import { CartView } from './CartView'
-import { DetailsView } from './DetailsView'
-import { ResultView } from './ResultView'
-import { ReviewView } from './ReviewView'
 import { Steps } from './Steps'
+import { VersionNotice } from './VersionNotice'
 import { bindDialogFocus } from './focus'
 import { IconClose } from './icons'
 
 type Props = {
   store: Store
   testMode: boolean
-  runner?: CheckoutRunner
+  checkout?: CheckoutHost
 }
 
-function stepIndicator(
-  step: string,
-): 'cart' | 'details' | 'review' {
-  if (step === 'details' || step === 'loading-config') return 'details'
-  if (
-    step === 'review' ||
-    step === 'submitting' ||
-    step === 'total-changed' ||
-    step === 'cart-invalid' ||
-    step === 'redirecting'
-  ) {
-    return 'review'
-  }
-  return 'cart'
-}
-
-export function App({ store, testMode, runner }: Props) {
+export function App({ store, testMode, checkout }: Props) {
   const [state, setState] = useState(store.getState())
-  const [checkout, setCheckout] = useState(runner?.getState() ?? null)
+  const [host, setHost] = useState(checkout?.getState() ?? null)
   const dialogRef = useRef<HTMLDivElement>(null)
-  const titleRef = useRef<HTMLHeadingElement>(null)
+  const slotRef = useRef<HTMLDivElement>(null)
+  const hasLines = state.cart.lines.length > 0
 
-  useEffect(() => store.subscribe(() => setState(store.getState())), [store])
   useEffect(() => {
-    if (!runner) return
-    setCheckout(runner.getState())
-    return runner.subscribe(() => setCheckout(runner.getState()))
-  }, [runner])
+    // Lo que cambió entre el primer pintado y esta suscripción también cuenta.
+    setState(store.getState())
+    return store.subscribe(() => setState(store.getState()))
+  }, [store])
+  useEffect(() => {
+    if (!checkout) return
+    setHost(checkout.getState())
+    return checkout.subscribe(() => setHost(checkout.getState()))
+  }, [checkout])
+
+  // El checkout se descarga en segundo plano en cuanto el panel se abre con algo en el carrito.
+  useEffect(() => {
+    if (state.open && hasLines) void checkout?.preload()
+  }, [state.open, hasLines, checkout])
 
   useEffect(() => {
     if (!state.open) return
@@ -54,26 +45,30 @@ export function App({ store, testMode, runner }: Props) {
     return bindDialogFocus(dialog, returnTo, () => store.close())
   }, [state.open, store])
 
+  // El checkout vive en su propio elemento: se coloca en el panel cada vez que este se abre.
+  // Se comprueba en cada pintado: si Preact reutiliza o recrea el hueco, el checkout vuelve a su sitio.
+  useLayoutEffect(() => {
+    const slot = slotRef.current
+    if (state.open && checkout && slot && checkout.element.parentNode !== slot) slot.appendChild(checkout.element)
+  })
+
+  const view = host?.view ?? null
   useEffect(() => {
-    if (!checkout || !state.open) return
-    titleRef.current?.focus()
-  }, [checkout?.step, state.open])
+    if (!view || !state.open) return
+    checkout?.focusTitle()
+  }, [view?.step, state.open])
 
   if (!state.open) return null
 
-  const step = checkout?.step ?? 'cart'
-  const showCart = step === 'cart' || !checkout
-  const ariaLabel =
-    step === 'details' || step === 'loading-config'
-      ? es.detailsTitle
-      : step === 'review' ||
-          step === 'submitting' ||
-          step === 'total-changed' ||
-          step === 'cart-invalid'
-        ? es.reviewTitle
-        : step.startsWith('result')
-          ? es.resultTitle
-          : es.cartTitle
+  const pending = host?.pending ?? null
+  const status = host?.status ?? 'idle'
+  const stale = pending !== null && status === 'version'
+  const waitingResult = pending?.type === 'result' && !stale
+  const waitingStart = pending?.type === 'start' && !stale
+  const failed = pending !== null && status === 'failed'
+  const showCart = !stale && !waitingResult && (!view || view.cart)
+  const progress = !checkout || stale || waitingResult ? null : view ? view.progress : 'cart'
+  const title = waitingResult ? es.resultTitle : (view?.title ?? es.cartTitle)
 
   return (
     <div class="oc-overlay">
@@ -81,127 +76,62 @@ export function App({ store, testMode, runner }: Props) {
         class="oc-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={ariaLabel}
+        aria-label={title}
         tabIndex={-1}
         ref={dialogRef}
       >
         <header class="oc-header">
-          <h2>{ariaLabel}</h2>
+          <h2>{title}</h2>
           <button type="button" class="oc-close" data-oc-close onClick={() => store.close()}>
             <IconClose />
             {es.close}
           </button>
         </header>
         {testMode ? <p class="oc-test">{es.testMode}</p> : null}
-        {checkout && step !== 'blocked' && !step.startsWith('result') ? (
-          <Steps current={stepIndicator(step)} />
-        ) : null}
+        {progress ? <Steps current={progress} /> : null}
 
-        {step === 'blocked' ? (
-          <div class="oc-view">
-            <h2 class="oc-step-title" tabindex={-1} ref={titleRef}>
-              {es.storeUnavailable}
-            </h2>
-          </div>
-        ) : null}
+        {stale ? <VersionNotice message={es.versionChanged} reload={es.reload} /> : null}
 
-        {step === 'loading-config' || step === 'redirecting' ? (
-          <div class="oc-view">
-            <h2 class="oc-step-title" tabindex={-1} ref={titleRef}>
-              {step === 'redirecting' ? es.redirecting : es.loading}
-            </h2>
-            <p class="oc-empty">{step === 'redirecting' ? es.redirecting : es.loading}</p>
-          </div>
+        {waitingResult && pending ? (
+          failed ? (
+            <>
+              <p class="oc-notice" role="alert">
+                {es.checkoutFailed}
+              </p>
+              <div class="oc-lines" />
+              <footer class="oc-footer">
+                <button type="button" class="oc-continue" onClick={() => checkout?.request(pending)}>
+                  {es.retry}
+                </button>
+              </footer>
+            </>
+          ) : (
+            <div class="oc-lines">
+              <p class="oc-empty" role="status">
+                {es.loading}
+              </p>
+            </div>
+          )
         ) : null}
 
         {showCart ? (
           <CartView
             lines={state.cart.lines}
-            notice={checkout?.notice ?? state.notice}
+            notice={waitingStart && failed ? es.checkoutFailed : (view?.notice ?? state.notice)}
+            action={waitingStart ? (failed ? 'retry' : 'loading') : 'continue'}
             onIncrease={(line) => store.setQuantity(line.key, line.quantity + 1)}
             onDecrease={(line) => store.setQuantity(line.key, line.quantity - 1)}
             onRemove={(line) => store.remove(line.key)}
             onSelect={(line, option, value) => store.select(line.key, option, value)}
             onContinue={() => {
               if (state.cart.lines.length === 0) return
-              store.startCheckout()
+              if (checkout) checkout.request({ type: 'start' })
+              else store.startCheckout()
             }}
           />
         ) : null}
 
-        {checkout && step === 'details' && checkout.config ? (
-          <DetailsView
-            config={checkout.config}
-            customer={checkout.customer}
-            shipping={checkout.shipping}
-            fieldErrors={checkout.fieldErrors}
-            notice={checkout.notice}
-            titleRef={titleRef}
-            onCustomerChange={(customer) => runner?.dispatch({ type: 'SET_CUSTOMER', customer })}
-            onShippingChange={(shipping) => runner?.dispatch({ type: 'SET_SHIPPING', shipping })}
-            onContinue={() => runner?.dispatch({ type: 'DETAILS_CONTINUE' })}
-            onBack={() => runner?.dispatch({ type: 'BACK_TO_CART' })}
-          />
-        ) : null}
-
-        {checkout &&
-        checkout.config &&
-        (step === 'review' ||
-          step === 'submitting' ||
-          step === 'total-changed' ||
-          step === 'cart-invalid') ? (
-          <ReviewView
-            lines={checkout.cart.lines}
-            config={checkout.config}
-            shipping={checkout.shipping}
-            gatewayId={checkout.gatewayId}
-            notice={checkout.notice}
-            submitting={step === 'submitting'}
-            mode={
-              step === 'total-changed'
-                ? 'total-changed'
-                : step === 'cart-invalid'
-                  ? 'cart-invalid'
-                  : 'review'
-            }
-            preview={checkout.preview}
-            quote={checkout.quote}
-            quoteStatus={checkout.quoteStatus}
-            cartProblems={checkout.cartProblems}
-            titleRef={titleRef}
-            onGatewayChange={(gatewayId) => runner?.dispatch({ type: 'SET_GATEWAY', gatewayId })}
-            onPay={() => runner?.dispatch({ type: 'PAY', returnUrl: buildReturnUrl() })}
-            onBack={() => runner?.dispatch({ type: 'BACK_TO_DETAILS' })}
-            onConfirmTotal={() => runner?.dispatch({ type: 'CONFIRM_TOTAL' })}
-            onUpdateCart={() => runner?.dispatch({ type: 'UPDATE_CART' })}
-            onRetryQuote={() => runner?.dispatch({ type: 'RETRY_QUOTE' })}
-          />
-        ) : null}
-
-        {checkout && step.startsWith('result') ? (
-          <ResultView
-            variant={
-              step === 'result-loading'
-                ? 'loading'
-                : step === 'result-paid'
-                  ? 'paid'
-                  : step === 'result-failed'
-                    ? 'failed'
-                    : step === 'result-pending'
-                      ? 'pending'
-                      : step === 'result-timeout'
-                        ? 'timeout'
-                        : 'expired'
-            }
-            order={checkout.resultOrder}
-            notice={checkout.notice}
-            titleRef={titleRef}
-            onRetry={() =>
-              runner?.dispatch({ type: 'RETRY_PAY', returnUrl: buildReturnUrl() })
-            }
-            onBackToCart={() => runner?.dispatch({ type: 'BACK_TO_CART' })}
-          />
-        ) : null}
+        <div key="checkout" ref={slotRef} style={{ display: 'contents' }} />
       </div>
     </div>
   )

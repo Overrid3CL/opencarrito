@@ -1,12 +1,14 @@
 import { formatCLP, isComplete, subtotal, unitPrice, type Line } from '@opencarrito/core'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { es } from '../texts'
+import { es } from '../texts-entry'
 import { IconMinus, IconPlus, IconTrash } from './icons'
 import { valueLabel } from './options'
 
 type Props = {
   lines: Line[]
   notice?: string
+  /** Texto y estado del botón mientras el checkout se descarga. */
+  action?: 'continue' | 'loading' | 'retry'
   onIncrease: (line: Line) => void
   onDecrease: (line: Line) => void
   onRemove: (line: Line) => void
@@ -14,7 +16,7 @@ type Props = {
   onContinue: () => void
 }
 
-export function CartView({ lines, notice, onIncrease, onDecrease, onRemove, onSelect, onContinue }: Props) {
+export function CartView({ lines, notice, action = 'continue', onIncrease, onDecrease, onRemove, onSelect, onContinue }: Props) {
   const total = subtotal({ lines })
   const root = useRef<HTMLDivElement>(null)
   const [tried, setTried] = useState(false)
@@ -114,8 +116,13 @@ export function CartView({ lines, notice, onIncrease, onDecrease, onRemove, onSe
           <span>{es.subtotal}</span>
           <span data-oc-subtotal>{formatCLP(total)}</span>
         </p>
-        <button type="button" class="oc-continue" disabled={lines.length === 0} onClick={next}>
-          {es.continue}
+        <button
+          type="button"
+          class="oc-continue"
+          disabled={lines.length === 0 || action === 'loading'}
+          onClick={next}
+        >
+          {action === 'loading' ? es.loading : action === 'retry' ? es.retry : es.continue}
         </button>
       </footer>
     </>

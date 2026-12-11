@@ -13,7 +13,7 @@ import {
   type Item,
 } from '@opencarrito/core'
 import type { EventBus } from './events'
-import { es } from './texts'
+import { es } from './texts-entry'
 
 export type StoreState = {
   cart: Cart
