@@ -23,8 +23,13 @@ func Mount(r chi.Router, f *Feature, limiter ratelimit.Limiter) {
 	if orderPerMin <= 0 {
 		orderPerMin = 20
 	}
+	quotePerMin := f.cfg.PublicQuoteRateLimitPerMin
+	if quotePerMin <= 0 {
+		quotePerMin = 60
+	}
 	ipLimit := limiter.LimitBy(apiPerMin, time.Minute, nil, tooManyRequests)
 	orderLimit := limiter.LimitBy(orderPerMin, time.Minute, nil, tooManyRequests)
+	quoteLimit := limiter.LimitBy(quotePerMin, time.Minute, nil, tooManyRequests)
 	hookLimit := limiter.LimitBy(apiPerMin, time.Minute, nil, tooManyRequests)
 
 	r.Route(Prefix, func(r chi.Router) {
@@ -49,6 +54,9 @@ func Mount(r chi.Router, f *Feature, limiter ratelimit.Limiter) {
 			}
 			if f.Routes.CreatePayment != nil {
 				r.Post("/orders/{token}/payments", f.Routes.CreatePayment)
+			}
+			if f.Routes.CreateQuote != nil {
+				r.With(quoteLimit).Post("/quotes", f.Routes.CreateQuote)
 			}
 			if f.Routes.CreateOrder != nil {
 				r.With(orderLimit).Post("/orders", f.Routes.CreateOrder)

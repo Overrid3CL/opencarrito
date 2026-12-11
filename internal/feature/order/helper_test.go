@@ -115,11 +115,17 @@ func input(id string, qty int, method string, total int64) order.CreateInput {
 }
 
 func (f fixture) router(orderPerMin int) http.Handler {
+	return f.routerWithLimits(orderPerMin, 1000)
+}
+
+func (f fixture) routerWithLimits(orderPerMin, quotePerMin int) http.Handler {
 	h := order.NewPublicHandler(f.svc)
 	api := publicapi.New(f.stores, config.Config{
 		PublicAPIRateLimitPerMin:   1000,
 		PublicOrderRateLimitPerMin: orderPerMin,
+		PublicQuoteRateLimitPerMin: quotePerMin,
 	})
+	api.Routes.CreateQuote = h.Quote
 	api.Routes.CreateOrder = h.Create
 	api.Routes.GetOrder = h.Get
 	r := chi.NewRouter()

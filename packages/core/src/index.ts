@@ -36,6 +36,8 @@ export type {
   OrderTotals,
   PaymentSession,
   PaymentStatus,
+  Quote,
+  QuoteRequest,
   Region,
 } from './api-types'
 
@@ -43,7 +45,6 @@ export {
   applyCartProblems,
   applyPreview,
   buildOrderRequest,
-  expectedTotal,
   isOrderToken,
   orderFingerprint,
   validateCheckout,

@@ -20,6 +20,7 @@ type orderItemDTO struct {
 type orderDTO struct {
 	Currency          string         `json:"currency"`
 	Subtotal          amount.Minor   `json:"subtotal"`
+	DiscountTotal     amount.Minor   `json:"discount_total"`
 	ShippingTotal     amount.Minor   `json:"shipping_total"`
 	Total             amount.Minor   `json:"total"`
 	TaxIncluded       amount.Minor   `json:"tax_included"`
@@ -39,9 +40,20 @@ type createdOrderDTO struct {
 	Token string `json:"token"`
 }
 
+type quoteDTO struct {
+	Currency      string         `json:"currency"`
+	Subtotal      amount.Minor   `json:"subtotal"`
+	DiscountTotal amount.Minor   `json:"discount_total"`
+	ShippingTotal amount.Minor   `json:"shipping_total"`
+	Total         amount.Minor   `json:"total"`
+	TaxIncluded   amount.Minor   `json:"tax_included"`
+	Items         []orderItemDTO `json:"items"`
+}
+
 type previewDTO struct {
 	Currency      string         `json:"currency"`
 	Subtotal      amount.Minor   `json:"subtotal"`
+	DiscountTotal amount.Minor   `json:"discount_total"`
 	ShippingTotal amount.Minor   `json:"shipping_total"`
 	Total         amount.Minor   `json:"total"`
 	TaxIncluded   amount.Minor   `json:"tax_included"`
@@ -60,8 +72,8 @@ func toOrderDTO(o Order, lastPayment string, hasLast bool) orderDTO {
 		items[i] = toItemDTO(ln)
 	}
 	out := orderDTO{
-		Currency: o.Currency, Subtotal: o.Totals.Subtotal, ShippingTotal: o.Totals.ShippingTotal,
-		Total: o.Totals.Total, TaxIncluded: o.Totals.TaxIncluded,
+		Currency: o.Currency, Subtotal: o.Totals.Subtotal, DiscountTotal: o.Totals.DiscountTotal,
+		ShippingTotal: o.Totals.ShippingTotal, Total: o.Totals.Total, TaxIncluded: o.Totals.TaxIncluded,
 		Number: o.Number, Status: o.Status, Livemode: o.Livemode,
 		Items: items, ShippingMethod: o.ShippingMethod,
 		CreatedAt: o.CreatedAt.UTC().Format(time.RFC3339),
@@ -90,7 +102,20 @@ func toPreview(e *TotalChangedError) previewDTO {
 		items[i] = toItemDTO(ln)
 	}
 	return previewDTO{
-		Currency: "CLP", Subtotal: e.Totals.Subtotal, ShippingTotal: e.Totals.ShippingTotal,
-		Total: e.Totals.Total, TaxIncluded: e.Totals.TaxIncluded, Items: items,
+		Currency: "CLP", Subtotal: e.Totals.Subtotal, DiscountTotal: e.Totals.DiscountTotal,
+		ShippingTotal: e.Totals.ShippingTotal, Total: e.Totals.Total, TaxIncluded: e.Totals.TaxIncluded,
+		Items: items,
+	}
+}
+
+func toQuoteDTO(result pricing.Result) quoteDTO {
+	items := make([]orderItemDTO, len(result.Lines))
+	for i, ln := range result.Lines {
+		items[i] = toItemDTO(ln)
+	}
+	return quoteDTO{
+		Currency: "CLP", Subtotal: result.Totals.Subtotal, DiscountTotal: result.Totals.DiscountTotal,
+		ShippingTotal: result.Totals.ShippingTotal, Total: result.Totals.Total, TaxIncluded: result.Totals.TaxIncluded,
+		Items: items,
 	}
 }

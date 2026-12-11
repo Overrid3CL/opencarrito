@@ -55,6 +55,32 @@ func (h *PublicHandler) Create(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, dto)
 }
 
+func (h *PublicHandler) Quote(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	p, ok := publicapi.PrincipalFrom(r.Context())
+	if !ok {
+		logInternal(r, errors.New("order: missing principal"))
+		httpx.WriteAPIInternalError(w, r)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxOrderBody)
+	in, fields, err := parseQuote(r)
+	if err != nil {
+		httpx.WriteAPIError(w, r, http.StatusUnprocessableEntity, "validation_failed", "El cuerpo no es un pedido válido.")
+		return
+	}
+	if len(fields) > 0 {
+		httpx.WriteAPIValidationError(w, r, fields)
+		return
+	}
+	result, err := h.svc.Quote(r.Context(), p, in)
+	if err != nil {
+		writeCreateError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, toQuoteDTO(result))
+}
+
 func (h *PublicHandler) Get(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	p, ok := publicapi.PrincipalFrom(r.Context())

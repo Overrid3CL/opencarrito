@@ -6,7 +6,6 @@ import type {
   Region,
 } from './api-types'
 import type { Cart } from './cart'
-import { subtotal } from './cart'
 import { isRegionCode } from './regions'
 import { normalizeRut } from './rut'
 
@@ -61,15 +60,6 @@ export function validateCheckout(customer: Customer, shipping: Shipping): FieldE
   }
 
   return errors
-}
-
-export function expectedTotal(
-  cart: Cart,
-  config: Config,
-  method: 'delivery' | 'pickup',
-): number {
-  const shippingCost = method === 'delivery' ? config.shipping.delivery.cost : 0
-  return subtotal(cart) + shippingCost
 }
 
 export function buildOrderRequest(

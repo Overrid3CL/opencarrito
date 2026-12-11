@@ -75,7 +75,7 @@ function boot(rawOrderToken: string | null) {
   if (resultToken) runner.dispatch({ type: 'LOAD_RESULT', token: resultToken })
 
   const api = createAPI({ version: VERSION, store, events })
-  mountWidget(store, { testMode: settings.settings.testMode, runner })
+  const unmount = mountWidget(store, { testMode: settings.settings.testMode, runner })
   const dom = activateDOM(store)
   window.Opencarrito = api
   document.dispatchEvent(new CustomEvent('opencarrito:ready'))
@@ -83,6 +83,7 @@ function boot(rawOrderToken: string | null) {
     destroy() {
       dom.destroy()
       runner?.destroy()
+      unmount()
       store.destroy()
       document.getElementById('opencarrito-root')?.remove()
     },

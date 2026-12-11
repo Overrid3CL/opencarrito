@@ -48,6 +48,14 @@ function ok<T>(data: T, status = 200): ApiResult<T> {
   return { ok: true, status, data }
 }
 
+async function waitForQuote(runner: ReturnType<typeof createCheckoutRunner>) {
+  for (let i = 0; i < 20; i++) {
+    if (runner.getState().quoteStatus === 'ready') return
+    await Promise.resolve()
+  }
+  throw new Error(`quoteStatus=${runner.getState().quoteStatus}`)
+}
+
 describe('checkout-runner', () => {
   const runners: Array<{ destroy(): void }> = []
 
@@ -60,6 +68,7 @@ describe('checkout-runner', () => {
   it('ejecuta fetchConfig y avanza a details', async () => {
     const client: PublicApiClient = {
       getConfig: vi.fn(async () => ok(config)),
+      createQuote: vi.fn(),
       createOrder: vi.fn(),
       getOrder: vi.fn(),
       createPayment: vi.fn(),
@@ -93,6 +102,7 @@ describe('checkout-runner', () => {
       livemode: false,
       currency: 'CLP',
       subtotal: 25980,
+      discount_total: 0,
       shipping_total: 3990,
       total: 29970,
       tax_included: 4786,
@@ -115,6 +125,7 @@ describe('checkout-runner', () => {
     }
     const client: PublicApiClient = {
       getConfig: vi.fn(async () => ok(config)),
+      createQuote: vi.fn(async () => ok({ currency: 'CLP', subtotal: 25980, discount_total: 0, shipping_total: 3990, total: 29970, tax_included: 4786, items: order.items }, 200)),
       createOrder: vi.fn(async () => ok(order, 201)),
       getOrder: vi.fn(),
       createPayment: vi.fn(async () => ok(sessionPayment, 201)),
@@ -154,12 +165,16 @@ describe('checkout-runner', () => {
       },
     })
     runner.dispatch({ type: 'DETAILS_CONTINUE' })
+    await Promise.resolve()
+    await Promise.resolve()
+    await waitForQuote(runner)
     runner.dispatch({ type: 'PAY', returnUrl: 'https://shop.example/' })
     await Promise.resolve()
     await Promise.resolve()
     await Promise.resolve()
     await Promise.resolve()
 
+    expect(client.createQuote).toHaveBeenCalled()
     expect(client.createOrder).toHaveBeenCalled()
     expect(client.createPayment).toHaveBeenCalledWith(token, 'fake', 'https://shop.example/')
     expect(created).toEqual([{ number: 12, total: 29970 }])
@@ -171,6 +186,7 @@ describe('checkout-runner', () => {
     vi.useFakeTimers()
     const client: PublicApiClient = {
       getConfig: vi.fn(),
+      createQuote: vi.fn(),
       createOrder: vi.fn(),
       getOrder: vi.fn(async () =>
         ok({
@@ -179,6 +195,7 @@ describe('checkout-runner', () => {
           livemode: false,
           currency: 'CLP',
           subtotal: 1000,
+          discount_total: 0,
           shipping_total: 0,
           total: 1000,
           tax_included: 0,

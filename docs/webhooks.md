@@ -35,6 +35,7 @@ Un pedido de prueba solo avisa al destino de prueba; uno real, al de real.
       "currency": "CLP",
       "subtotal": 19990,
       "shipping_total": 3990,
+      "discount_total": 0,
       "total": 23980,
       "tax_included": 3829,
       "created_at": "2026-12-10T14:58:11Z",

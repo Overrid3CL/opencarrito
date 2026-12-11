@@ -27,6 +27,7 @@ type view struct {
 	BuyerRUT        string
 	Lines           []lineView
 	Subtotal        amount.Minor
+	DiscountTotal   amount.Minor
 	Shipping        amount.Minor
 	Total           amount.Minor
 	TaxIncluded     amount.Minor
@@ -57,6 +58,7 @@ func buildView(st store.Store, o order.Order, panelURL string) view {
 		BuyerRUT:        strings.TrimSpace(o.Customer.RUT),
 		Lines:           lines,
 		Subtotal:        o.Totals.Subtotal,
+		DiscountTotal:   o.Totals.DiscountTotal,
 		Shipping:        o.Totals.ShippingTotal,
 		Total:           o.Totals.Total,
 		TaxIncluded:     o.Totals.TaxIncluded,

@@ -78,3 +78,9 @@ type CreateInput struct {
 	Address        *Address
 	ExpectedTotal  amount.Minor
 }
+
+// QuoteInput es una cotización ya validada en formato.
+type QuoteInput struct {
+	Items          []pricing.Line
+	ShippingMethod string
+}

@@ -5,7 +5,6 @@ import {
   applyCartProblems,
   applyPreview,
   buildOrderRequest,
-  expectedTotal,
   isOrderToken,
   orderFingerprint,
   validateCheckout,
@@ -80,16 +79,6 @@ describe('validateCheckout', () => {
   })
 })
 
-describe('expectedTotal', () => {
-  it('Total con despacho', () => {
-    expect(expectedTotal(cart, config, 'delivery')).toBe(29970)
-  })
-
-  it('Total con retiro', () => {
-    expect(expectedTotal(cart, config, 'pickup')).toBe(25980)
-  })
-})
-
 describe('buildOrderRequest', () => {
   it('Compra normal sin precios en items', () => {
     const body = buildOrderRequest(cart, customer, delivery, 29970)
@@ -155,6 +144,7 @@ describe('applyPreview', () => {
     const preview: OrderPreview = {
       currency: 'CLP',
       subtotal: 25980,
+      discount_total: 0,
       shipping_total: 3990,
       total: 29970,
       tax_included: 4786,

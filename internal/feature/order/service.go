@@ -41,26 +41,23 @@ func NewService(repo Repository, stores storeReader, products catalogReader) *Se
 // SetClock reemplaza el reloj (tests).
 func (s *Service) SetClock(now func() time.Time) { s.now = now }
 
-// Create valida el carrito, calcula totales y crea el pedido.
-// Los pasos 2 a 5 no escriben: un total distinto no consume número.
-func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateInput) (Order, string, error) {
+// Quote calcula líneas y totales sin escribir. Usa el mismo camino que Create.
+func (s *Service) Quote(ctx context.Context, p publicapi.Principal, in QuoteInput) (pricing.Result, error) {
 	st, err := s.stores.Get(ctx, p.OrgID)
 	if err != nil {
-		return Order{}, "", err
+		return pricing.Result{}, err
 	}
-	var shipping amount.Minor
 	switch in.ShippingMethod {
 	case "delivery":
 		if !st.DeliveryEnabled {
-			return Order{}, "", ErrShippingUnavailable
+			return pricing.Result{}, ErrShippingUnavailable
 		}
-		shipping = st.ShippingFlatCost
 	case "pickup":
 		if !st.PickupEnabled {
-			return Order{}, "", ErrShippingUnavailable
+			return pricing.Result{}, ErrShippingUnavailable
 		}
 	default:
-		return Order{}, "", &ValidationError{Fields: map[string]string{
+		return pricing.Result{}, &ValidationError{Fields: map[string]string{
 			"shipping.method": "El método de entrega debe ser delivery o pickup.",
 		}}
 	}
@@ -73,22 +70,39 @@ func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateIn
 	}
 	found, err := s.catalog.FindActive(ctx, p.OrgID, ids)
 	if err != nil {
-		return Order{}, "", err
+		return pricing.Result{}, err
 	}
-	priced, problems := pricing.CheckCart(lines, found)
+	result, problems, err := pricing.Compute(pricing.Input{
+		Lines:    lines,
+		Products: found,
+		Shipping: pricing.Shipping{Method: in.ShippingMethod, FlatCost: st.ShippingFlatCost},
+	})
 	if len(problems) > 0 {
-		return Order{}, "", &CartError{Items: problems}
+		return pricing.Result{}, &CartError{Items: problems}
 	}
-
-	totals, err := pricing.Total(priced, shipping)
 	if errors.Is(err, amount.ErrOutOfRange) {
-		return Order{}, "", &ValidationError{Fields: map[string]string{
+		return pricing.Result{}, &ValidationError{Fields: map[string]string{
 			"items": "El total supera el máximo permitido.",
 		}}
 	}
 	if err != nil {
+		return pricing.Result{}, err
+	}
+	return result, nil
+}
+
+// Create valida el carrito, calcula totales y crea el pedido.
+// Los pasos previos a la transacción no escriben: un total distinto no consume número.
+func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateInput) (Order, string, error) {
+	result, err := s.Quote(ctx, p, QuoteInput{
+		Items:          in.Items,
+		ShippingMethod: in.ShippingMethod,
+	})
+	if err != nil {
 		return Order{}, "", err
 	}
+	priced := result.Lines
+	totals := result.Totals
 	if totals.Total != in.ExpectedTotal {
 		return Order{}, "", &TotalChangedError{Lines: priced, Totals: totals}
 	}

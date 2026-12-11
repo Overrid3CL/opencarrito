@@ -31,6 +31,11 @@ type createBody struct {
 	ExpectedTotal *amount.Minor `json:"expected_total"`
 }
 
+type quoteBody struct {
+	Items    []itemBody   `json:"items"`
+	Shipping shippingBody `json:"shipping"`
+}
+
 type itemBody struct {
 	ID       string `json:"id"`
 	Quantity int    `json:"quantity"`
@@ -56,25 +61,12 @@ type addressBody struct {
 }
 
 func parseCreate(r *http.Request) (CreateInput, map[string]string, error) {
-	body, err := readBody(r)
+	body, err := readCreateBody(r)
 	if err != nil {
 		return CreateInput{}, nil, err
 	}
 	fields := map[string]string{}
-	if n := len(body.Items); n < 1 || n > 100 {
-		fields["items"] = "Envía entre 1 y 100 productos."
-	}
-	items := make([]pricing.Line, 0, len(body.Items))
-	for i, it := range body.Items {
-		prefix := "items[" + itoa(i) + "]"
-		if utf8.RuneCountInString(it.ID) < 1 || utf8.RuneCountInString(it.ID) > 100 {
-			fields[prefix+".id"] = "El identificador debe tener entre 1 y 100 caracteres."
-		}
-		if it.Quantity < 1 || it.Quantity > 999 {
-			fields[prefix+".quantity"] = "La cantidad debe ser un entero entre 1 y 999."
-		}
-		items = append(items, pricing.Line{ProductID: it.ID, Quantity: it.Quantity})
-	}
+	items := validateItems(body.Items, fields)
 
 	email := strings.ToLower(strings.TrimSpace(body.Customer.Email))
 	if email == "" || len(email) > 254 || !sameAddress(email) {
@@ -98,10 +90,7 @@ func parseCreate(r *http.Request) (CreateInput, map[string]string, error) {
 		}
 	}
 
-	method := body.Shipping.Method
-	if method != "delivery" && method != "pickup" {
-		fields["shipping.method"] = "El método de entrega debe ser delivery o pickup."
-	}
+	method := validateShippingMethod(body.Shipping.Method, fields)
 	var addr *Address
 	if method == "delivery" {
 		if body.Shipping.Address == nil {
@@ -141,17 +130,71 @@ func parseCreate(r *http.Request) (CreateInput, map[string]string, error) {
 	}, nil, nil
 }
 
-func readBody(r *http.Request) (createBody, error) {
-	var body createBody
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&body); err != nil {
-		return createBody{}, &bodyError{msg: "El cuerpo no es un pedido válido."}
+func parseQuote(r *http.Request) (QuoteInput, map[string]string, error) {
+	body, err := readQuoteBody(r)
+	if err != nil {
+		return QuoteInput{}, nil, err
 	}
-	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return createBody{}, &bodyError{msg: "El cuerpo no es un pedido válido."}
+	fields := map[string]string{}
+	items := validateItems(body.Items, fields)
+	method := validateShippingMethod(body.Shipping.Method, fields)
+	if len(fields) > 0 {
+		return QuoteInput{}, fields, nil
+	}
+	return QuoteInput{Items: items, ShippingMethod: method}, nil, nil
+}
+
+func validateItems(raw []itemBody, fields map[string]string) []pricing.Line {
+	if n := len(raw); n < 1 || n > 100 {
+		fields["items"] = "Envía entre 1 y 100 productos."
+	}
+	items := make([]pricing.Line, 0, len(raw))
+	for i, it := range raw {
+		prefix := "items[" + itoa(i) + "]"
+		if utf8.RuneCountInString(it.ID) < 1 || utf8.RuneCountInString(it.ID) > 100 {
+			fields[prefix+".id"] = "El identificador debe tener entre 1 y 100 caracteres."
+		}
+		if it.Quantity < 1 || it.Quantity > 999 {
+			fields[prefix+".quantity"] = "La cantidad debe ser un entero entre 1 y 999."
+		}
+		items = append(items, pricing.Line{ProductID: it.ID, Quantity: it.Quantity})
+	}
+	return items
+}
+
+func validateShippingMethod(method string, fields map[string]string) string {
+	if method != "delivery" && method != "pickup" {
+		fields["shipping.method"] = "El método de entrega debe ser delivery o pickup."
+	}
+	return method
+}
+
+func readCreateBody(r *http.Request) (createBody, error) {
+	var body createBody
+	if err := decodeStrict(r, &body); err != nil {
+		return createBody{}, err
 	}
 	return body, nil
+}
+
+func readQuoteBody(r *http.Request) (quoteBody, error) {
+	var body quoteBody
+	if err := decodeStrict(r, &body); err != nil {
+		return quoteBody{}, err
+	}
+	return body, nil
+}
+
+func decodeStrict(r *http.Request, dst any) error {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		return &bodyError{msg: "El cuerpo no es un pedido válido."}
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return &bodyError{msg: "El cuerpo no es un pedido válido."}
+	}
+	return nil
 }
 
 func sameAddress(email string) bool {

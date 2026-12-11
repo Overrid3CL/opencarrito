@@ -15,10 +15,12 @@ export async function waitForWidget(page: Page) {
 }
 
 export async function openCart(page: Page) {
-  const heading = shadow(page).getByRole('heading', { name: 'Carrito de compras' })
-  if (await heading.isVisible().catch(() => false)) return
+  // Dialog del panel: un solo nodo con ese nombre; no depende del instante
+  // en que el encabezado y el paso puedan compartir el mismo título.
+  const dialog = shadow(page).getByRole('dialog', { name: 'Carrito de compras' })
+  if (await dialog.isVisible().catch(() => false)) return
   await page.locator('button.opencarrito-checkout').click()
-  await expect(heading).toBeVisible()
+  await expect(dialog).toBeVisible()
 }
 
 export async function addProduct(page: Page, name?: string) {

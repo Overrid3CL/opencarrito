@@ -51,7 +51,7 @@ describe('createClient', () => {
           livemode: false,
           currency: 'CLP',
           subtotal: 1000,
-          shipping_total: 0,
+          discount_total: 0, shipping_total: 0,
           total: 1000,
           tax_included: 0,
           items: [],

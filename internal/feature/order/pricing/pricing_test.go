@@ -19,10 +19,17 @@ func products() map[string]catalog.Product {
 }
 
 func TestValidacionDelCarrito_ProductoInexistenteYCantidadExcedida(t *testing.T) {
-	_, problems := pricing.CheckCart([]pricing.Line{
-		{ProductID: "polera-roja", Quantity: 1},
-		{ProductID: "polera-negra", Quantity: 6},
-	}, products())
+	_, problems, err := pricing.Compute(pricing.Input{
+		Lines: []pricing.Line{
+			{ProductID: "polera-roja", Quantity: 1},
+			{ProductID: "polera-negra", Quantity: 6},
+		},
+		Products: products(),
+		Shipping: pricing.Shipping{Method: "delivery", FlatCost: 3990},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(problems) != 2 {
 		t.Fatalf("problemas %+v", problems)
 	}
@@ -35,12 +42,19 @@ func TestValidacionDelCarrito_ProductoInexistenteYCantidadExcedida(t *testing.T)
 }
 
 func TestValidacionDelCarrito_ProductoRepetido(t *testing.T) {
-	lines, problems := pricing.CheckCart([]pricing.Line{
-		{ProductID: "polera-negra", Quantity: 1},
-		{ProductID: "polera-negra", Quantity: 1},
-	}, products())
-	if lines != nil {
-		t.Fatal("con problemas no hay líneas")
+	result, problems, err := pricing.Compute(pricing.Input{
+		Lines: []pricing.Line{
+			{ProductID: "polera-negra", Quantity: 1},
+			{ProductID: "polera-negra", Quantity: 1},
+		},
+		Products: products(),
+		Shipping: pricing.Shipping{Method: "delivery", FlatCost: 3990},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Lines != nil || result.Totals.Total != 0 {
+		t.Fatal("con problemas no hay resultado")
 	}
 	if len(problems) != 1 || problems[0].ID != "polera-negra" || problems[0].Code != "duplicated" {
 		t.Fatalf("problemas %+v", problems)
@@ -49,11 +63,18 @@ func TestValidacionDelCarrito_ProductoRepetido(t *testing.T) {
 
 func TestValidacionDelCarrito_RepetidoNoEvaluaNadaMas(t *testing.T) {
 	// El id no existe, pero está repetido: un solo duplicated, en la primera aparición.
-	_, problems := pricing.CheckCart([]pricing.Line{
-		{ProductID: "polera-roja", Quantity: 1},
-		{ProductID: "polera-negra", Quantity: 9},
-		{ProductID: "polera-roja", Quantity: 2},
-	}, products())
+	_, problems, err := pricing.Compute(pricing.Input{
+		Lines: []pricing.Line{
+			{ProductID: "polera-roja", Quantity: 1},
+			{ProductID: "polera-negra", Quantity: 9},
+			{ProductID: "polera-roja", Quantity: 2},
+		},
+		Products: products(),
+		Shipping: pricing.Shipping{Method: "delivery", FlatCost: 3990},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(problems) != 2 {
 		t.Fatalf("problemas %+v", problems)
 	}
@@ -67,49 +88,67 @@ func TestValidacionDelCarrito_RepetidoNoEvaluaNadaMas(t *testing.T) {
 
 func TestValidacionDelCarrito_ProductoArchivado(t *testing.T) {
 	// FindActive ya excluye archivados: el mapa no trae el id.
-	_, problems := pricing.CheckCart([]pricing.Line{{ProductID: "polera-negra", Quantity: 1}}, map[string]catalog.Product{})
+	_, problems, err := pricing.Compute(pricing.Input{
+		Lines:    []pricing.Line{{ProductID: "polera-negra", Quantity: 1}},
+		Products: map[string]catalog.Product{},
+		Shipping: pricing.Shipping{Method: "delivery", FlatCost: 3990},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(problems) != 1 || problems[0].Code != "not_found" || problems[0].ID != "polera-negra" {
 		t.Fatalf("problemas %+v", problems)
 	}
 }
 
 func TestPedidoValido_Totales(t *testing.T) {
-	lines, problems := pricing.CheckCart([]pricing.Line{{ProductID: "polera-negra", Quantity: 2}}, products())
-	if len(problems) != 0 || len(lines) != 1 {
-		t.Fatalf("lines %+v problems %+v", lines, problems)
-	}
-	if lines[0].Name != "Polera negra" || lines[0].UnitPrice != 12990 || lines[0].Quantity != 2 || lines[0].Total != 25980 {
-		t.Fatalf("línea %+v", lines[0])
-	}
-	got, err := pricing.Total(lines, 3990)
+	result, problems, err := pricing.Compute(pricing.Input{
+		Lines:    []pricing.Line{{ProductID: "polera-negra", Quantity: 2}},
+		Products: products(),
+		Shipping: pricing.Shipping{Method: "delivery", FlatCost: 3990},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Subtotal != 25980 || got.ShippingTotal != 3990 || got.Total != 29970 || got.TaxIncluded != 4785 {
+	if len(problems) != 0 || len(result.Lines) != 1 {
+		t.Fatalf("lines %+v problems %+v", result.Lines, problems)
+	}
+	line := result.Lines[0]
+	if line.Name != "Polera negra" || line.UnitPrice != 12990 || line.Quantity != 2 || line.Total != 25980 {
+		t.Fatalf("línea %+v", line)
+	}
+	got := result.Totals
+	if got.Subtotal != 25980 || got.DiscountTotal != 0 || got.ShippingTotal != 3990 || got.Total != 29970 || got.TaxIncluded != 4785 {
 		t.Fatalf("totales %+v", got)
 	}
 }
 
 func TestRetiroHabilitado_Totales(t *testing.T) {
-	lines, problems := pricing.CheckCart([]pricing.Line{{ProductID: "polera-blanca", Quantity: 1}}, products())
-	if len(problems) != 0 {
-		t.Fatal(problems)
-	}
-	got, err := pricing.Total(lines, 0)
+	result, problems, err := pricing.Compute(pricing.Input{
+		Lines:    []pricing.Line{{ProductID: "polera-blanca", Quantity: 1}},
+		Products: products(),
+		Shipping: pricing.Shipping{Method: "pickup", FlatCost: 3990},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.ShippingTotal != 0 || got.Total != 11990 || got.Subtotal != 11990 {
+	if len(problems) != 0 {
+		t.Fatal(problems)
+	}
+	got := result.Totals
+	if got.DiscountTotal != 0 || got.ShippingTotal != 0 || got.Total != 11990 || got.Subtotal != 11990 {
 		t.Fatalf("totales %+v", got)
 	}
 }
 
 func TestTotal_Desbordamiento(t *testing.T) {
-	_, err := pricing.Total([]pricing.PricedLine{{
-		ProductID: "gigante",
-		UnitPrice: amount.Max,
-		Quantity:  999,
-	}}, 0)
+	_, _, err := pricing.Compute(pricing.Input{
+		Lines: []pricing.Line{{ProductID: "gigante", Quantity: 999}},
+		Products: map[string]catalog.Product{
+			"gigante": {ID: "gigante", Name: "Gigante", Price: amount.Max},
+		},
+		Shipping: pricing.Shipping{Method: "pickup"},
+	})
 	if !errors.Is(err, amount.ErrOutOfRange) {
 		t.Fatalf("err %v", err)
 	}

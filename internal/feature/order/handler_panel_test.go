@@ -208,7 +208,7 @@ func TestPedidoPagadoConDespacho(t *testing.T) {
 	if got["status"] != order.StatusPaid || got["shippingMethod"] != "delivery" || got["paidAt"] != paidAt.Format(time.RFC3339) {
 		t.Fatalf("cabecera %#v", got)
 	}
-	if got["subtotal"] != float64(25980) || got["shippingTotal"] != float64(3990) || got["total"] != float64(29970) || got["taxIncluded"] != float64(4785) {
+	if got["subtotal"] != float64(25980) || got["discountTotal"] != float64(0) || got["shippingTotal"] != float64(3990) || got["total"] != float64(29970) || got["taxIncluded"] != float64(4785) {
 		t.Fatalf("totales %#v", got)
 	}
 	items := got["items"].([]any)

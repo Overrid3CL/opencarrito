@@ -106,6 +106,7 @@ type panelOrderDTO struct {
 	Livemode          bool              `json:"livemode"`
 	Currency          string            `json:"currency"`
 	Subtotal          amount.Minor      `json:"subtotal"`
+	DiscountTotal     amount.Minor      `json:"discountTotal"`
 	ShippingTotal     amount.Minor      `json:"shippingTotal"`
 	Total             amount.Minor      `json:"total"`
 	TaxIncluded       amount.Minor      `json:"taxIncluded"`
@@ -151,8 +152,8 @@ func toPanelOrder(o Order, payments []PanelPayment, canManage bool) panelOrderDT
 	}
 	out := panelOrderDTO{
 		ID: o.ID, Number: o.Number, Status: o.Status, Livemode: o.Livemode, Currency: o.Currency,
-		Subtotal: o.Totals.Subtotal, ShippingTotal: o.Totals.ShippingTotal,
-		Total: o.Totals.Total, TaxIncluded: o.Totals.TaxIncluded,
+		Subtotal: o.Totals.Subtotal, DiscountTotal: o.Totals.DiscountTotal,
+		ShippingTotal: o.Totals.ShippingTotal, Total: o.Totals.Total, TaxIncluded: o.Totals.TaxIncluded,
 		Items: items, ShippingMethod: o.ShippingMethod,
 		CreatedAt: o.CreatedAt.UTC().Format(time.RFC3339),
 		ExpiresAt: o.ExpiresAt.UTC().Format(time.RFC3339),
