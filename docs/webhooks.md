@@ -43,7 +43,7 @@ Un pedido de prueba solo avisa al destino de prueba; uno real, al de real.
         "name": "Ana Pérez",
         "email": "ana@example.com",
         "phone": "+56912345678",
-        "rut": "12.345.678-5"
+        "rut": "12345678-5"
       },
       "shipping_method": "delivery",
       "shipping_address": {
@@ -76,7 +76,7 @@ Un pedido de prueba solo avisa al destino de prueba; uno real, al de real.
 | `created_at` / fechas del pedido | RFC 3339 en UTC. |
 | Montos | Enteros en pesos chilenos (sin decimales). |
 | `shipping_address` | `null` en retiro en tienda. |
-| `phone` / `rut` | `""` si el comprador no los dio. |
+| `phone` / `rut` | `""` si el comprador no los dio. El RUT llega sin puntos y con guion (`12345678-5`). |
 | `url` / `image_url` | En pedidos muy grandes (cuerpo > 200 KiB) llegan vacíos. |
 
 No incluye el token del pedido, `origin_host`, `needs_review` ni la referencia
