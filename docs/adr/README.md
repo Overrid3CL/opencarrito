@@ -19,6 +19,7 @@ nuevo que lo declara «sustituido».
 | [0011](0011-procedencia-del-codigo.md) | Procedencia del código y de los datos | Aceptada |
 | [0012](0012-webhooks-salientes.md) | Webhooks salientes | Aceptada |
 | [0013](0013-calculo-del-total-y-cotizacion.md) | Cálculo del total y cotización | Aceptada |
+| [0014](0014-widget-en-dos-archivos.md) | El widget se entrega en dos archivos | Aceptada |
 
 ## Plantilla
 

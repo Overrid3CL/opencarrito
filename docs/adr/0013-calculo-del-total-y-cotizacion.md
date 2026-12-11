@@ -84,6 +84,9 @@ las fija una vez.
     sube el límite ni quita funciones de otro change. La salida prevista en
     ese caso es separar el checkout en un segundo archivo que se carga al
     pasar del carrito a los datos, en un change propio.
+    **Ocurrió después de `f1b-05-variantes`: ver el
+    [ADR-0014](0014-widget-en-dos-archivos.md), que fija los límites
+    vigentes.**
 
 ## Consecuencias
 

@@ -72,6 +72,7 @@ calcula el total:
 | 23 | `f1b-07-despacho-por-zona` | 22, 25 | Costo de despacho por región y comuna, con tramos de peso | 365–369 |
 | 24 | `f1b-08-datos-factura` | 25 | Datos de factura en el checkout | 370–374 |
 | 25 | `f1b-09-comunas` | 20 | Lista oficial de comunas; la comuna se elige de la lista y el servidor la valida | 375–379 (no usa ninguna) |
+| 26 | `f1b-10-widget-en-dos-archivos` | 21 | El checkout del widget se carga bajo demanda desde un segundo archivo ([ADR-0014](adr/0014-widget-en-dos-archivos.md)) | — |
 
 La tanda tenía cuatro changes reservados (20 a 23). Al escribir el ADR quedó
 claro que las cuatro funcionalidades necesitan primero la cotización, así que
@@ -86,6 +87,10 @@ la tanda se pueda hacer en dos carriles:
     └─ 25 ──────┴─ 24       (carril de los datos; 24 solo necesita 25)
 ```
 
+- 26 nació al medir: después de 21 el widget pesa 23 675 bytes de un límite
+  de 25 000 y lo que falta no cabe. 26 separa el checkout en un segundo
+  archivo con su propio límite. **23, 24 y 25 entran después de 26.** 22
+  puede entrar antes si cabe; si no, también espera.
 - 20 espera a 17 y 18 porque agrega `discount_total` al pedido que muestran el
   panel, los correos y el cuerpo del webhook.
 - 21, 22 y 23 no dependen entre sí por lo que hacen, pero los tres cambian la

@@ -2,6 +2,11 @@
 
 > Antes de empezar: `f1b-09-comunas` debe estar en `main`.
 > Este change no toca la calculadora: ningún total cambia.
+>
+> Presupuesto del widget: desde `f1b-10-widget-en-dos-archivos`
+> ([ADR-0014](../../../docs/adr/0014-widget-en-dos-archivos.md)) hay dos
+> archivos con su propio límite: la entrada 18 000 bytes y el checkout
+> 25 000. `f1b-10` debe estar en `main` antes de empezar.
 
 ## 1. Tienda
 
@@ -43,8 +48,8 @@
 - [ ] 4.5 Errores `invoice.*` del servidor en su campo; rechazo por tienda
       sin factura.
 - [ ] 4.6 Pruebas: cada escenario de «Factura en el checkout del widget».
-- [ ] 4.7 Anotar el tamaño después. Si supera 25 000 bytes, detenerse y
-      avisar.
+- [ ] 4.7 Anotar el tamaño de cada archivo después. Si alguno supera su
+      límite (ADR-0014), detenerse y avisar.
 
 ## 5. Mostrar
 
