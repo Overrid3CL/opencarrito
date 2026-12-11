@@ -111,4 +111,4 @@ ningún error: se quita la causa.
 - [x] 7.5 En el PR: tamaño del widget antes y después, y una captura del
       Resumen.
 - [x] 7.6 `openspec validate f1b-04-cotizacion --strict`.
-- [ ] 7.7 CI en verde.
+- [x] 7.7 CI en verde.
