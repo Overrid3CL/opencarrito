@@ -262,7 +262,7 @@ func TestBackfillMigration_LinksPreexistingOrganization(t *testing.T) {
 		t.Fatal("migration 222 not found in organization.Migrations")
 	}
 	for i := 0; i < 2; i++ { // idempotente
-		if _, err := f.db.Exec(backfill); err != nil {
+		if err := execBackfill(f.db, backfill); err != nil {
 			t.Fatalf("backfill run %d: %v", i+1, err)
 		}
 	}
@@ -280,6 +280,20 @@ func TestBackfillMigration_LinksPreexistingOrganization(t *testing.T) {
 	if err != nil || len(got) != 1 || got[0].ID != inv.ID || got[0].RoleID != ids["admin"] {
 		t.Fatalf("backfill must link pending invitations: %+v err=%v", got, err)
 	}
+}
+
+// execBackfill corre la migración 222, que recorre todas las organizaciones de la
+// base. Con `go test ./...` otros paquetes borran las suyas a la vez, y la migración
+// puede chocar con la llave foránea (23503) de una organización ajena que desapareció
+// a mitad de camino. Solo ese choque se reintenta; cualquier otro error falla el test.
+func execBackfill(db *sql.DB, backfill string) error {
+	var err error
+	for attempt := 0; attempt < 5; attempt++ {
+		if _, err = db.Exec(backfill); err == nil || !strings.Contains(err.Error(), "23503") {
+			return err
+		}
+	}
+	return err
 }
 
 // ── Una ruta real concede y revoca acceso según el rol ────────────────────────
