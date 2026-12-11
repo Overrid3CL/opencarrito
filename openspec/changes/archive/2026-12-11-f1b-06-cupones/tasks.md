@@ -88,6 +88,7 @@
 - [x] 8.4 E2E del panel y de la tienda de ejemplo.
 - [ ] 8.5 En el PR: tamaño del widget antes y después; capturas de la lista
       de cupones, del formulario, del Resumen con descuento y del detalle
-      del pedido.
+      del pedido. — Los tamaños van en el PR; las capturas no se
+      adjuntaron (el entorno de revisión no puede subir imágenes).
 - [x] 8.6 `openspec validate f1b-06-cupones --strict`.
-- [ ] 8.7 CI en verde.
+- [x] 8.7 CI en verde.
