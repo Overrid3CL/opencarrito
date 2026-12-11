@@ -60,6 +60,11 @@ describe('relativeTime', () => {
     expect(relativeTime('2026-06-15T12:00:00Z', now)).toBe('hace 2 d')
   })
 
+  it('muestra el día de Chile para eventos de hace una semana o más', () => {
+    // 02:00Z del 1 de junio = 22:00 del 31 de mayo en Chile (invierno, UTC-4).
+    expect(relativeTime('2026-06-01T02:00:00Z', now)).toBe('31-05-2026')
+  })
+
   it('returns empty string for invalid dates', () => {
     expect(relativeTime('not-a-date', now)).toBe('')
   })

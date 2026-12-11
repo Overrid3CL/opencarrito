@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import SettingsLayout from '@/layouts/SettingsLayout'
+import { formatQuotationDateTime } from '@/lib/format-datetime'
 import { webhookModeLabel } from '@/lib/webhooks'
 import type { PageProps } from '@/types'
 
@@ -139,7 +140,7 @@ export default function WebhooksPage({
                     {deliveries.map((row) => (
                       <tr key={row.id} className="border-b last:border-0">
                         <td className="py-2 pr-3 whitespace-nowrap">
-                          {new Date(row.createdAt).toLocaleString('es-CL')}
+                          {formatQuotationDateTime(row.createdAt)}
                         </td>
                         <td className="py-2 pr-3 font-mono text-xs">{row.type}</td>
                         <td className="py-2 pr-3">

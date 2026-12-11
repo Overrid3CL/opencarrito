@@ -1,3 +1,5 @@
+import { formatQuotationDate } from '@/lib/format-datetime'
+
 export type NotificationItem = {
   id: string
   eventType: string
@@ -28,7 +30,7 @@ export function badgeLabel(count: number): string {
 
 /**
  * Spanish relative time, e.g. "hace 5 min", "hace 2 h", "hace 3 d".
- * Falls back to "ahora" for very recent events and a date for old ones.
+ * Falls back to "ahora" for very recent events and a date (día de Chile) for old ones.
  */
 export function relativeTime(iso: string, now: Date = new Date()): string {
   const then = new Date(iso)
@@ -42,5 +44,5 @@ export function relativeTime(iso: string, now: Date = new Date()): string {
   if (hours < 24) return `hace ${hours} h`
   const days = Math.floor(hours / 24)
   if (days < 7) return `hace ${days} d`
-  return then.toLocaleDateString('es-CL')
+  return formatQuotationDate(iso)
 }

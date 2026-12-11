@@ -4,6 +4,7 @@ import { useState } from 'react'
 import SettingsLayout from '@/layouts/SettingsLayout'
 import { PageHeader } from '@/components/page-header'
 import { usePermissions } from '@/hooks/use-permissions'
+import { formatQuotationDateTime } from '@/lib/format-datetime'
 import { PERM } from '@/lib/permissions'
 import { assignableRoles } from '@/lib/roles'
 import { TeamTabs } from '@/components/settings/team-tabs'
@@ -185,7 +186,7 @@ function Members({ members, invitations, roles }: Props) {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm">{inv.email}</p>
                     <p className="text-xs text-muted-foreground">
-                      {inv.roleName || (ROLE_LABELS[inv.role] ?? inv.role)} · Expira {inv.expiresAt}
+                      {inv.roleName || (ROLE_LABELS[inv.role] ?? inv.role)} · Expira {formatQuotationDateTime(inv.expiresAt)}
                     </p>
                   </div>
                   {canManage ? (
