@@ -1,6 +1,6 @@
 # Tasks
 
-> Antes de empezar: `f1b-07-despacho-por-zona` debe estar en `main`.
+> Antes de empezar: `f1b-09-comunas` debe estar en `main`.
 > Este change no toca la calculadora: ningún total cambia.
 
 ## 1. Tienda
