@@ -1,5 +1,5 @@
 import { formatCLP } from '@/lib/clp'
-import { formatTenantDateTime } from '@/lib/format-datetime'
+import { formatQuotationDateTime } from '@/lib/format-datetime'
 import type { SemanticBadgeVariant } from '@/lib/semantic-styles'
 
 /** Un cupón tal como lo entrega `GET /coupons` (internal/feature/coupon/dto.go). */
@@ -72,7 +72,7 @@ export function discountAmountLabel(amount: number): string {
 /** Vigencia para la lista, siempre en la hora de Chile: «Desde …», «Hasta …» o ambas. */
 export function couponValidityLabel(startsAt: string, endsAt: string): string {
   if (!startsAt && !endsAt) return 'Sin límite'
-  const from = startsAt ? `Desde ${formatTenantDateTime(startsAt)}` : ''
-  const to = endsAt ? `${startsAt ? 'hasta' : 'Hasta'} ${formatTenantDateTime(endsAt)}` : ''
+  const from = startsAt ? `Desde ${formatQuotationDateTime(startsAt)}` : ''
+  const to = endsAt ? `${startsAt ? 'hasta' : 'Hasta'} ${formatQuotationDateTime(endsAt)}` : ''
   return [from, to].filter(Boolean).join(' ')
 }

@@ -1,35 +1,51 @@
-function pad(n: number) {
-  return String(n).padStart(2, '0')
-}
-
+// Todo dato de la tienda se muestra en la hora de Chile, esté donde esté el
+// navegador: nada aquí usa getDate()/getHours() ni toLocale*String sin timeZone.
 const TENANT_TIME_ZONE = 'America/Santiago'
 
-/** Fecha corta: dd-mm-aaaa */
+const tenantFormat = new Intl.DateTimeFormat('es-CL', {
+  timeZone: TENANT_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** Día (dd-mm-aaaa) y hora (hh:mm) de un instante en la zona del tenant. */
+function tenantParts(date: Date): { day: string; time: string } {
+  const parts = tenantFormat.formatToParts(date)
+  const get = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value ?? ''
+  return {
+    day: `${get('day')}-${get('month')}-${get('year')}`,
+    time: `${get('hour')}:${get('minute')}`,
+  }
+}
+
+/**
+ * Día calendario de un valor ISO sin hora (`aaaa-mm-dd`), o null si trae hora.
+ * Se formatea directo, sin construir Date, para que ninguna zona desplace el día.
+ */
+function calendarDay(value: string): string | null {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  const time = /[T ]\d{2}:\d{2}/.test(value)
+  return dateOnly && !time ? `${dateOnly[3]}-${dateOnly[2]}-${dateOnly[1]}` : null
+}
+
+/** Fecha corta: dd-mm-aaaa (en la zona del tenant). */
 export function formatQuotationDate(value: string): string {
   if (!value) {
     return '—'
   }
-  // ISO date-only (sin hora): formatear directo sin construir Date para evitar
-  // que la zona horaria del navegador desplace el día.
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
-  const time = /[T ]\d{2}:\d{2}/.test(value)
-  if (dateOnly && !time) {
-    return `${dateOnly[3]}-${dateOnly[2]}-${dateOnly[1]}`
+  const day = calendarDay(value)
+  if (day) {
+    return day
   }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {
     return value
   }
-  // Datetime con hora: interpretar el instante en la zona del tenant para que
-  // el día mostrado coincida con el de Chile, no con la zona del navegador.
-  const parts = new Intl.DateTimeFormat('es-CL', {
-    timeZone: TENANT_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date)
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
-  return `${get('day')}-${get('month')}-${get('year')}`
+  return tenantParts(date).day
 }
 
 /** Solo hora: hh:mm (en la zona del tenant). Devuelve '—' si es inválido. */
@@ -41,30 +57,29 @@ export function formatQuotationTime(value: string): string {
   if (Number.isNaN(date.getTime())) {
     return '—'
   }
-  return new Intl.DateTimeFormat('es-CL', {
-    timeZone: TENANT_TIME_ZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)
+  return tenantParts(date).time
 }
 
-/** Fecha con hora: dd-mm-aaaa hh:mm */
+/**
+ * Fecha con hora: dd-mm-aaaa hh:mm (en la zona del tenant, no la del navegador).
+ * Es la única función para mostrar un instante con hora en el panel.
+ *
+ * `value` debe traer desplazamiento (RFC 3339, como lo envía el servidor): sin
+ * él, JavaScript lo interpreta en la zona del navegador. Un valor sin hora
+ * (`aaaa-mm-dd`) se muestra solo como día.
+ */
 export function formatQuotationDateTime(value: string): string {
   if (!value) {
     return '—'
+  }
+  const day = calendarDay(value)
+  if (day) {
+    return day
   }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {
     return value
   }
-  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-/** Fecha con hora en la zona del tenant (no la del navegador): dd-mm-aaaa hh:mm. */
-export function formatTenantDateTime(value: string): string {
-  if (!value || Number.isNaN(new Date(value).getTime())) {
-    return value || '—'
-  }
-  return `${formatQuotationDate(value)} ${formatQuotationTime(value)}`
+  const parts = tenantParts(date)
+  return `${parts.day} ${parts.time}`
 }

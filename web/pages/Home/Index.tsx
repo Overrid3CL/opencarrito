@@ -25,6 +25,8 @@ function Index({ dashboard }: Props) {
   const { auth } = usePage<PageProps>().props
   const { can } = usePermissions()
   const userName = auth.user?.displayName?.split(' ')[0] ?? 'equipo'
+  // Hora local del navegador a propósito: el saludo habla de la hora de quien
+  // mira la pantalla, no de un dato de la tienda.
   const greeting = greetingForHour(new Date().getHours())
   const dateLabel = formatQuotationDate(dashboard.todayDate)
 

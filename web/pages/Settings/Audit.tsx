@@ -31,7 +31,7 @@ import {
   normalizeAuditRange,
 } from '@/lib/audit'
 import { DEFAULT_LIST_PAGE_SIZE } from '@/lib/list-pagination'
-import { formatQuotationDate, formatQuotationTime } from '@/lib/format-datetime'
+import { formatQuotationDateTime } from '@/lib/format-datetime'
 import {
   tableDataRowClassName,
   tableHeadCellClassName,
@@ -205,7 +205,7 @@ function Audit({ list, actions, actors, exportMaxRows }: Props) {
                 return (
                   <tr key={entry.id} className={tableDataRowClassName}>
                     <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground lg:py-3">
-                      {formatQuotationDate(entry.occurredAt)} {formatQuotationTime(entry.occurredAt)}
+                      {formatQuotationDateTime(entry.occurredAt)}
                     </td>
                     <td className="px-4 py-2.5 lg:py-3">
                       <span>{auditActorLabel(entry)}</span>
