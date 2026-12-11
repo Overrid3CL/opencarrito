@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addItem } from './cart'
+import { addItem, subtotal } from './cart'
 import { deserialize, serialize, storageKey, STORAGE_VERSION } from './storage'
 
 describe('storage', () => {
@@ -54,7 +54,51 @@ describe('storage', () => {
       ],
     })
     expect(deserialize(raw)).toEqual({
-      lines: [{ id: 'ok', name: 'Ok', price: 1500, quantity: 2 }],
+      lines: [{ id: 'ok', name: 'Ok', price: 1500, quantity: 2, key: 'ok', selected: {} }],
     })
+  })
+
+  it('Recarga: la línea conserva lo elegido, las opciones y la clave', () => {
+    const options = [
+      { name: 'Talla', values: [{ name: 'M', price_delta: 0 }, { name: 'XL', price_delta: 2000 }] },
+    ]
+    const cart = addItem(
+      { lines: [] },
+      { id: 'poleron-gris', name: 'Polerón gris', price: 24990, options, selected: { Talla: 'XL' } },
+      2,
+    ).cart
+    const restored = deserialize(serialize(cart))
+    expect(restored).toEqual(cart)
+    expect(restored.lines[0]?.selected).toEqual({ Talla: 'XL' })
+    expect(restored.lines[0]?.key).toBe('poleron-gris#["XL"]')
+    expect(subtotal(restored)).toBe(53980)
+  })
+
+  it('una línea guardada con una elección inexistente se descarta', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      lines: [
+        {
+          id: 'a',
+          name: 'A',
+          price: 1000,
+          quantity: 1,
+          options: [{ name: 'Talla', values: [{ name: 'M', price_delta: 0 }] }],
+          selected: { Talla: 'XXL' },
+        },
+        { id: 'b', name: 'B', price: 1000, quantity: 1 },
+      ],
+    })
+    expect(deserialize(raw).lines.map((line) => line.id)).toEqual(['b'])
+  })
+
+  it('Carrito guardado antes de las opciones: se lee igual', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      lines: [{ id: 'polera-negra', name: 'Polera negra', price: 12990, quantity: 3 }],
+    })
+    expect(deserialize(raw).lines).toEqual([
+      { id: 'polera-negra', name: 'Polera negra', price: 12990, quantity: 3, key: 'polera-negra', selected: {} },
+    ])
   })
 })

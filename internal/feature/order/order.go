@@ -23,11 +23,15 @@ var migration340 string
 //go:embed migrations/350_order_discount.sql
 var migration350 string
 
+//go:embed migrations/356_order_item_options.sql
+var migration356 string
+
 func Migrations() []database.Migration {
 	return []database.Migration{
 		{Version: "320", Name: "orders", SQL: migration320},
 		{Version: "340", Name: "order_fulfillment", SQL: migration340},
 		{Version: "350", Name: "order_discount", SQL: migration350},
+		{Version: "356", Name: "order_item_options", SQL: migration356},
 	}
 }
 

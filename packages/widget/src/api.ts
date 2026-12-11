@@ -10,8 +10,8 @@ export type OpencarritoAPI = {
     count(): number
     subtotal(): number
     add(item: Item, quantity?: number): void
-    setQuantity(id: string, quantity: number): void
-    remove(id: string): void
+    setQuantity(key: string, quantity: number): void
+    remove(key: string): void
     clear(): void
     open(): void
     close(): void
@@ -50,11 +50,11 @@ export function createAPI(options: { version: string; store: Store; events: Even
         }
         store.add(parsed.item, parsed.quantity)
       },
-      setQuantity(id, quantity) {
-        store.setQuantity(id, quantity)
+      setQuantity(key, quantity) {
+        store.setQuantity(key, quantity)
       },
-      remove(id) {
-        store.remove(id)
+      remove(key) {
+        store.remove(key)
       },
       clear() {
         store.clear()

@@ -29,7 +29,7 @@ describe('Opencarrito.cart', () => {
     const items = api.cart.items()
     items.pop()
     if (items[0]) items[0].quantity = 0
-    expect(api.cart.items()).toEqual([{ ...polera, quantity: 2 }])
+    expect(api.cart.items()).toEqual([{ ...polera, key: 'polera-negra', selected: {}, quantity: 2 }])
   })
 
   it('Valores', () => {
@@ -59,7 +59,7 @@ describe('Opencarrito.cart', () => {
     const message = caught instanceof Error ? caught.message : ''
     expect(message).toContain('name')
     expect(message).toContain('price')
-    expect(api.cart.items()).toEqual([{ ...polera, quantity: 1 }])
+    expect(api.cart.items()).toEqual([{ ...polera, key: 'polera-negra', selected: {}, quantity: 1 }])
   })
 
   it('Vaciar', () => {

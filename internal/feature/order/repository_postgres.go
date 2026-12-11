@@ -63,11 +63,15 @@ func (r *PostgresRepository) insert(ctx context.Context, tx *sql.Tx, o Order, to
 
 func (r *PostgresRepository) insertItems(ctx context.Context, tx *sql.Tx, orgID, orderID string, items []pricing.PricedLine) error {
 	for i, ln := range items {
-		_, err := tx.ExecContext(ctx, `
+		opts, err := marshalChosen(ln.Options)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `
 			INSERT INTO order_items (
-				id, org_id, order_id, position, product_id, name, unit_price, quantity, total, url, image_url
-			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-			uuid.NewString(), orgID, orderID, i, ln.ProductID, ln.Name, int64(ln.UnitPrice), ln.Quantity, int64(ln.Total), ln.URL, ln.ImageURL,
+				id, org_id, order_id, position, product_id, name, unit_price, quantity, total, url, image_url, options
+			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)`,
+			uuid.NewString(), orgID, orderID, i, ln.ProductID, ln.Name, int64(ln.UnitPrice), ln.Quantity, int64(ln.Total), ln.URL, ln.ImageURL, string(opts),
 		)
 		if err != nil {
 			return err
@@ -371,7 +375,7 @@ func (r *PostgresRepository) loadItems(ctx context.Context, orgID, orderID strin
 
 func queryItems(ctx context.Context, q itemQueryer, orgID, orderID string) ([]pricing.PricedLine, error) {
 	rows, err := q.QueryContext(ctx, `
-		SELECT product_id, name, unit_price, quantity, total, url, image_url
+		SELECT product_id, name, unit_price, quantity, total, url, image_url, options
 		FROM order_items WHERE org_id = $1 AND order_id = $2 ORDER BY position`, orgID, orderID)
 	if err != nil {
 		return nil, err
@@ -383,10 +387,16 @@ func queryItems(ctx context.Context, q itemQueryer, orgID, orderID string) ([]pr
 			ln    pricing.PricedLine
 			price int64
 			total int64
+			opts  []byte
 		)
-		if err := rows.Scan(&ln.ProductID, &ln.Name, &price, &ln.Quantity, &total, &ln.URL, &ln.ImageURL); err != nil {
+		if err := rows.Scan(&ln.ProductID, &ln.Name, &price, &ln.Quantity, &total, &ln.URL, &ln.ImageURL, &opts); err != nil {
 			return nil, err
 		}
+		chosen, err := unmarshalChosen(opts)
+		if err != nil {
+			return nil, err
+		}
+		ln.Options = chosen
 		ln.UnitPrice = amount.Minor(price)
 		ln.Total = amount.Minor(total)
 		out = append(out, ln)
@@ -406,4 +416,31 @@ func marshalAddress(a *Address) ([]byte, error) {
 		return nil, nil
 	}
 	return json.Marshal(addressJSON{Line1: a.Line1, Line2: a.Line2, Comuna: a.Comuna, Region: a.Region})
+}
+
+// chosenJSON es la forma guardada de una opción elegida en order_items.options.
+type chosenJSON struct {
+	Name       string `json:"name"`
+	Value      string `json:"value"`
+	PriceDelta int64  `json:"price_delta"`
+}
+
+func marshalChosen(in []pricing.ChosenOption) ([]byte, error) {
+	out := make([]chosenJSON, len(in))
+	for i, o := range in {
+		out[i] = chosenJSON{Name: o.Name, Value: o.Value, PriceDelta: o.PriceDelta}
+	}
+	return json.Marshal(out)
+}
+
+func unmarshalChosen(raw []byte) ([]pricing.ChosenOption, error) {
+	var in []chosenJSON
+	if err := json.Unmarshal(raw, &in); err != nil {
+		return nil, err
+	}
+	out := make([]pricing.ChosenOption, len(in))
+	for i, o := range in {
+		out[i] = pricing.ChosenOption{Name: o.Name, Value: o.Value, PriceDelta: o.PriceDelta}
+	}
+	return out, nil
 }

@@ -281,3 +281,52 @@ func TestRender_NombresDe120Caracteres(t *testing.T) {
 		t.Fatal("el nombre largo no sobrevivió el correo del comerciante")
 	}
 }
+
+func optionsFixture(value string) (store.Store, order.Order) {
+	st, o := dispatchFixture()
+	o.Items[0].ProductID = "poleron-gris"
+	o.Items[0].Name = "Polerón gris"
+	o.Items[0].Options = []pricing.ChosenOption{
+		{Name: "Talla", Value: value, PriceDelta: 2000},
+		{Name: "Estampado", Value: "Con estampado", PriceDelta: 3000},
+	}
+	return st, o
+}
+
+// Escenario «Correos»: ambos correos muestran lo elegido bajo la línea.
+func TestRender_CorreosMuestranLoElegido(t *testing.T) {
+	st, o := optionsFixture("XL")
+	buyer, merchant, err := newMailer().Render(st, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, html := range map[string]string{"comprador": buyer.HTML, "comerciante": merchant.HTML} {
+		if !strings.Contains(html, "Talla: XL · Estampado: Con estampado") {
+			t.Fatalf("correo al %s sin lo elegido:\n%s", name, html)
+		}
+	}
+}
+
+// Escenario «Nombre con HTML»: el valor se muestra tal cual, sin interpretarse.
+func TestRender_OpcionesConHTMLVanEscapadas(t *testing.T) {
+	st, o := optionsFixture("<b>XL</b>")
+	buyer, merchant, err := newMailer().Render(st, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, html := range map[string]string{"comprador": buyer.HTML, "comerciante": merchant.HTML} {
+		if strings.Contains(html, "<b>XL</b>") {
+			t.Fatalf("correo al %s dejó HTML sin escapar:\n%s", name, html)
+		}
+		if !strings.Contains(html, "Talla: &lt;b&gt;XL&lt;/b&gt; · Estampado: Con estampado") {
+			t.Fatalf("correo al %s sin el valor escapado:\n%s", name, html)
+		}
+	}
+}
+
+func TestRender_SinOpcionesNoAgregaNada(t *testing.T) {
+	buyer, _ := renderDispatch(t)
+	if strings.Contains(buyer.HTML, "<br><span") {
+		t.Fatalf("una línea sin opciones no lleva el bloque de opciones:\n%s", buyer.HTML)
+	}
+}

@@ -3,16 +3,28 @@ package catalog
 import "time"
 
 type productDTO struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Price       int64  `json:"price"`
-	URL         string `json:"url"`
-	ImageURL    string `json:"imageUrl"`
-	Description string `json:"description"`
-	MaxQuantity *int   `json:"maxQuantity"`
-	ArchivedAt  string `json:"archivedAt"`
-	UpdatedAt   string `json:"updatedAt"`
-	Active      bool   `json:"active"`
+	ID          string      `json:"id"`
+	Name        string      `json:"name"`
+	Price       int64       `json:"price"`
+	URL         string      `json:"url"`
+	ImageURL    string      `json:"imageUrl"`
+	Description string      `json:"description"`
+	MaxQuantity *int        `json:"maxQuantity"`
+	Options     []optionDTO `json:"options"`
+	ArchivedAt  string      `json:"archivedAt"`
+	UpdatedAt   string      `json:"updatedAt"`
+	Active      bool        `json:"active"`
+}
+
+// optionDTO es una opción para el panel (camelCase, como el resto de sus props).
+type optionDTO struct {
+	Name   string           `json:"name"`
+	Values []optionValueDTO `json:"values"`
+}
+
+type optionValueDTO struct {
+	Name       string `json:"name"`
+	PriceDelta int64  `json:"priceDelta"`
 }
 
 type syncDTO struct {
@@ -43,6 +55,14 @@ func toProductDTO(p Product) productDTO {
 		URL: p.URL, ImageURL: p.ImageURL, Description: p.Description,
 		MaxQuantity: p.MaxQuantity, UpdatedAt: p.UpdatedAt.UTC().Format(time.RFC3339),
 		Active: p.ArchivedAt == nil,
+	}
+	d.Options = make([]optionDTO, len(p.Options))
+	for i, o := range p.Options {
+		vals := make([]optionValueDTO, len(o.Values))
+		for j, v := range o.Values {
+			vals[j] = optionValueDTO{Name: v.Name, PriceDelta: v.PriceDelta}
+		}
+		d.Options[i] = optionDTO{Name: o.Name, Values: vals}
 	}
 	if p.ArchivedAt != nil {
 		d.ArchivedAt = p.ArchivedAt.UTC().Format(time.RFC3339)

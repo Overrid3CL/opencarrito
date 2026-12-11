@@ -75,9 +75,11 @@
 230 outbound_messages
 300 stores
 310 catalog
+355 catalog_options
 320 orders
 340 order_fulfillment
 350 order_discount
+356 order_item_options
 330 payments
 335 gateway_configs
 345 webhook_endpoints

@@ -13,16 +13,17 @@ import (
 )
 
 type catalogResource struct {
-	ID          string       `json:"id"`
-	Name        string       `json:"name"`
-	Price       amount.Minor `json:"price"`
-	Currency    string       `json:"currency"`
-	URL         string       `json:"url"`
-	ImageURL    string       `json:"image_url"`
-	Description string       `json:"description"`
-	MaxQuantity *int         `json:"max_quantity"`
-	ArchivedAt  *string      `json:"archived_at"`
-	UpdatedAt   string       `json:"updated_at"`
+	ID          string           `json:"id"`
+	Name        string           `json:"name"`
+	Price       amount.Minor     `json:"price"`
+	Currency    string           `json:"currency"`
+	URL         string           `json:"url"`
+	ImageURL    string           `json:"image_url"`
+	Description string           `json:"description"`
+	MaxQuantity *int             `json:"max_quantity"`
+	Options     []catalog.Option `json:"options"`
+	ArchivedAt  *string          `json:"archived_at"`
+	UpdatedAt   string           `json:"updated_at"`
 }
 
 type catalogListResponse struct {
@@ -109,7 +110,10 @@ func toCatalogResource(p catalog.Product) catalogResource {
 	res := catalogResource{
 		ID: p.ID, Name: p.Name, Price: p.Price, Currency: "CLP",
 		URL: p.URL, ImageURL: p.ImageURL, Description: p.Description,
-		MaxQuantity: p.MaxQuantity, UpdatedAt: p.UpdatedAt.UTC().Format(time.RFC3339),
+		MaxQuantity: p.MaxQuantity, Options: p.Options, UpdatedAt: p.UpdatedAt.UTC().Format(time.RFC3339),
+	}
+	if res.Options == nil {
+		res.Options = []catalog.Option{}
 	}
 	if p.ArchivedAt != nil {
 		s := p.ArchivedAt.UTC().Format(time.RFC3339)

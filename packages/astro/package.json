@@ -1,6 +1,6 @@
 {
   "name": "@opencarrito/astro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Integración de Astro para Opencarrito: inserta el widget y sincroniza el catálogo al compilar.",
   "license": "MIT",
   "type": "module",

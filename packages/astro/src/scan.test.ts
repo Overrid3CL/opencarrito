@@ -43,4 +43,64 @@ describe('scanHtml', () => {
     expect(problems[0]?.id).toBe('polera-negra')
     expect(problems[0]?.problems.some((p) => p.attribute === 'data-item-price')).toBe(true)
   })
+
+  const declared = JSON.stringify([{ name: 'Talla', values: ['S', { name: 'XL', price_delta: 2000 }] }])
+
+  function button(attrs: Record<string, string>): string {
+    const all = {
+      'data-item-id': 'poleron-gris',
+      'data-item-name': 'Polerón gris',
+      'data-item-price': '24990',
+      ...attrs,
+    }
+    const text = Object.entries(all)
+      .map(([name, value]) => `${name}='${value.replace(/'/g, '&#39;')}'`)
+      .join(' ')
+    return `<button class="opencarrito-add-item" ${text}>Agregar</button>`
+  }
+
+  it('Opciones: se leen y se normalizan', () => {
+    const { found, problems } = scanHtml(button({ 'data-item-options': declared }), 'index.html', undefined)
+    expect(problems).toEqual([])
+    expect(found[0]?.item.options).toEqual([
+      {
+        name: 'Talla',
+        values: [
+          { name: 'S', price_delta: 0 },
+          { name: 'XL', price_delta: 2000 },
+        ],
+      },
+    ])
+  })
+
+  it('Opciones: JSON ilegible nombra archivo, producto y atributo', () => {
+    const { found, problems } = scanHtml(
+      button({ 'data-item-options': 'Talla: S, M' }),
+      'productos/poleron-gris/index.html',
+      undefined,
+    )
+    expect(found).toEqual([])
+    expect(problems).toHaveLength(1)
+    expect(problems[0]?.file).toBe('productos/poleron-gris/index.html')
+    expect(problems[0]?.id).toBe('poleron-gris')
+    expect(problems[0]?.problems[0]?.attribute).toBe('data-item-options')
+  })
+
+  it('Opciones: valor repetido es un botón inválido', () => {
+    const { problems } = scanHtml(
+      button({ 'data-item-options': '[{"name":"Talla","values":["S","S"]}]' }),
+      'index.html',
+      undefined,
+    )
+    expect(problems[0]?.problems[0]?.attribute).toBe('data-item-options')
+  })
+
+  it('Opciones: selección inexistente nombra data-item-selected', () => {
+    const { problems } = scanHtml(
+      button({ 'data-item-options': declared, 'data-item-selected': '{"Talla":"XXL"}' }),
+      'index.html',
+      undefined,
+    )
+    expect(problems[0]?.problems[0]?.attribute).toBe('data-item-selected')
+  })
 })

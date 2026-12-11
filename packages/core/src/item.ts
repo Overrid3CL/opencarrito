@@ -1,3 +1,8 @@
+/** Un valor elegible y lo que suma (o resta, si es negativo) al precio. */
+export type OptionValue = { name: string; price_delta: number }
+/** Una opción del producto («Talla»). El orden es el orden en que se muestra. */
+export type ItemOption = { name: string; values: OptionValue[] }
+
 export type Item = {
   id: string
   name: string
@@ -6,6 +11,9 @@ export type Item = {
   image?: string
   description?: string
   maxQuantity?: number
+  options?: ItemOption[]
+  /** Lo ya elegido: nombre de la opción → valor. Puede ser parcial. */
+  selected?: Record<string, string>
 }
 
 export type ItemProblem = {
@@ -22,6 +30,9 @@ export const ITEM_ID_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/
 export const MAX_QUANTITY = 999
 export const MAX_PRICE = 999_999_999_999
 export const MAX_LINES = 100
+export const MAX_OPTIONS = 5
+export const MAX_OPTION_VALUES = 50
+export const MAX_OPTION_NAME = 50
 
 const PRICE_PATTERN = /^[0-9]{1,12}$/
 const QTY_PATTERN = /^[0-9]{1,3}$/
@@ -35,6 +46,8 @@ const ATTRIBUTE = {
   description: 'data-item-description',
   quantity: 'data-item-quantity',
   maxQuantity: 'data-item-max-quantity',
+  options: 'data-item-options',
+  selected: 'data-item-selected',
 } as const
 
 type Fields = {
@@ -46,6 +59,8 @@ type Fields = {
   description: unknown
   maxQuantity: unknown
   quantity: unknown
+  options: unknown
+  selected: unknown
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -116,6 +131,91 @@ function readMaxQuantity(value: unknown): { ok: true; value?: number } | { ok: f
   return { ok: true, value: quantity }
 }
 
+const NOT_JSON = Symbol('not-json')
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/
+
+function parseJSON(text: string | undefined): unknown {
+  if (text === undefined) return undefined
+  try {
+    return JSON.parse(text)
+  } catch {
+    return NOT_JSON
+  }
+}
+
+/** 1 a 50 caracteres después de recortar y sin caracteres de control. */
+function readLabel(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const text = value.trim()
+  const length = [...text].length
+  if (length < 1 || length > MAX_OPTION_NAME || CONTROL_CHARS.test(text)) return undefined
+  return text
+}
+
+function onlyKeys(value: Record<string, unknown>, ...keys: string[]): boolean {
+  return Object.keys(value).every((key) => keys.includes(key))
+}
+
+function readValue(raw: unknown): OptionValue | undefined {
+  const entry = typeof raw === 'string' ? { name: raw } : raw
+  if (!isRecord(entry) || !onlyKeys(entry, 'name', 'price_delta')) return undefined
+  const name = readLabel(entry.name)
+  const delta = entry.price_delta === undefined ? 0 : entry.price_delta
+  if (name === undefined || typeof delta !== 'number') return undefined
+  if (!Number.isSafeInteger(delta) || Math.abs(delta) > MAX_PRICE) return undefined
+  return { name, price_delta: delta }
+}
+
+/** Normaliza los valores escritos como cadena a la forma completa. */
+function readOptions(value: unknown): ItemOption[] | undefined {
+  if (!Array.isArray(value) || value.length > MAX_OPTIONS) return undefined
+  const names = new Set<string>()
+  const options: ItemOption[] = []
+  for (const raw of value) {
+    if (!isRecord(raw) || !onlyKeys(raw, 'name', 'values') || !Array.isArray(raw.values)) return undefined
+    const name = readLabel(raw.name)
+    if (name === undefined || names.has(name)) return undefined
+    if (raw.values.length < 1 || raw.values.length > MAX_OPTION_VALUES) return undefined
+    names.add(name)
+    const seen = new Set<string>()
+    const values: OptionValue[] = []
+    for (const rawValue of raw.values) {
+      const parsed = readValue(rawValue)
+      if (!parsed || seen.has(parsed.name)) return undefined
+      seen.add(parsed.name)
+      values.push(parsed)
+    }
+    options.push({ name, values })
+  }
+  return options
+}
+
+/** Con la combinación más barata el precio queda en 1 o más; con la más cara, en MAX_PRICE o menos. */
+function priceFits(price: number, options: ItemOption[]): boolean {
+  let lowest = price
+  let highest = price
+  for (const option of options) {
+    const deltas = option.values.map((value) => value.price_delta)
+    lowest += Math.min(...deltas)
+    highest += Math.max(...deltas)
+  }
+  return lowest >= 1 && highest <= MAX_PRICE
+}
+
+function readSelected(
+  value: unknown,
+  options: ItemOption[],
+): Record<string, string> | undefined {
+  if (!isRecord(value)) return undefined
+  const selected: Record<string, string> = {}
+  for (const [name, chosen] of Object.entries(value)) {
+    const option = options.find((candidate) => candidate.name === name)
+    if (!option || !option.values.some((candidate) => candidate.name === chosen)) return undefined
+    selected[name] = chosen as string
+  }
+  return selected
+}
+
 function validateFields(fields: Fields): ParseResult {
   const problems: ItemProblem[] = []
 
@@ -172,6 +272,24 @@ function validateFields(fields: Fields): ParseResult {
     problems.push(problem('maxQuantity', 'La cantidad máxima debe ser un entero entre 1 y 999.'))
   }
 
+  let options: ItemOption[] = []
+  let selected: Record<string, string> = {}
+  const parsedOptions = fields.options === undefined ? [] : readOptions(fields.options)
+  if (parsedOptions === undefined || (price !== undefined && !priceFits(price, parsedOptions))) {
+    problems.push(
+      problem('options', 'Las opciones deben ser un arreglo JSON de hasta 5 opciones con sus valores.'),
+    )
+  } else {
+    options = parsedOptions
+    const parsedSelected =
+      fields.selected === undefined ? {} : readSelected(fields.selected, options)
+    if (parsedSelected === undefined) {
+      problems.push(problem('selected', 'Lo elegido debe ser un objeto con opciones y valores que existan.'))
+    } else {
+      selected = parsedSelected
+    }
+  }
+
   if (problems.length > 0 || !id || !name || price === undefined) {
     return { ok: false, problems }
   }
@@ -181,6 +299,8 @@ function validateFields(fields: Fields): ParseResult {
   if (image.ok && image.value !== undefined) item.image = image.value
   if (description.ok && description.value !== undefined) item.description = description.value
   if (maxQuantity.ok && maxQuantity.value !== undefined) item.maxQuantity = maxQuantity.value
+  if (options.length > 0) item.options = options
+  if (Object.keys(selected).length > 0) item.selected = selected
   return { ok: true, item, quantity }
 }
 
@@ -195,6 +315,8 @@ export function parseItemAttributes(attrs: Record<string, string | undefined>): 
     description: attrs[ATTRIBUTE.description],
     maxQuantity: attrs[ATTRIBUTE.maxQuantity],
     quantity: attrs[ATTRIBUTE.quantity],
+    options: parseJSON(attrs[ATTRIBUTE.options]),
+    selected: parseJSON(attrs[ATTRIBUTE.selected]),
   })
 }
 
@@ -210,6 +332,8 @@ export function validateItem(input: unknown, quantity?: unknown): ParseResult {
       description: undefined,
       maxQuantity: undefined,
       quantity,
+      options: undefined,
+      selected: undefined,
     })
   }
   return validateFields({
@@ -221,5 +345,7 @@ export function validateItem(input: unknown, quantity?: unknown): ParseResult {
     description: input.description,
     maxQuantity: input.maxQuantity,
     quantity,
+    options: input.options,
+    selected: input.selected,
   })
 }

@@ -33,22 +33,22 @@ type orderPaidData struct {
 }
 
 type orderPaidOrder struct {
-	ID              string             `json:"id"`
-	Number          int64              `json:"number"`
-	Status          string             `json:"status"`
-	Currency        string             `json:"currency"`
-	Subtotal        amount.Minor       `json:"subtotal"`
-	ShippingTotal   amount.Minor       `json:"shipping_total"`
-	DiscountTotal   amount.Minor       `json:"discount_total"`
-	Total           amount.Minor       `json:"total"`
-	TaxIncluded     amount.Minor       `json:"tax_included"`
-	CreatedAt       string             `json:"created_at"`
-	PaidAt          string             `json:"paid_at"`
-	Customer        orderPaidCustomer  `json:"customer"`
-	ShippingMethod  string             `json:"shipping_method"`
-	ShippingAddress *orderPaidAddress  `json:"shipping_address"`
-	Items           []orderPaidItem    `json:"items"`
-	Payment         orderPaidPayment   `json:"payment"`
+	ID              string            `json:"id"`
+	Number          int64             `json:"number"`
+	Status          string            `json:"status"`
+	Currency        string            `json:"currency"`
+	Subtotal        amount.Minor      `json:"subtotal"`
+	ShippingTotal   amount.Minor      `json:"shipping_total"`
+	DiscountTotal   amount.Minor      `json:"discount_total"`
+	Total           amount.Minor      `json:"total"`
+	TaxIncluded     amount.Minor      `json:"tax_included"`
+	CreatedAt       string            `json:"created_at"`
+	PaidAt          string            `json:"paid_at"`
+	Customer        orderPaidCustomer `json:"customer"`
+	ShippingMethod  string            `json:"shipping_method"`
+	ShippingAddress *orderPaidAddress `json:"shipping_address"`
+	Items           []orderPaidItem   `json:"items"`
+	Payment         orderPaidPayment  `json:"payment"`
 }
 
 type orderPaidCustomer struct {
@@ -66,13 +66,21 @@ type orderPaidAddress struct {
 }
 
 type orderPaidItem struct {
-	ID        string       `json:"id"`
-	Name      string       `json:"name"`
-	UnitPrice amount.Minor `json:"unit_price"`
-	Quantity  int          `json:"quantity"`
-	Total     amount.Minor `json:"total"`
-	URL       string       `json:"url"`
-	ImageURL  string       `json:"image_url"`
+	ID        string            `json:"id"`
+	Name      string            `json:"name"`
+	UnitPrice amount.Minor      `json:"unit_price"`
+	Quantity  int               `json:"quantity"`
+	Options   []orderPaidOption `json:"options"`
+	Total     amount.Minor      `json:"total"`
+	URL       string            `json:"url"`
+	ImageURL  string            `json:"image_url"`
+}
+
+// orderPaidOption es lo elegido en una línea, igual que en la API pública.
+type orderPaidOption struct {
+	Name       string `json:"name"`
+	Value      string `json:"value"`
+	PriceDelta int64  `json:"price_delta"`
 }
 
 type orderPaidPayment struct {
@@ -131,9 +139,13 @@ func buildOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment
 		if stripURLs {
 			url, image = "", ""
 		}
+		opts := make([]orderPaidOption, len(ln.Options))
+		for j, o := range ln.Options {
+			opts[j] = orderPaidOption{Name: o.Name, Value: o.Value, PriceDelta: o.PriceDelta}
+		}
 		lines[i] = orderPaidItem{
 			ID: ln.ProductID, Name: ln.Name, UnitPrice: ln.UnitPrice,
-			Quantity: ln.Quantity, Total: ln.Total, URL: url, ImageURL: image,
+			Quantity: ln.Quantity, Options: opts, Total: ln.Total, URL: url, ImageURL: image,
 		}
 	}
 	var addr *orderPaidAddress

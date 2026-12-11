@@ -10,6 +10,8 @@ const ATTRIBUTES = [
   'data-item-description',
   'data-item-quantity',
   'data-item-max-quantity',
+  'data-item-options',
+  'data-item-selected',
 ] as const
 
 function readAttributes(element: Element): Record<string, string | undefined> {

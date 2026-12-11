@@ -105,7 +105,9 @@ botones se resuelven contra ese valor.
 | `data-item-image` | no | Absoluta o relativa a `site` |
 | `data-item-description` | no | Hasta 1000 caracteres |
 | `data-item-quantity` | no | Solo afecta al carrito del comprador; no entra al catálogo |
-| `data-item-max-quantity` | no | Tope por línea (1–999) |
+| `data-item-max-quantity` | no | Tope por producto (1–999), sumando todas sus líneas |
+| `data-item-options` | no | Opciones del producto (talla, color); ver más abajo |
+| `data-item-selected` | no | Lo ya elegido; solo afecta al carrito, no entra al catálogo |
 
 Para abrir el carrito:
 
@@ -114,6 +116,42 @@ Para abrir el carrito:
   Carrito (<span class="opencarrito-items-count">0</span>)
 </button>
 ```
+
+### Opciones (talla, color)
+
+Un producto puede tener hasta 5 opciones, cada una con hasta 50 valores. Cada
+valor es un nombre o un objeto con `name` y `price_delta`, un entero en pesos
+(puede ser negativo) que se suma al precio del producto:
+
+```html
+<button
+  class="opencarrito-add-item"
+  data-item-id="poleron-gris"
+  data-item-name="Polerón gris"
+  data-item-price="24990"
+  data-item-options='[
+    {"name":"Talla","values":["S","M",{"name":"XL","price_delta":2000}]},
+    {"name":"Estampado","values":["Sin estampado",{"name":"Con estampado","price_delta":3000}]}
+  ]'
+>
+  Agregar al carrito
+</button>
+```
+
+- El comprador elige en el carrito; «Continuar» no avanza mientras falte una
+  opción. Para dejar una elegida desde la página, usa
+  `data-item-selected='{"Talla":"XL"}'`.
+- Los nombres de opciones y de valores no se repiten dentro de su nivel y miden
+  entre 1 y 50 caracteres.
+- El precio más barato posible debe ser al menos 1 y el más caro no puede pasar
+  de 999.999.999.999. Si no, la sincronización lo rechaza.
+- Las opciones sí entran al catálogo, con la forma
+  `[{ "name", "values": [{ "name", "price_delta" }] }]`. Si dos botones del
+  mismo producto declaran opciones distintas (aunque solo cambie un modificador
+  o el orden), el build falla y nombra el producto y los dos archivos.
+- Un JSON ilegible o una selección que no existe también detienen el build.
+- El servidor calcula el precio con los modificadores del catálogo: lo que
+  declare el botón no se cobra.
 
 ## 6. Compila
 
@@ -126,7 +164,7 @@ Al terminar, la integración:
 1. Lee todos los `.html` generados.
 2. Extrae los botones `.opencarrito-add-item`.
 3. Falla el build si hay atributos inválidos o el mismo producto con precios
-   distintos.
+   u opciones distintos.
 4. Escribe `.opencarrito/catalog.json`.
 5. Con `sync: 'auto'` y `OPENCARRITO_SECRET_KEY` definida, envía el catálogo
    con `PUT /api/v1/catalog`.

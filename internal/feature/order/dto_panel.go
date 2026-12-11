@@ -3,6 +3,7 @@ package order
 import (
 	"time"
 
+	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 	"github.com/Overrid3CL/opencarrito/internal/platform/regioncl"
 )
@@ -78,13 +79,20 @@ type panelAddressDTO struct {
 }
 
 type panelItemDTO struct {
-	ID        string       `json:"id"`
-	Name      string       `json:"name"`
-	UnitPrice amount.Minor `json:"unitPrice"`
-	Quantity  int          `json:"quantity"`
-	Total     amount.Minor `json:"total"`
-	ImageURL  string       `json:"imageUrl"`
-	URL       string       `json:"url"`
+	ID        string           `json:"id"`
+	Name      string           `json:"name"`
+	UnitPrice amount.Minor     `json:"unitPrice"`
+	Quantity  int              `json:"quantity"`
+	Total     amount.Minor     `json:"total"`
+	ImageURL  string           `json:"imageUrl"`
+	URL       string           `json:"url"`
+	Options   []panelOptionDTO `json:"options"`
+}
+
+type panelOptionDTO struct {
+	Name       string `json:"name"`
+	Value      string `json:"value"`
+	PriceDelta int64  `json:"priceDelta"`
 }
 
 type panelTrackingDTO struct {
@@ -148,6 +156,7 @@ func toPanelOrder(o Order, payments []PanelPayment, canManage bool) panelOrderDT
 		items = append(items, panelItemDTO{
 			ID: ln.ProductID, Name: ln.Name, UnitPrice: ln.UnitPrice,
 			Quantity: ln.Quantity, Total: ln.Total, ImageURL: ln.ImageURL, URL: ln.URL,
+			Options: toPanelOptions(ln.Options),
 		})
 	}
 	out := panelOrderDTO{
@@ -190,6 +199,14 @@ func toPanelOrder(o Order, payments []PanelPayment, canManage bool) panelOrderDT
 	}
 	if len(payments) > 0 {
 		out.LastPaymentStatus = payments[0].Status
+	}
+	return out
+}
+
+func toPanelOptions(in []pricing.ChosenOption) []panelOptionDTO {
+	out := make([]panelOptionDTO, len(in))
+	for i, o := range in {
+		out[i] = panelOptionDTO{Name: o.Name, Value: o.Value, PriceDelta: o.PriceDelta}
 	}
 	return out
 }

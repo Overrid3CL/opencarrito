@@ -132,7 +132,7 @@ func writeCreateError(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.As(err, &cart):
 		items := make([]itemProblemDTO, len(cart.Items))
 		for i, it := range cart.Items {
-			items[i] = itemProblemDTO{ID: it.ID, Code: it.Code, MaxQuantity: it.MaxQuantity}
+			items[i] = itemProblemDTO{ID: it.ID, Code: it.Code, MaxQuantity: it.MaxQuantity, Index: it.Index}
 		}
 		writeExtra(w, r, http.StatusUnprocessableEntity, apiError{
 			Code: "cart_invalid", Message: "Hay productos del carrito que no se pueden vender.", Items: items,

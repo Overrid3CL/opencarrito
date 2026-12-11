@@ -4,8 +4,9 @@ import type {
   CreateOrderRequest,
   OrderPreview,
   Region,
+  RequestItem,
 } from './api-types'
-import type { Cart } from './cart'
+import type { Cart, Line } from './cart'
 import { isRegionCode } from './regions'
 import { normalizeRut } from './rut'
 
@@ -62,6 +63,19 @@ export function validateCheckout(customer: Customer, shipping: Shipping): FieldE
   return errors
 }
 
+/** Lo que viaja por línea: el producto, la cantidad y, si tiene opciones, lo elegido en el orden del producto. */
+export function requestItems(cart: Cart): RequestItem[] {
+  return cart.lines.map((line) => {
+    const item: RequestItem = { id: line.id, quantity: line.quantity }
+    if (line.options?.length) {
+      item.options = Object.fromEntries(
+        line.options.map((option) => [option.name, line.selected[option.name]]),
+      )
+    }
+    return item
+  })
+}
+
 export function buildOrderRequest(
   cart: Cart,
   customer: Customer,
@@ -69,7 +83,7 @@ export function buildOrderRequest(
   total: number,
 ): CreateOrderRequest {
   const body: CreateOrderRequest = {
-    items: cart.lines.map((line) => ({ id: line.id, quantity: line.quantity })),
+    items: requestItems(cart),
     customer: {
       email: customer.email.trim(),
       name: customer.name.trim(),
@@ -100,7 +114,7 @@ export function buildOrderRequest(
 
 export function orderFingerprint(cart: Cart, customer: Customer, shipping: Shipping): string {
   const payload = {
-    items: cart.lines.map((line) => ({ id: line.id, quantity: line.quantity })),
+    items: requestItems(cart),
     customer: {
       email: customer.email.trim(),
       name: customer.name.trim(),
@@ -121,39 +135,47 @@ export function orderFingerprint(cart: Cart, customer: Customer, shipping: Shipp
   return JSON.stringify(payload)
 }
 
+/**
+ * El servidor devuelve las líneas en el orden en que las recibió: la línea i de la
+ * vista previa es la línea i del carrito. Su `unit_price` ya suma los modificadores.
+ */
 export function applyPreview(cart: Cart, preview: OrderPreview): Cart {
-  const byId = new Map(preview.items.map((item) => [item.id, item]))
   return {
-    lines: cart.lines.map((line) => {
-      const previewItem = byId.get(line.id)
-      if (!previewItem) return { ...line }
-      return {
-        ...line,
-        name: previewItem.name,
-        price: previewItem.unit_price,
-      }
+    lines: cart.lines.map((line, index) => {
+      const item = preview.items[index]
+      if (!item) return { ...line }
+      const deltas = item.options.reduce((sum, option) => sum + option.price_delta, 0)
+      return { ...line, name: item.name, price: item.unit_price - deltas }
     }),
   }
 }
 
+/** Cada problema trae la posición de su primera línea (`index`) en el carrito que se envió. */
 export function applyCartProblems(cart: Cart, items: CartInvalidItem[]): Cart {
-  const problems = new Map(items.map((item) => [item.id, item]))
-  const lines = []
-  for (const line of cart.lines) {
-    const problem = problems.get(line.id)
-    if (!problem) {
-      lines.push({ ...line })
-      continue
+  const drop = new Set<number>()
+  const limits = new Map<string, number>()
+  for (const problem of items) {
+    const line = cart.lines[problem.index]
+    if (!line || line.id !== problem.id) continue
+    if (problem.code === 'options_invalid') drop.add(problem.index)
+    if (problem.code === 'not_found') {
+      cart.lines.forEach((other, index) => other.id === line.id && drop.add(index))
     }
-    if (problem.code === 'not_found') continue
-    if (problem.code === 'max_quantity_exceeded') {
-      const max = problem.max_quantity ?? line.quantity
-      if (max < 1) continue
-      lines.push({ ...line, quantity: Math.min(line.quantity, max), maxQuantity: max })
-      continue
-    }
-    lines.push({ ...line })
+    if (problem.code === 'max_quantity_exceeded') limits.set(line.id, problem.max_quantity ?? 0)
   }
+  const lines: Line[] = []
+  cart.lines.forEach((line, index) => {
+    if (drop.has(index)) return
+    const max = limits.get(line.id)
+    if (max === undefined) {
+      lines.push({ ...line, selected: { ...line.selected } })
+      return
+    }
+    // El máximo es del producto: las líneas se reparten lo que cabe, en orden.
+    const used = lines.reduce((sum, other) => sum + (other.id === line.id ? other.quantity : 0), 0)
+    const quantity = Math.min(line.quantity, max - used)
+    if (quantity >= 1) lines.push({ ...line, selected: { ...line.selected }, quantity, maxQuantity: max })
+  })
   return { lines }
 }
 

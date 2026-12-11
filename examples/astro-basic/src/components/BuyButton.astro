@@ -19,6 +19,7 @@ const url = `/productos/${product.id}`
   data-item-url={url}
   data-item-description={product.description}
   data-item-quantity={String(quantity)}
+  data-item-options={product.options ? JSON.stringify(product.options) : undefined}
 >
   Agregar al carrito
 </button>

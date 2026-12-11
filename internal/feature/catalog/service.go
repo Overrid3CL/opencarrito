@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -92,6 +93,9 @@ func sameProduct(a, b Product) bool {
 	if a.Name != b.Name || a.Price != b.Price || a.URL != b.URL || a.ImageURL != b.ImageURL || a.Description != b.Description {
 		return false
 	}
+	if !sameOptions(a.Options, b.Options) {
+		return false
+	}
 	switch {
 	case a.MaxQuantity == nil && b.MaxQuantity == nil:
 		return true
@@ -100,6 +104,19 @@ func sameProduct(a, b Product) bool {
 	default:
 		return *a.MaxQuantity == *b.MaxQuantity
 	}
+}
+
+// sameOptions compara opciones y valores con su orden: reordenar es un cambio.
+func sameOptions(a, b []Option) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].Name != b[i].Name || !slices.Equal(a[i].Values, b[i].Values) {
+			return false
+		}
+	}
+	return true
 }
 
 // List devuelve el catálogo ordenado por identificador.

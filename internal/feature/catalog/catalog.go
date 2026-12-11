@@ -13,9 +13,13 @@ import (
 //go:embed migrations/310_catalog.sql
 var migration310 string
 
+//go:embed migrations/355_catalog_options.sql
+var migration355 string
+
 func Migrations() []database.Migration {
 	return []database.Migration{
 		{Version: "310", Name: "catalog", SQL: migration310},
+		{Version: "355", Name: "catalog_options", SQL: migration355},
 	}
 }
 

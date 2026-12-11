@@ -59,6 +59,7 @@ Un pedido de prueba solo avisa al destino de prueba; uno real, al de real.
           "name": "Polera negra",
           "unit_price": 9995,
           "quantity": 2,
+          "options": [],
           "total": 19990,
           "url": "https://…",
           "image_url": "https://…"
@@ -78,6 +79,7 @@ Un pedido de prueba solo avisa al destino de prueba; uno real, al de real.
 | Montos | Enteros en pesos chilenos (sin decimales). |
 | `shipping_address` | `null` en retiro en tienda. |
 | `phone` / `rut` | `""` si el comprador no los dio. El RUT llega sin puntos y con guion (`12345678-5`). |
+| `items[].options` | Lo elegido en la línea, en el orden de las opciones del producto: `[{"name":"Talla","value":"XL","price_delta":2000}]`. `[]` si el producto no tiene opciones. `unit_price` ya incluye los `price_delta`. |
 | `url` / `image_url` | En pedidos muy grandes (cuerpo > 200 KiB) llegan vacíos. |
 
 No incluye el token del pedido, `origin_host`, `needs_review` ni la referencia

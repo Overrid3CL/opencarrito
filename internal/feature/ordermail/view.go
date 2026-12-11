@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
+	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
 	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 	"github.com/Overrid3CL/opencarrito/internal/platform/regioncl"
@@ -12,6 +13,7 @@ import (
 // lineView es una fila de la tabla del correo. Las plantillas no ven el dominio.
 type lineView struct {
 	Name     string
+	Options  string // «Talla: XL · Estampado: Con estampado»; vacío sin opciones
 	Quantity int
 	Total    amount.Minor
 }
@@ -46,7 +48,7 @@ type view struct {
 func buildView(st store.Store, o order.Order, panelURL string) view {
 	lines := make([]lineView, len(o.Items))
 	for i, ln := range o.Items {
-		lines[i] = lineView{Name: ln.Name, Quantity: ln.Quantity, Total: ln.Total}
+		lines[i] = lineView{Name: ln.Name, Options: optionsText(ln.Options), Quantity: ln.Quantity, Total: ln.Total}
 	}
 	v := view{
 		StoreName:       st.PublicName,
@@ -93,4 +95,13 @@ func formatAddress(a *order.Address) (street, region string) {
 		region = strings.TrimSpace(a.Region)
 	}
 	return strings.Join(parts, ", "), region
+}
+
+// optionsText junta lo elegido en una línea. El escapado lo hace html/template.
+func optionsText(opts []pricing.ChosenOption) string {
+	parts := make([]string, len(opts))
+	for i, o := range opts {
+		parts[i] = o.Name + ": " + o.Value
+	}
+	return strings.Join(parts, " · ")
 }

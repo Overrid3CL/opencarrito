@@ -166,3 +166,56 @@ test.describe('tienda de ejemplo', () => {
   })
 })
 
+
+test.describe('opciones de producto', () => {
+  test('Compra con opciones elegidas en el carrito', async ({ page }) => {
+    await page.goto('/')
+    await addProduct(page, 'Bolso de lona')
+    await openCart(page)
+
+    const root = shadow(page)
+    await root.getByLabel('Tamaño').selectOption('Grande')
+    await root.getByLabel('Color').selectOption('Grafito')
+    // 14990 + 3000 + 1000
+    await expect(root.locator('[data-oc-subtotal]')).toHaveText('$18.990')
+
+    await continueFromCart(page)
+    await fillDetails(page, { method: 'delivery' })
+    await expect(root.locator('.oc-step-title', { hasText: 'Resumen' })).toBeVisible()
+    await expect(root.getByText('Tamaño: Grande · Color: Grafito')).toBeVisible()
+    // 18990 + despacho 3990
+    await expect(root.getByRole('button', { name: 'Pagar $22.980' })).toBeVisible()
+    await pay(page)
+
+    await page.getByRole('button', { name: 'Aprobar' }).click()
+    await expect(root.getByText('¡Gracias por tu compra!')).toBeVisible({ timeout: 30_000 })
+    const orderText = await root.getByText(/Pedido N\.º \d+/).innerText()
+    const orderNumber = orderText.match(/\d+/)?.[0]
+    expect(orderNumber).toBeTruthy()
+
+    await loginPanel(page)
+    await page.goto(`${API_URL}/orders?mode=test`)
+    await page.getByRole('link', { name: String(orderNumber), exact: true }).click()
+    await expect(page.locator('body')).toContainText('Tamaño: Grande · Color: Grafito')
+    await expect(page.locator('body')).toContainText('$18.990')
+  })
+
+  test('Continuar no avanza con una opción sin elegir', async ({ page }) => {
+    await page.goto('/')
+    await addProduct(page, 'Bolso de lona')
+    await openCart(page)
+
+    const root = shadow(page)
+    await root.getByLabel('Tamaño').selectOption('Chico')
+    await continueFromCart(page)
+
+    await expect(root.getByText('Elige las opciones de cada producto')).toBeVisible()
+    await expect(root.getByLabel('Color')).toBeFocused()
+    await expect(root.getByRole('dialog', { name: 'Carrito de compras' })).toBeVisible()
+    await expect(root.locator('h2.oc-step-title', { hasText: 'Datos' })).toHaveCount(0)
+
+    await root.getByLabel('Color').selectOption('Natural')
+    await continueFromCart(page)
+    await expect(root.locator('h2.oc-step-title', { hasText: 'Datos' })).toBeVisible()
+  })
+})

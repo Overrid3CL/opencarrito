@@ -79,6 +79,7 @@ const quote: Quote = {
       name: 'Polera negra',
       unit_price: 12990,
       quantity: 2,
+      options: [],
       total: 25980,
     },
   ],
@@ -108,6 +109,7 @@ const created: CreatedOrder = {
       name: 'Polera negra',
       unit_price: 12990,
       quantity: 2,
+      options: [],
       total: 25980,
     },
   ],
@@ -198,7 +200,10 @@ describe('Checkout UI', () => {
 
   it('Sin medios de pago', async () => {
     await boot(
-      vi.fn(async () => jsonResponse(200, configNoGateways)) as unknown as typeof fetch,
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, configNoGateways)
+      }) as unknown as typeof fetch,
     )
     await fillDetailsAndContinue()
     expect(screen.getByText('Esta tienda aún no tiene medios de pago habilitados')).toBeTruthy()
@@ -290,6 +295,55 @@ describe('Checkout UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => screen.getByText('No pudimos calcular el total. Revisa tu conexión.'))
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
+    // Sin cotización no hay precios ni totales: solo qué se compra y cuántos.
+    expect(screen.getByText('Polera negra')).toBeTruthy()
+    expect(screen.getByText('Cantidad: 2')).toBeTruthy()
+    expect(screen.queryByText(/\$/)).toBeNull()
+    expect(screen.queryByText('Subtotal')).toBeNull()
+    expect(screen.queryByText('Envío')).toBeNull()
+  })
+
+  it('El carrito cambia en el Resumen: se cotiza de nuevo', async () => {
+    const bodies: Array<{ items: Array<{ id: string }> }> = []
+    const bigger: Quote = {
+      ...quote,
+      subtotal: 31970,
+      total: 35960,
+      items: [
+        ...quote.items,
+        { id: 'gorro', name: 'Gorro', unit_price: 5990, quantity: 1, options: [], total: 5990 },
+      ],
+    }
+    const { store } = await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/quotes') && init?.method === 'POST') {
+          const body = JSON.parse(String(init.body))
+          bodies.push(body)
+          return jsonResponse(200, body.items.length === 2 ? bigger : quote)
+        }
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
+    await fillDetailsAndContinue()
+    expect(screen.getByRole('button', { name: 'Pagar $29.970' })).toBeTruthy()
+    store.add({ id: 'gorro', name: 'Gorro', price: 5990 }, 1)
+    await waitFor(() => screen.getByRole('button', { name: 'Pagar $35.960' }))
+    expect(bodies).toHaveLength(2)
+    expect(screen.getByText('Gorro')).toBeTruthy()
+    expect(screen.queryByText('$29.970')).toBeNull()
+  })
+
+  it('El carrito se vacía en el Resumen: vuelve al carrito', async () => {
+    const { store } = await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
+    await fillDetailsAndContinue()
+    store.clear()
+    await waitFor(() => screen.getByText('Tu carrito está vacío'))
   })
 
   it('Precio local distinto del catálogo', async () => {
@@ -400,6 +454,7 @@ describe('Checkout UI', () => {
                   name: 'Polera negra',
                   unit_price: 12990,
                   quantity: 2,
+                  options: [],
                   total: 25980,
                 },
               ],
@@ -471,8 +526,8 @@ describe('Checkout UI', () => {
           error: {
             code: 'cart_invalid',
             items: [
-              { id: 'gone', code: 'not_found' },
-              { id: 'polera-negra', code: 'max_quantity_exceeded', max_quantity: 5 },
+              { id: 'gone', code: 'not_found', index: 1 },
+              { id: 'polera-negra', code: 'max_quantity_exceeded', max_quantity: 5, index: 0 },
             ],
           },
         })
@@ -486,6 +541,10 @@ describe('Checkout UI', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pagar/ }))
     await waitFor(() => screen.getByText('Ya no está disponible'))
     expect(screen.getByText('Máximo 5 unidades')).toBeTruthy()
+    // El pedido no se creó: no hay cotización y el Resumen no calcula nada con datos locales.
+    expect(screen.queryByText('Subtotal')).toBeNull()
+    expect(screen.queryByText('Envío')).toBeNull()
+    expect(screen.queryByText(/\$/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar carrito' }))
     await waitFor(() => screen.getByRole('button', { name: 'Continuar' }))
     expect(store.getState().cart.lines.find((line) => line.id === 'gone')).toBeUndefined()

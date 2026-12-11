@@ -48,6 +48,8 @@ Una key `read` que llama a un endpoint de escritura recibe `403 insufficient_sco
 
 `PUT /api/v1/catalog` reemplaza el catálogo activo de la organización. La respuesta es `{"data": {"created", "updated", "unchanged", "archived", "total"}}`. Cada producto exige `id`, `name` y `price` (entero en pesos, de 1 a 999999999999). `url` e `image_url`, si vienen, son URL absolutas `http` o `https`. `id` admite letras, dígitos y `. _ : -`, hasta 100 caracteres.
 
+Un producto puede traer `options` (opcional, hasta 5): por ejemplo `[{"name":"Talla","values":[{"name":"S"},{"name":"XL","price_delta":2000}]}]`. Cada opción tiene de 1 a 50 valores; los nombres (de 1 a 50 caracteres, únicos dentro del producto o de la opción) se comparan exactos. `price_delta` es un entero con signo (0 si falta) que se suma al precio del producto; la combinación más barata debe costar al menos 1 y la más cara no puede superar 999999999999. `GET /api/v1/catalog` devuelve `options` como `[]` cuando no hay. Cambiar opciones, valores, modificadores o su orden cuenta como `updated`.
+
 La validación es todo o nada: si algún producto es inválido, hay identificadores repetidos, la lista está vacía o supera 5000, la respuesta es `422 validation_failed` y el catálogo no cambia. Un campo que la API no define (por ejemplo `precio`) también es `422`. Un cuerpo de más de 5 MiB es `413 payload_too_large`. Un JSON mal formado es `400`.
 
 `GET /api/v1/catalog` devuelve `{"data": [ ... ], "total": N}`. Sin parámetros solo vienen los activos. `include_archived=true` agrega los archivados, con `archived_at`. El precio y el nombre que usa el checkout salen de aquí, nunca del navegador del comprador.

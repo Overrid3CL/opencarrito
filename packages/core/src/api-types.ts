@@ -29,8 +29,15 @@ export type Config = {
   gateways: Array<{ id: string; label: string }>
 }
 
+/** Una línea de la petición: producto, cantidad y opciones elegidas (nombre → valor). */
+export type RequestItem = {
+  id: string
+  quantity: number
+  options?: Record<string, string>
+}
+
 export type CreateOrderRequest = {
-  items: Array<{ id: string; quantity: number }>
+  items: RequestItem[]
   customer: {
     email: string
     name: string
@@ -49,11 +56,20 @@ export type CreateOrderRequest = {
   expected_total: Money
 }
 
+/** Lo elegido en una línea, con el modificador que el servidor aplicó. */
+export type OrderItemOption = {
+  name: string
+  value: string
+  price_delta: number
+}
+
 export type OrderItem = {
   id: string
   name: string
+  /** Precio del catálogo más los modificadores de `options`. */
   unit_price: Money
   quantity: number
+  options: OrderItemOption[]
   total: Money
   image_url?: string
   url?: string
@@ -69,7 +85,7 @@ export type OrderTotals = {
 }
 
 export type QuoteRequest = {
-  items: Array<{ id: string; quantity: number }>
+  items: RequestItem[]
   shipping: { method: 'delivery' | 'pickup' }
 }
 
@@ -110,8 +126,10 @@ export type ErrorBody = {
 
 export type CartInvalidItem = {
   id: string
-  code: 'not_found' | 'duplicated' | 'max_quantity_exceeded'
+  code: 'not_found' | 'options_invalid' | 'duplicated' | 'max_quantity_exceeded'
   max_quantity?: number
+  /** Posición en `items` de la primera línea afectada. */
+  index: number
 }
 
 export type OrderPreview = OrderTotals & {

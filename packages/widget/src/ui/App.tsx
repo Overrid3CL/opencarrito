@@ -118,9 +118,10 @@ export function App({ store, testMode, runner }: Props) {
           <CartView
             lines={state.cart.lines}
             notice={checkout?.notice ?? state.notice}
-            onIncrease={(line) => store.setQuantity(line.id, line.quantity + 1)}
-            onDecrease={(line) => store.setQuantity(line.id, line.quantity - 1)}
-            onRemove={(line) => store.remove(line.id)}
+            onIncrease={(line) => store.setQuantity(line.key, line.quantity + 1)}
+            onDecrease={(line) => store.setQuantity(line.key, line.quantity - 1)}
+            onRemove={(line) => store.remove(line.key)}
+            onSelect={(line, option, value) => store.select(line.key, option, value)}
             onContinue={() => {
               if (state.cart.lines.length === 0) return
               store.startCheckout()

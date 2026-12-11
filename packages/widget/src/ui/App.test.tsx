@@ -107,7 +107,7 @@ describe('Panel del carrito', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(received).toEqual([
       {
-        items: [{ ...polera, quantity: 2 }],
+        items: [{ ...polera, key: 'polera-negra', selected: {}, quantity: 2 }],
         count: 2,
         subtotal: 25980,
       },

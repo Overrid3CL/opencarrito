@@ -12,6 +12,10 @@ export const es = {
   increase: (name: string) => `Aumentar cantidad de ${name}`,
   decrease: (name: string) => `Disminuir cantidad de ${name}`,
   remove: (name: string) => `Quitar ${name}`,
+  choose: (option: string) => `Elige ${option}`,
+  chooseOptions: 'Elige las opciones de cada producto',
+  optionUnavailable: 'Esta combinación ya no está disponible',
+  quantity: (count: number) => `Cantidad: ${count}`,
 
   stepsCart: 'Carrito',
   stepsDetails: 'Datos',

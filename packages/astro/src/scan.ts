@@ -13,6 +13,8 @@ const ATTRS = [
   'data-item-description',
   'data-item-quantity',
   'data-item-max-quantity',
+  'data-item-options',
+  'data-item-selected',
 ] as const
 
 function resolveOptionalUrl(
