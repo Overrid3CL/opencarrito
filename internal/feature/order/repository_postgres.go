@@ -41,19 +41,19 @@ func (r *PostgresRepository) insert(ctx context.Context, tx *sql.Tx, o Order, to
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO orders (
 			id, org_id, livemode, number, token_hash, status, currency,
-			subtotal, shipping_total, total, tax_included,
+			subtotal, discount_total, shipping_total, total, tax_included,
 			customer_email, customer_name, customer_phone, customer_rut,
 			shipping_method, shipping_address, origin_host,
 			created_at, updated_at, expires_at, paid_at, needs_review, review_reason
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,$7,
-			$8,$9,$10,$11,
-			$12,$13,$14,$15,
-			$16,$17,$18,
-			$19,$20,$21,$22,$23,$24
+			$8,$9,$10,$11,$12,
+			$13,$14,$15,$16,
+			$17,$18,$19,
+			$20,$21,$22,$23,$24,$25
 		)`,
 		o.ID, o.OrgID, o.Livemode, o.Number, tokenHash, o.Status, o.Currency,
-		int64(o.Totals.Subtotal), int64(o.Totals.ShippingTotal), int64(o.Totals.Total), int64(o.Totals.TaxIncluded),
+		int64(o.Totals.Subtotal), int64(o.Totals.DiscountTotal), int64(o.Totals.ShippingTotal), int64(o.Totals.Total), int64(o.Totals.TaxIncluded),
 		o.Customer.Email, o.Customer.Name, o.Customer.Phone, o.Customer.RUT,
 		o.ShippingMethod, addr, o.OriginHost,
 		o.CreatedAt.UTC(), o.UpdatedAt.UTC(), o.ExpiresAt.UTC(), nil, o.NeedsReview, o.ReviewReason,
@@ -281,7 +281,7 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 
 const selectOrder = `
 	SELECT id, org_id, livemode, number, status, currency,
-		subtotal, shipping_total, total, tax_included,
+		subtotal, discount_total, shipping_total, total, tax_included,
 		customer_email, customer_name, customer_phone, customer_rut,
 		shipping_method, shipping_address, origin_host,
 		created_at, updated_at, expires_at, paid_at, needs_review, review_reason,
@@ -308,6 +308,7 @@ func scanOrder(row rowScanner) (Order, error) {
 	var (
 		o         Order
 		sub       int64
+		discount  int64
 		ship      int64
 		total     int64
 		tax       int64
@@ -318,7 +319,7 @@ func scanOrder(row rowScanner) (Order, error) {
 	)
 	err := row.Scan(
 		&o.ID, &o.OrgID, &o.Livemode, &o.Number, &o.Status, &o.Currency,
-		&sub, &ship, &total, &tax,
+		&sub, &discount, &ship, &total, &tax,
 		&o.Customer.Email, &o.Customer.Name, &o.Customer.Phone, &o.Customer.RUT,
 		&o.ShippingMethod, &addr, &o.OriginHost,
 		&o.CreatedAt, &o.UpdatedAt, &o.ExpiresAt, &paid, &o.NeedsReview, &o.ReviewReason,
@@ -332,8 +333,8 @@ func scanOrder(row rowScanner) (Order, error) {
 		return Order{}, err
 	}
 	o.Totals = pricing.Totals{
-		Subtotal: amount.Minor(sub), ShippingTotal: amount.Minor(ship),
-		Total: amount.Minor(total), TaxIncluded: amount.Minor(tax),
+		Subtotal: amount.Minor(sub), DiscountTotal: amount.Minor(discount),
+		ShippingTotal: amount.Minor(ship), Total: amount.Minor(total), TaxIncluded: amount.Minor(tax),
 	}
 	o.CreatedAt = o.CreatedAt.UTC()
 	o.UpdatedAt = o.UpdatedAt.UTC()

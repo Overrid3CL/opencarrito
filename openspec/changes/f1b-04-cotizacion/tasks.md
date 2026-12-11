@@ -49,9 +49,9 @@ ningún error: se quita la causa.
 
 ## 2. Datos
 
-- [ ] 2.1 Migración `350_order_discount.sql` con el SQL del diseño.
-- [ ] 2.2 El repositorio escribe y lee `discount_total`.
-- [ ] 2.3 Prueba: no se puede insertar un pedido con `discount_total` mayor
+- [x] 2.1 Migración `350_order_discount.sql` con el SQL del diseño.
+- [x] 2.2 El repositorio escribe y lee `discount_total`.
+- [x] 2.3 Prueba: no se puede insertar un pedido con `discount_total` mayor
       que `subtotal`, ni con `total` 0.
 
 ## 3. Cotización en el servidor
