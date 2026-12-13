@@ -9,16 +9,21 @@ export type CatalogProduct = {
   image_url?: string
   description?: string
   max_quantity?: number
+  weight_grams?: number
   options?: ItemOption[]
 }
 
 export type Conflict = {
   id: string
-  field: 'name' | 'price' | 'maxQuantity' | 'options'
+  field: 'name' | 'price' | 'maxQuantity' | 'weight' | 'options'
   values: { file: string; value: string }[]
 }
 
 function maxQuantityKey(value: number | undefined): string {
+  return value === undefined ? '' : String(value)
+}
+
+function weightKey(value: number | undefined): string {
   return value === undefined ? '' : String(value)
 }
 
@@ -43,6 +48,7 @@ export function mergeFound(found: Found[]): {
     name: string
     price: number
     maxQuantity?: number
+    weight?: number
     options?: ItemOption[]
     url?: string
     image?: string
@@ -51,6 +57,7 @@ export function mergeFound(found: Found[]): {
     nameValues: { file: string; value: string }[]
     priceValues: { file: string; value: string }[]
     maxValues: { file: string; value: string }[]
+    weightValues: { file: string; value: string }[]
     optionValues: { file: string; value: string }[]
   }
 
@@ -64,6 +71,7 @@ export function mergeFound(found: Found[]): {
         name: entry.item.name,
         price: entry.item.price,
         maxQuantity: entry.item.maxQuantity,
+        weight: entry.item.weight,
         options: entry.item.options,
         url: entry.item.url,
         image: entry.item.image,
@@ -72,6 +80,7 @@ export function mergeFound(found: Found[]): {
         nameValues: [{ file: entry.file, value: entry.item.name }],
         priceValues: [{ file: entry.file, value: String(entry.item.price) }],
         maxValues: [{ file: entry.file, value: maxQuantityKey(entry.item.maxQuantity) }],
+        weightValues: [{ file: entry.file, value: weightKey(entry.item.weight) }],
         optionValues: [{ file: entry.file, value: optionsKey(entry.item.options) }],
       })
       continue
@@ -84,6 +93,7 @@ export function mergeFound(found: Found[]): {
       file: entry.file,
       value: maxQuantityKey(entry.item.maxQuantity),
     })
+    existing.weightValues.push({ file: entry.file, value: weightKey(entry.item.weight) })
     existing.optionValues.push({ file: entry.file, value: optionsKey(entry.item.options) })
   }
 
@@ -106,12 +116,17 @@ export function mergeFound(found: Found[]): {
       conflicts.push({ id, field: 'maxQuantity', values: acc.maxValues })
     }
 
+    const weightSet = new Set(acc.weightValues.map((v) => v.value))
+    if (weightSet.size > 1) {
+      conflicts.push({ id, field: 'weight', values: acc.weightValues })
+    }
+
     const optionSet = new Set(acc.optionValues.map((v) => v.value))
     if (optionSet.size > 1) {
       conflicts.push({ id, field: 'options', values: acc.optionValues })
     }
 
-    if (nameSet.size > 1 || priceSet.size > 1 || maxSet.size > 1 || optionSet.size > 1) {
+    if (nameSet.size > 1 || priceSet.size > 1 || maxSet.size > 1 || weightSet.size > 1 || optionSet.size > 1) {
       continue
     }
 
@@ -124,6 +139,7 @@ export function mergeFound(found: Found[]): {
     if (acc.image !== undefined) product.image_url = acc.image
     if (acc.description !== undefined) product.description = acc.description
     if (acc.maxQuantity !== undefined) product.max_quantity = acc.maxQuantity
+    if (acc.weight !== undefined) product.weight_grams = acc.weight
     if (acc.options?.length) product.options = acc.options
     products.push(product)
   }

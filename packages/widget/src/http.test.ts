@@ -17,7 +17,7 @@ describe('createClient', () => {
           livemode: false,
           currency: 'CLP',
           shipping: {
-            delivery: { enabled: true, cost: 0 },
+            delivery: { enabled: true, mode: 'flat', cost: 0 },
             pickup: { enabled: false, instructions: '' },
           },
           gateways: [],

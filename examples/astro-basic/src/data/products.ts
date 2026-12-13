@@ -5,6 +5,8 @@ export type Product = {
   id: string
   name: string
   price: number
+  /** Peso de una unidad en gramos; el despacho por zonas lo usa para elegir la tarifa. */
+  weightGrams: number
   description: string
   color: string
   options?: ProductOption[]
@@ -16,6 +18,7 @@ export const products: Product[] = [
     id: 'cuaderno-lino',
     name: 'Cuaderno de lino',
     price: 8990,
+    weightGrams: 450,
     description: 'Tapa dura, 120 hojas punteadas. Ideal para notas de viaje.',
     color: '#3d5a46',
   },
@@ -23,6 +26,7 @@ export const products: Product[] = [
     id: 'lapiz-carbon',
     name: 'Lápiz de carbón',
     price: 2490,
+    weightGrams: 20,
     description: 'Mina suave 4B. Viene en estuche de cartón reciclado.',
     color: '#2b2b2b',
   },
@@ -30,6 +34,7 @@ export const products: Product[] = [
     id: 'regla-aluminio',
     name: 'Regla de aluminio',
     price: 3990,
+    weightGrams: 180,
     description: '30 cm, bordes biselados. Grabado en milímetros y pulgadas.',
     color: '#6b7c8a',
   },
@@ -37,6 +42,7 @@ export const products: Product[] = [
     id: 'bolso-lona',
     name: 'Bolso de lona',
     price: 14990,
+    weightGrams: 900,
     description: 'Lona encerada con correa ajustable. Elige tamaño y color.',
     color: '#8a6d3b',
     options: [

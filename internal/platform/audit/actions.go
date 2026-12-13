@@ -63,6 +63,13 @@ const (
 	ActionCouponEnabled  = "coupon.enabled"
 	ActionCouponDisabled = "coupon.disabled"
 
+	// Despacho por zonas. metadata lleva el modo o el nombre de la zona; nunca
+	// datos del comprador.
+	ActionShippingModeChanged = "shipping.mode_changed"
+	ActionShippingZoneCreated = "shipping.zone_created"
+	ActionShippingZoneUpdated = "shipping.zone_updated"
+	ActionShippingZoneDeleted = "shipping.zone_deleted"
+
 	// Webhooks salientes. metadata lleva el modo y, al guardar, enabled y el
 	// host de la dirección; nunca el secreto ni la URL completa.
 	ActionWebhookEndpointUpdated = "webhook.endpoint_updated"
@@ -97,6 +104,7 @@ const (
 	EntityOrder           = "order"
 	EntityWebhookEndpoint = "webhook_endpoint"
 	EntityCoupon          = "coupon"
+	EntityShippingZone    = "shipping_zone"
 
 	EntityOutboundMessage = "outbound_message"
 )
@@ -117,6 +125,7 @@ func AllActions() []string {
 		ActionPaymentCredentialsUpdated, ActionPaymentGatewayEnabled, ActionPaymentGatewayDisabled,
 		ActionOrderCancelled, ActionOrderFulfilled, ActionOrderTrackingUpdated,
 		ActionCouponCreated, ActionCouponUpdated, ActionCouponEnabled, ActionCouponDisabled,
+		ActionShippingModeChanged, ActionShippingZoneCreated, ActionShippingZoneUpdated, ActionShippingZoneDeleted,
 		ActionWebhookEndpointUpdated, ActionWebhookSecretRotated, ActionWebhookDeliveryRetried,
 		ActionPublicLinkCreated, ActionPublicLinkRevoked,
 		ActionPlatformOutboundMessageRetried,

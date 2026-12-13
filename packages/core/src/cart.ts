@@ -52,6 +52,8 @@ function withOptional(previous: Item | undefined, next: Item): Item {
   if (image !== undefined) item.image = image
   if (description !== undefined) item.description = description
   if (maxQuantity !== undefined) item.maxQuantity = maxQuantity
+  const weight = next.weight !== undefined ? next.weight : previous?.weight
+  if (weight !== undefined) item.weight = weight
   if (next.options !== undefined) item.options = next.options
   return item
 }

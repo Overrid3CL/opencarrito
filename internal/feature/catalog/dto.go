@@ -10,6 +10,7 @@ type productDTO struct {
 	ImageURL    string      `json:"imageUrl"`
 	Description string      `json:"description"`
 	MaxQuantity *int        `json:"maxQuantity"`
+	WeightGrams int         `json:"weightGrams"`
 	Options     []optionDTO `json:"options"`
 	ArchivedAt  string      `json:"archivedAt"`
 	UpdatedAt   string      `json:"updatedAt"`
@@ -53,7 +54,7 @@ func toProductDTO(p Product) productDTO {
 	d := productDTO{
 		ID: p.ID, Name: p.Name, Price: int64(p.Price),
 		URL: p.URL, ImageURL: p.ImageURL, Description: p.Description,
-		MaxQuantity: p.MaxQuantity, UpdatedAt: p.UpdatedAt.UTC().Format(time.RFC3339),
+		MaxQuantity: p.MaxQuantity, WeightGrams: p.WeightGrams, UpdatedAt: p.UpdatedAt.UTC().Format(time.RFC3339),
 		Active: p.ArchivedAt == nil,
 	}
 	d.Options = make([]optionDTO, len(p.Options))

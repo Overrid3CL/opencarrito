@@ -1,0 +1,3 @@
+ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS shipping_weight_grams BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS shipping_zone_name    TEXT   NOT NULL DEFAULT '';

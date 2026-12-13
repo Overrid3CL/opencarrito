@@ -131,6 +131,8 @@ type panelOrderDTO struct {
 	DiscountTotal     amount.Minor      `json:"discountTotal"`
 	CouponCode        string            `json:"couponCode"`
 	ShippingTotal     amount.Minor      `json:"shippingTotal"`
+	ShippingZone      string            `json:"shippingZone"` // "" con costo fijo o retiro
+	ShippingGrams     int64             `json:"shippingWeightGrams"`
 	Total             amount.Minor      `json:"total"`
 	TaxIncluded       amount.Minor      `json:"taxIncluded"`
 	Items             []panelItemDTO    `json:"items"`
@@ -186,7 +188,8 @@ func toPanelOrder(o Order, payments []PanelPayment, canManage bool) panelOrderDT
 		Customer: panelCustomerDTO{
 			Email: o.Customer.Email, Name: o.Customer.Name, Phone: o.Customer.Phone, RUT: o.Customer.RUT,
 		},
-		CouponCode: o.CouponCode,
+		CouponCode:   o.CouponCode,
+		ShippingZone: o.ShippingZoneName, ShippingGrams: o.ShippingWeightGrams,
 		OriginHost: o.OriginHost, NeedsReview: o.NeedsReview, ReviewReason: o.ReviewReason,
 		FulfillmentStatus: o.FulfillmentStatus, CancelReason: o.CancelReason,
 		Can: panelActions(o, canManage),

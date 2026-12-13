@@ -11,6 +11,8 @@ export type Item = {
   image?: string
   description?: string
   maxQuantity?: number
+  /** Peso unitario en gramos (0 a 1 000 000). Lo usa el despacho por zonas; falta si no se declaró. */
+  weight?: number
   options?: ItemOption[]
   /** Lo ya elegido: nombre de la opción → valor. Puede ser parcial. */
   selected?: Record<string, string>
@@ -29,6 +31,7 @@ export type ParseResult =
 export const ITEM_ID_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/
 export const MAX_QUANTITY = 999
 export const MAX_PRICE = 999_999_999_999
+export const MAX_WEIGHT = 1_000_000
 export const MAX_LINES = 100
 export const MAX_OPTIONS = 5
 export const MAX_OPTION_VALUES = 50
@@ -36,6 +39,7 @@ export const MAX_OPTION_NAME = 50
 
 const PRICE_PATTERN = /^[0-9]{1,12}$/
 const QTY_PATTERN = /^[0-9]{1,3}$/
+const WEIGHT_PATTERN = /^[0-9]{1,7}$/
 
 const ATTRIBUTE = {
   id: 'data-item-id',
@@ -46,6 +50,7 @@ const ATTRIBUTE = {
   description: 'data-item-description',
   quantity: 'data-item-quantity',
   maxQuantity: 'data-item-max-quantity',
+  weight: 'data-item-weight',
   options: 'data-item-options',
   selected: 'data-item-selected',
 } as const
@@ -58,6 +63,7 @@ type Fields = {
   image: unknown
   description: unknown
   maxQuantity: unknown
+  weight: unknown
   quantity: unknown
   options: unknown
   selected: unknown
@@ -129,6 +135,19 @@ function readMaxQuantity(value: unknown): { ok: true; value?: number } | { ok: f
   const quantity = readQuantityValue(value)
   if (quantity === undefined) return { ok: false }
   return { ok: true, value: quantity }
+}
+
+/** Gramos enteros, de 0 a MAX_WEIGHT. Como texto, solo dígitos. */
+function readWeight(value: unknown): { ok: true; value?: number } | { ok: false } {
+  if (value === undefined) return { ok: true }
+  if (typeof value === 'number') {
+    if (!Number.isInteger(value) || value < 0 || value > MAX_WEIGHT) return { ok: false }
+    return { ok: true, value }
+  }
+  if (typeof value !== 'string' || !WEIGHT_PATTERN.test(value)) return { ok: false }
+  const grams = Number(value)
+  if (grams > MAX_WEIGHT) return { ok: false }
+  return { ok: true, value: grams }
 }
 
 const NOT_JSON = Symbol('not-json')
@@ -272,6 +291,11 @@ function validateFields(fields: Fields): ParseResult {
     problems.push(problem('maxQuantity', 'La cantidad máxima debe ser un entero entre 1 y 999.'))
   }
 
+  const weight = readWeight(fields.weight)
+  if (!weight.ok) {
+    problems.push(problem('weight', 'El peso debe ser un entero en gramos, entre 0 y 1000000, solo con dígitos.'))
+  }
+
   let options: ItemOption[] = []
   let selected: Record<string, string> = {}
   const parsedOptions = fields.options === undefined ? [] : readOptions(fields.options)
@@ -299,6 +323,7 @@ function validateFields(fields: Fields): ParseResult {
   if (image.ok && image.value !== undefined) item.image = image.value
   if (description.ok && description.value !== undefined) item.description = description.value
   if (maxQuantity.ok && maxQuantity.value !== undefined) item.maxQuantity = maxQuantity.value
+  if (weight.ok && weight.value !== undefined) item.weight = weight.value
   if (options.length > 0) item.options = options
   if (Object.keys(selected).length > 0) item.selected = selected
   return { ok: true, item, quantity }
@@ -314,6 +339,7 @@ export function parseItemAttributes(attrs: Record<string, string | undefined>): 
     image: attrs[ATTRIBUTE.image],
     description: attrs[ATTRIBUTE.description],
     maxQuantity: attrs[ATTRIBUTE.maxQuantity],
+    weight: attrs[ATTRIBUTE.weight],
     quantity: attrs[ATTRIBUTE.quantity],
     options: parseJSON(attrs[ATTRIBUTE.options]),
     selected: parseJSON(attrs[ATTRIBUTE.selected]),
@@ -331,6 +357,7 @@ export function validateItem(input: unknown, quantity?: unknown): ParseResult {
       image: undefined,
       description: undefined,
       maxQuantity: undefined,
+      weight: undefined,
       quantity,
       options: undefined,
       selected: undefined,
@@ -344,6 +371,7 @@ export function validateItem(input: unknown, quantity?: unknown): ParseResult {
     image: input.image,
     description: input.description,
     maxQuantity: input.maxQuantity,
+    weight: input.weight,
     quantity,
     options: input.options,
     selected: input.selected,

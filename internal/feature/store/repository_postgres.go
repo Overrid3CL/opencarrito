@@ -25,7 +25,8 @@ var _ Repository = (*PostgresRepository)(nil)
 func (r *PostgresRepository) Get(ctx context.Context, orgID string) (Store, error) {
 	row := r.db.QueryRowContext(ctx, `
 		SELECT org_id, public_name, notification_email, currency, delivery_enabled,
-		       shipping_flat_cost, pickup_enabled, pickup_instructions, invoice_enabled, created_at, updated_at
+		       shipping_flat_cost, pickup_enabled, pickup_instructions, invoice_enabled, created_at, updated_at,
+		       shipping_mode
 		FROM stores
 		WHERE org_id = $1`, orgID)
 	return scanStore(row)
@@ -54,7 +55,8 @@ func (r *PostgresRepository) Ensure(ctx context.Context, orgID string, now time.
 
 	st, err := scanStore(tx.QueryRowContext(ctx, `
 		SELECT org_id, public_name, notification_email, currency, delivery_enabled,
-		       shipping_flat_cost, pickup_enabled, pickup_instructions, invoice_enabled, created_at, updated_at
+		       shipping_flat_cost, pickup_enabled, pickup_instructions, invoice_enabled, created_at, updated_at,
+		       shipping_mode
 		FROM stores
 		WHERE org_id = $1`, orgID))
 	if errors.Is(err, ErrNotFound) {
@@ -95,6 +97,34 @@ func (r *PostgresRepository) Update(ctx context.Context, s Store) error {
 		WHERE org_id = $1`,
 		s.OrgID, s.PublicName, s.NotificationEmail, s.DeliveryEnabled, int64(s.ShippingFlatCost),
 		s.PickupEnabled, s.PickupInstructions, s.InvoiceEnabled, s.UpdatedAt.UTC())
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// LockShippingMode lee el modo de despacho con SELECT … FOR UPDATE dentro de tx.
+// Sirve de cerrojo para que cambiar el modo y borrar zonas se atiendan de a uno.
+func (r *PostgresRepository) LockShippingMode(ctx context.Context, tx *sql.Tx, orgID string) (string, error) {
+	var mode string
+	err := tx.QueryRowContext(ctx, `SELECT shipping_mode FROM stores WHERE org_id = $1 FOR UPDATE`, orgID).Scan(&mode)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return mode, err
+}
+
+// SetShippingMode cambia el modo de despacho dentro de tx.
+func (r *PostgresRepository) SetShippingMode(ctx context.Context, tx *sql.Tx, orgID, mode string, now time.Time) error {
+	res, err := tx.ExecContext(ctx, `
+		UPDATE stores SET shipping_mode = $2, updated_at = $3 WHERE org_id = $1`, orgID, mode, now.UTC())
 	if err != nil {
 		return err
 	}
@@ -253,7 +283,7 @@ func scanStore(row scanner) (Store, error) {
 	var cost int64
 	err := row.Scan(&s.OrgID, &s.PublicName, &s.NotificationEmail, &s.Currency,
 		&s.DeliveryEnabled, &cost, &s.PickupEnabled, &s.PickupInstructions, &s.InvoiceEnabled,
-		&s.CreatedAt, &s.UpdatedAt)
+		&s.CreatedAt, &s.UpdatedAt, &s.ShippingMode)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Store{}, ErrNotFound
 	}

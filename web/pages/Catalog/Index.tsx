@@ -14,6 +14,7 @@ import {
 import { ListPagination } from '@/components/list-pagination'
 import { useListReload } from '@/hooks/use-list-reload'
 import { formatCLP } from '@/lib/clp'
+import { formatWeight } from '@/lib/shipping'
 import { describeOptions, type CatalogOption } from '@/lib/product-options'
 import { formatQuotationDate } from '@/lib/format-datetime'
 import { tableDataRowClassName, tableHeaderRowClassName } from '@/lib/table-styles'
@@ -27,6 +28,7 @@ type Item = {
   imageUrl: string
   description: string
   maxQuantity: number | null
+  weightGrams: number
   options: CatalogOption[]
   archivedAt: string
   updatedAt: string
@@ -151,6 +153,9 @@ function Index({ list }: Props) {
                       <td className="px-3 py-2 font-mono text-xs">{item.id}</td>
                       <td className="px-3 py-2">
                         {item.name}
+                        {item.weightGrams > 0 ? (
+                          <p className="text-xs text-muted-foreground">Peso: {formatWeight(item.weightGrams)}</p>
+                        ) : null}
                         {describeOptions(item.options).map((line) => (
                           <p key={line} className="text-xs text-muted-foreground">
                             {line}

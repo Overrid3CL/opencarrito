@@ -15,7 +15,7 @@ import (
 
 const quoteBody = `{
   "items": [{"id": "polera-negra", "quantity": 2}],
-  "shipping": {"method": "delivery"}
+  "shipping": {"method": "delivery", "address": {"region": "RM", "comuna": "Ñuñoa"}}
 }`
 
 func TestCotizacionConDespacho(t *testing.T) {
@@ -117,7 +117,7 @@ func TestCotizacion_OrdenDeLasLineas(t *testing.T) {
 	    {"id": "polera-blanca", "quantity": 1},
 	    {"id": "polera-negra", "quantity": 1}
 	  ],
-	  "shipping": {"method": "delivery"}
+	  "shipping": {"method": "delivery", "address": {"region": "RM", "comuna": "Ñuñoa"}}
 	}`
 	rec := do(f.router(100), http.MethodPost, publicapi.Prefix+"/quotes", f.testKey, body)
 	if rec.Code != http.StatusOK {
@@ -140,7 +140,7 @@ func TestCotizacion_ProductoInexistente(t *testing.T) {
 	f := newFixture(t)
 	body := `{
 	  "items": [{"id": "polera-roja", "quantity": 1}],
-	  "shipping": {"method": "delivery"}
+	  "shipping": {"method": "delivery", "address": {"region": "RM", "comuna": "Ñuñoa"}}
 	}`
 	rec := do(f.router(100), http.MethodPost, publicapi.Prefix+"/quotes", f.testKey, body)
 	if rec.Code != http.StatusUnprocessableEntity || codeOf(t, rec) != "cart_invalid" {
@@ -167,7 +167,7 @@ func TestCotizacion_CantidadInvalida(t *testing.T) {
 	f := newFixture(t)
 	body := `{
 	  "items": [{"id": "polera-negra", "quantity": 0}],
-	  "shipping": {"method": "delivery"}
+	  "shipping": {"method": "delivery", "address": {"region": "RM", "comuna": "Ñuñoa"}}
 	}`
 	rec := do(f.router(100), http.MethodPost, publicapi.Prefix+"/quotes", f.testKey, body)
 	if rec.Code != http.StatusUnprocessableEntity || codeOf(t, rec) != "validation_failed" {

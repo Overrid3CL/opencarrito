@@ -13,7 +13,7 @@ const configBoth: Config = {
   livemode: false,
   currency: 'CLP',
   shipping: {
-    delivery: { enabled: true, cost: 3990 },
+    delivery: { enabled: true, mode: 'flat', cost: 3990 },
     pickup: { enabled: true, instructions: 'Retiro en calle 1' },
   },
   gateways: [{ id: 'fake', label: 'Fake' }],
@@ -22,7 +22,7 @@ const configBoth: Config = {
 const configDeliveryOnly: Config = {
   ...configBoth,
   shipping: {
-    delivery: { enabled: true, cost: 3990 },
+    delivery: { enabled: true, mode: 'flat', cost: 3990 },
     pickup: { enabled: false, instructions: '' },
   },
 }
@@ -177,5 +177,65 @@ describe('DetailsView', () => {
     )
     expect(screen.queryByLabelText('Dirección')).toBeNull()
     expect(screen.getByText('Retiro en calle 1')).toBeTruthy()
+  })
+
+  it('Etiqueta del método con despacho por zonas', () => {
+    const zones: Config = {
+      ...configBoth,
+      shipping: {
+        delivery: { enabled: true, mode: 'zones', cost: null },
+        pickup: { enabled: true, instructions: '' },
+      },
+    }
+    render(
+      <DetailsView
+        config={zones}
+        customer={emptyCustomer}
+        shipping={deliveryShipping}
+        comunas={comunas}
+        fieldErrors={{}}
+        onCustomerChange={() => {}}
+        onShippingChange={() => {}}
+        onContinue={() => {}}
+        onBack={() => {}}
+      />,
+    )
+    expect(screen.getByText('Despacho a domicilio (se calcula según tu comuna)')).toBeTruthy()
+    expect(screen.getByText('Retiro en tienda (gratis)')).toBeTruthy()
+    expect(screen.queryByText(/\$3\.990/)).toBeNull()
+  })
+
+  it('Etiqueta del método con costo fijo no cambia', () => {
+    render(
+      <DetailsView
+        config={configBoth}
+        customer={emptyCustomer}
+        shipping={deliveryShipping}
+        comunas={comunas}
+        fieldErrors={{}}
+        onCustomerChange={() => {}}
+        onShippingChange={() => {}}
+        onContinue={() => {}}
+        onBack={() => {}}
+      />,
+    )
+    expect(screen.getByText('Despacho a domicilio ($3.990)')).toBeTruthy()
+  })
+
+  it('El motivo de una comuna sin despacho se ve bajo la comuna', () => {
+    render(
+      <DetailsView
+        config={configBoth}
+        customer={emptyCustomer}
+        shipping={{ ...deliveryShipping, region: 'RM', comuna: 'Ñuñoa' }}
+        comunas={comunas}
+        fieldErrors={{ 'shipping.address.comuna': 'No hacemos despacho a esta comuna' }}
+        onCustomerChange={() => {}}
+        onShippingChange={() => {}}
+        onContinue={() => {}}
+        onBack={() => {}}
+      />,
+    )
+    expect(screen.getByText('No hacemos despacho a esta comuna')).toBeTruthy()
   })
 })

@@ -50,21 +50,21 @@ func (r *PostgresRepository) insert(ctx context.Context, tx *sql.Tx, o Order, to
 			customer_email, customer_name, customer_phone, customer_rut,
 			shipping_method, shipping_address, origin_host,
 			created_at, updated_at, expires_at, paid_at, needs_review, review_reason,
-			coupon_id, coupon_code, invoice
+			coupon_id, coupon_code, shipping_weight_grams, shipping_zone_name, invoice
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,$7,
 			$8,$9,$10,$11,$12,
 			$13,$14,$15,$16,
 			$17,$18,$19,
 			$20,$21,$22,$23,$24,$25,
-			$26,$27,$28
+			$26,$27,$28,$29,$30
 		)`,
 		o.ID, o.OrgID, o.Livemode, o.Number, tokenHash, o.Status, o.Currency,
 		int64(o.Totals.Subtotal), int64(o.Totals.DiscountTotal), int64(o.Totals.ShippingTotal), int64(o.Totals.Total), int64(o.Totals.TaxIncluded),
 		o.Customer.Email, o.Customer.Name, o.Customer.Phone, o.Customer.RUT,
 		o.ShippingMethod, addr, o.OriginHost,
 		o.CreatedAt.UTC(), o.UpdatedAt.UTC(), o.ExpiresAt.UTC(), nil, o.NeedsReview, o.ReviewReason,
-		nullString(o.CouponID), o.CouponCode, invoice,
+		nullString(o.CouponID), o.CouponCode, o.ShippingWeightGrams, o.ShippingZoneName, invoice,
 	)
 	return err
 }
@@ -360,7 +360,8 @@ const selectOrder = `
 		shipping_method, shipping_address, origin_host,
 		created_at, updated_at, expires_at, paid_at, needs_review, review_reason,
 		fulfillment_status, fulfilled_at, tracking_carrier, tracking_number, tracking_url,
-		cancelled_at, cancel_reason, coupon_id, coupon_code, invoice
+		cancelled_at, cancel_reason, coupon_id, coupon_code,
+		shipping_weight_grams, shipping_zone_name, invoice
 	FROM orders`
 
 type rowScanner interface{ Scan(dest ...any) error }
@@ -400,7 +401,8 @@ func scanOrder(row rowScanner) (Order, error) {
 		&o.ShippingMethod, &addr, &o.OriginHost,
 		&o.CreatedAt, &o.UpdatedAt, &o.ExpiresAt, &paid, &o.NeedsReview, &o.ReviewReason,
 		&o.FulfillmentStatus, &fulfilled, &o.TrackingCarrier, &o.TrackingNumber, &o.TrackingURL,
-		&cancelled, &o.CancelReason, &couponID, &o.CouponCode, &invoice,
+		&cancelled, &o.CancelReason, &couponID, &o.CouponCode,
+		&o.ShippingWeightGrams, &o.ShippingZoneName, &invoice,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Order{}, ErrNotFound

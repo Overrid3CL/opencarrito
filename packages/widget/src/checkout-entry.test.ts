@@ -52,7 +52,7 @@ describe('opencarrito-checkout.js', () => {
             store: { name: 'Tienda' },
             livemode: false,
             currency: 'CLP',
-            shipping: { delivery: { enabled: false, cost: 0 }, pickup: { enabled: true, instructions: '' } },
+            shipping: { delivery: { enabled: false, mode: 'flat', cost: 0 }, pickup: { enabled: true, instructions: '' } },
             gateways: [{ id: 'fake', label: 'Pago simulado' }],
           }),
       })),

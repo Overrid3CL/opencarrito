@@ -54,6 +54,7 @@ type catalogProductBody struct {
 	ImageURL    string          `json:"image_url"`
 	Description string          `json:"description"`
 	MaxQuantity json.RawMessage `json:"max_quantity"`
+	WeightGrams json.RawMessage `json:"weight_grams"`
 	Options     json.RawMessage `json:"options"`
 }
 
@@ -173,6 +174,10 @@ func parseProduct(raw json.RawMessage, i int, fields *validationError) (catalog.
 	if !maxOK {
 		fields.add(fieldPath(i, "max_quantity"), "La cantidad máxima debe ser un entero entre 1 y 999.")
 	}
+	weight, weightOK := parseWeightGrams(body.WeightGrams)
+	if !weightOK {
+		fields.add(fieldPath(i, "weight_grams"), "El peso debe ser un entero en gramos, entre 0 y 1000000.")
+	}
 	options := parseOptions(body.Options, i, price, priceOK, fields)
 	if len(fields.Fields) > before {
 		return catalog.Product{}, false
@@ -180,7 +185,7 @@ func parseProduct(raw json.RawMessage, i int, fields *validationError) (catalog.
 	return catalog.Product{
 		ID: id, Name: name, Price: price, URL: strings.TrimSpace(body.URL),
 		ImageURL: strings.TrimSpace(body.ImageURL), Description: description, MaxQuantity: maxQ,
-		Options: options,
+		WeightGrams: weight, Options: options,
 	}, true
 }
 
@@ -213,6 +218,28 @@ func parseMaxQuantity(raw json.RawMessage) (*int, bool) {
 		return nil, false
 	}
 	return &n, true
+}
+
+// parseWeightGrams lee weight_grams: ausente o null vale 0; si no, un entero
+// JSON sin signo ni decimales entre 0 y catalog.MaxWeightGrams.
+func parseWeightGrams(raw json.RawMessage) (int, bool) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return 0, true
+	}
+	s := strings.TrimSpace(string(raw))
+	if s == "" || (len(s) > 1 && s[0] == '0') {
+		return 0, false
+	}
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return 0, false
+		}
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n > catalog.MaxWeightGrams {
+		return 0, false
+	}
+	return n, true
 }
 
 func validAbsoluteURL(raw string) bool {

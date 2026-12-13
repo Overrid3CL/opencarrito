@@ -19,7 +19,7 @@ const config: Config = {
   livemode: false,
   currency: 'CLP',
   shipping: {
-    delivery: { enabled: true, cost: 3990 },
+    delivery: { enabled: true, mode: 'flat', cost: 3990 },
     pickup: { enabled: true, instructions: 'Retiro en tienda de 10 a 18 h' },
   },
   gateways: [{ id: 'fake', label: 'Pago simulado' }],

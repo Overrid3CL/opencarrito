@@ -165,8 +165,12 @@ function StoreSettingsPage({ store, domains, keys, apiUrl, widgetUrl, errors }: 
                   <FormItem>
                     <FormLabel>Costo de despacho</FormLabel>
                     <FormControl>
-                      <Input inputMode="numeric" placeholder="3990" {...field} />
+                      <Input inputMode="numeric" placeholder="3990" aria-describedby="shipping-flat-note" {...field} />
                     </FormControl>
+                    <p id="shipping-flat-note" className="text-sm text-muted-foreground">
+                      Solo se usa con el modo de costo fijo. Con despacho por zonas, el costo sale de las tarifas de
+                      cada zona (Configuración → Despacho).
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}

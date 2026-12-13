@@ -103,4 +103,20 @@ describe('scanHtml', () => {
     )
     expect(problems[0]?.problems[0]?.attribute).toBe('data-item-selected')
   })
+
+  it('Peso: lee data-item-weight', () => {
+    const html =
+      '<button class="opencarrito-add-item" data-item-id="polera-negra" data-item-name="Polera negra" data-item-price="12990" data-item-weight="250">x</button>'
+    const { found, problems } = scanHtml(html, 'index.html', undefined)
+    expect(problems).toEqual([])
+    expect(found[0]?.item.weight).toBe(250)
+  })
+
+  it('Peso mal escrito: reporta data-item-weight', () => {
+    const html =
+      '<button class="opencarrito-add-item" data-item-id="a" data-item-name="A" data-item-price="1000" data-item-weight="2,5 kg">x</button>'
+    const { found, problems } = scanHtml(html, 'index.html', undefined)
+    expect(found).toEqual([])
+    expect(problems[0]?.problems[0]?.attribute).toBe('data-item-weight')
+  })
 })

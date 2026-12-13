@@ -11,6 +11,7 @@ type storeDTO struct {
 	NotificationEmail  string `json:"notificationEmail"`
 	DeliveryEnabled    bool   `json:"deliveryEnabled"`
 	ShippingFlatCost   int64  `json:"shippingFlatCost"`
+	ShippingMode       string `json:"shippingMode"`
 	PickupEnabled      bool   `json:"pickupEnabled"`
 	PickupInstructions string `json:"pickupInstructions"`
 	InvoiceEnabled     bool   `json:"invoiceEnabled"`
@@ -27,6 +28,7 @@ func toStoreDTO(s Store) storeDTO {
 		NotificationEmail:  s.NotificationEmail,
 		DeliveryEnabled:    s.DeliveryEnabled,
 		ShippingFlatCost:   int64(s.ShippingFlatCost),
+		ShippingMode:       s.ShippingMode,
 		PickupEnabled:      s.PickupEnabled,
 		PickupInstructions: s.PickupInstructions,
 		InvoiceEnabled:     s.InvoiceEnabled,

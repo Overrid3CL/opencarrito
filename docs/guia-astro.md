@@ -113,6 +113,7 @@ sale del mismo origen que el primero.
 | `data-item-description` | no | Hasta 1000 caracteres |
 | `data-item-quantity` | no | Solo afecta al carrito del comprador; no entra al catálogo |
 | `data-item-max-quantity` | no | Tope por producto (1–999), sumando todas sus líneas |
+| `data-item-weight` | no | Peso unitario en gramos (entero de 0 a 1 000 000, solo dígitos). Sin él el producto pesa 0. Lo usa el despacho por zonas para elegir la tarifa; si dos botones del mismo producto declaran pesos distintos la compilación falla |
 | `data-item-options` | no | Opciones del producto (talla, color); ver más abajo |
 | `data-item-selected` | no | Lo ya elegido; solo afecta al carrito, no entra al catálogo |
 

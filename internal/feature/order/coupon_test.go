@@ -38,7 +38,11 @@ func quoteJSON(items, method, couponJSON string) string {
 	if couponJSON != "" {
 		extra = `, "coupon": ` + couponJSON
 	}
-	return fmt.Sprintf(`{"items": %s, "shipping": {"method": %q}%s}`, items, method, extra)
+	addr := ""
+	if method == "delivery" {
+		addr = `, "address": {"region": "RM", "comuna": "Ñuñoa"}`
+	}
+	return fmt.Sprintf(`{"items": %s, "shipping": {"method": %q%s}%s}`, items, method, addr, extra)
 }
 
 const dosNegras = `[{"id": "polera-negra", "quantity": 2}]`

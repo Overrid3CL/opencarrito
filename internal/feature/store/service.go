@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"net/mail"
 	"strings"
@@ -72,6 +73,18 @@ func (s *Service) Ensure(ctx context.Context, sc scope.Scope) (Store, error) {
 		return Store{}, err
 	}
 	return s.repo.Ensure(ctx, sc.OrgID, now, testKey, liveKey)
+}
+
+// LockShippingMode devuelve el modo de despacho y bloquea la fila de la tienda
+// hasta el fin de tx. No exige permiso: lo llama shipping.Service, que ya lo comprobó.
+func (s *Service) LockShippingMode(ctx context.Context, tx *sql.Tx, orgID string) (string, error) {
+	return s.repo.LockShippingMode(ctx, tx, orgID)
+}
+
+// SetShippingMode cambia el modo de despacho dentro de tx. Sin permiso propio,
+// igual que LockShippingMode.
+func (s *Service) SetShippingMode(ctx context.Context, tx *sql.Tx, orgID, mode string) error {
+	return s.repo.SetShippingMode(ctx, tx, orgID, mode, s.now())
 }
 
 // Get devuelve la tienda de la organización, o ErrNotFound.

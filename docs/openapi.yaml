@@ -215,6 +215,7 @@ components:
         image_url: { type: string }
         description: { type: string }
         max_quantity: { type: integer, minimum: 1, maximum: 999, nullable: true }
+        weight_grams: { type: integer, minimum: 0, maximum: 1000000, description: Peso en gramos; 0 si no tiene. }
         options:
           type: array
           description: Opciones del producto (talla, color). Arreglo vacío si no tiene.
@@ -233,6 +234,13 @@ components:
         image_url: { type: string, maxLength: 2000 }
         description: { type: string, maxLength: 1000 }
         max_quantity: { type: integer, minimum: 1, maximum: 999 }
+        weight_grams:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+          description: |
+            Peso unitario en gramos. Opcional: si falta o es `null` vale 0. Lo usa
+            el despacho por zonas para elegir la tarifa.
         options:
           type: array
           maxItems: 5

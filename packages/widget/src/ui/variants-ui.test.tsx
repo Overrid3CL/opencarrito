@@ -21,7 +21,7 @@ const config: Config = {
   livemode: false,
   currency: 'CLP',
   shipping: {
-    delivery: { enabled: true, cost: 3990 },
+    delivery: { enabled: true, mode: 'flat', cost: 3990 },
     pickup: { enabled: true, instructions: 'Retiro 10-18' },
   },
   gateways: [{ id: 'fake', label: 'Pago simulado' }],
@@ -272,7 +272,7 @@ describe('Opciones de producto', () => {
               options: { Talla: 'XL', Estampado: 'Con estampado' },
             },
           ],
-          shipping: { method: 'delivery' },
+          shipping: { method: 'delivery', address: { region: 'RM', comuna: 'Ñuñoa' } },
         },
       ])
       expect(screen.getByText('Talla: XL · Estampado: Con estampado')).toBeTruthy()

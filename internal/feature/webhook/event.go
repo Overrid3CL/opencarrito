@@ -51,6 +51,11 @@ type orderPaidOrder struct {
 	ShippingAddress *orderPaidAddress `json:"shipping_address"`
 	Items           []orderPaidItem   `json:"items"`
 	Payment         orderPaidPayment  `json:"payment"`
+
+	// ShippingZone es la zona cobrada ("" con costo fijo o retiro) y
+	// ShippingWeightGrams el peso del cálculo (0 con retiro).
+	ShippingZone        string `json:"shipping_zone"`
+	ShippingWeightGrams int64  `json:"shipping_weight_grams"`
 }
 
 // orderPaidCoupon es el cupón del pedido; el monto está en discount_total.
@@ -217,6 +222,7 @@ func buildOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment
 				Payment: orderPaidPayment{
 					ID: p.ID, Gateway: p.Gateway, Amount: p.Amount,
 				},
+				ShippingZone: o.ShippingZoneName, ShippingWeightGrams: o.ShippingWeightGrams,
 			},
 		},
 	}

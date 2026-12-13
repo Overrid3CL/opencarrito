@@ -120,7 +120,8 @@ type apiError struct {
 	RequestID string           `json:"request_id,omitempty"`
 	Items     []itemProblemDTO `json:"items,omitempty"`
 	Preview   *previewDTO      `json:"preview,omitempty"`
-	// Reason y MinSubtotal acompañan a coupon_invalid.
+	// Reason acompaña a coupon_invalid y a shipping_destination_unavailable.
+	// MinSubtotal solo a coupon_invalid.
 	Reason      string       `json:"reason,omitempty"`
 	MinSubtotal amount.Minor `json:"min_subtotal,omitempty"`
 }
@@ -129,6 +130,7 @@ func writeCreateError(w http.ResponseWriter, r *http.Request, err error) {
 	var cart *CartError
 	var changed *TotalChangedError
 	var badCoupon *CouponError
+	var noShipping *ShippingDestinationError
 	var invalid *ValidationError
 	switch {
 	case errors.As(err, &invalid):
@@ -142,6 +144,14 @@ func writeCreateError(w http.ResponseWriter, r *http.Request, err error) {
 		}
 		writeExtra(w, r, http.StatusUnprocessableEntity, apiError{
 			Code: "cart_invalid", Message: "Hay productos del carrito que no se pueden vender.", Items: items,
+		})
+	case errors.As(err, &noShipping):
+		msg := "No hacemos despacho a esta comuna."
+		if noShipping.Reason == pricing.ReasonTooHeavy {
+			msg = "El pedido supera el peso máximo para despacho a esta comuna."
+		}
+		writeExtra(w, r, http.StatusUnprocessableEntity, apiError{
+			Code: "shipping_destination_unavailable", Message: msg, Reason: noShipping.Reason,
 		})
 	case errors.As(err, &badCoupon):
 		msg := "El cupón no es válido o ya no está disponible."

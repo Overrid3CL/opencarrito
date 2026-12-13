@@ -14,12 +14,15 @@ import (
 //go:embed migrations/300_stores.sql
 var migration300 string
 
+//go:embed migrations/365_store_shipping_mode.sql
+var migration365 string
 //go:embed migrations/370_store_invoice.sql
 var migration370 string
 
 func Migrations() []database.Migration {
 	return []database.Migration{
 		{Version: "300", Name: "stores", SQL: migration300},
+		{Version: "365", Name: "store_shipping_mode", SQL: migration365},
 		{Version: "370", Name: "store_invoice", SQL: migration370},
 	}
 }

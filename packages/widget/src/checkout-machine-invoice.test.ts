@@ -14,7 +14,7 @@ const config: Config = {
   livemode: false,
   currency: 'CLP',
   shipping: {
-    delivery: { enabled: true, cost: 3990 },
+    delivery: { enabled: true, mode: 'flat', cost: 3990 },
     pickup: { enabled: true, instructions: '' },
   },
   gateways: [{ id: 'fake', label: 'Pago simulado' }],
@@ -56,7 +56,7 @@ function withQuote(s: CheckoutState): CheckoutState {
       items: [],
       coupon: null,
     },
-    quoteFingerprint: quoteFingerprint(s.cart, s.shipping.method),
+    quoteFingerprint: quoteFingerprint(s.cart, s.shipping),
     quoteStatus: 'ready',
   }
 }
@@ -165,5 +165,58 @@ describe('factura en la máquina del checkout', () => {
     })
     expect(result.state.step).toBe('details')
     expect(result.state.fieldErrors['invoice.rut']).toBe('El RUT no es válido.')
+  })
+})
+
+describe('factura y despacho por zonas a la vez', () => {
+  const zonesConfig: Config = {
+    ...config,
+    shipping: { ...config.shipping, delivery: { enabled: true, mode: 'zones', cost: null } },
+  }
+  const delivery = {
+    method: 'delivery' as const,
+    line1: 'Av. Siempre Viva 742',
+    line2: '',
+    comuna: 'Providencia',
+    region: 'RM',
+  }
+
+  function inReview(): CheckoutState {
+    const base = state({ step: 'details', shipping: delivery, invoice: filled }, zonesConfig)
+    const loading = reduce(base, { type: 'DETAILS_CONTINUE' })
+    expect(loading.effects.some((item) => item.type === 'createQuote')).toBe(true)
+    return withQuote({ ...loading.state, step: 'review', shipping: delivery })
+  }
+
+  function quoteRequested(effects: Effect[]) {
+    return effects.some((item) => item.type === 'createQuote')
+  }
+
+  it('Cambiar la comuna de la factura no pide una cotización nueva', () => {
+    const review = inReview()
+    const back = reduce(review, { type: 'BACK_TO_DETAILS' })
+    const edited = reduce(back.state, {
+      type: 'SET_INVOICE',
+      invoice: { ...filled, region: 'VS', comuna: 'Viña del Mar' },
+    })
+    expect(quoteRequested(edited.effects)).toBe(false)
+    expect(edited.state.shipping).toEqual(delivery)
+    const again = reduce(edited.state, { type: 'DETAILS_CONTINUE' })
+    expect(again.state.step).toBe('review')
+    expect(quoteRequested(again.effects)).toBe(false)
+    expect(again.state.quoteStatus).toBe('ready')
+  })
+
+  it('Cambiar la comuna de despacho sí pide una cotización nueva', () => {
+    const review = inReview()
+    const back = reduce(review, { type: 'BACK_TO_DETAILS' })
+    const edited = reduce(back.state, {
+      type: 'SET_SHIPPING',
+      shipping: { ...delivery, region: 'VS', comuna: 'Viña del Mar' },
+    })
+    const again = reduce(edited.state, { type: 'DETAILS_CONTINUE' })
+    expect(again.state.step).toBe('review')
+    expect(quoteRequested(again.effects)).toBe(true)
+    expect(again.state.quoteStatus).toBe('loading')
   })
 })
