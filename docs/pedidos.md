@@ -58,3 +58,18 @@ contar solo. Al crear un pedido con cupón, la fila del cupón se bloquea
 Chile (`America/Santiago`); en la base se guardan en UTC.
 
 **Limitación conocida.** Un pedido `pending_payment` que vence libera su uso del cupón. Si su pago se confirma después del vencimiento, el cupón puede quedar con más usos pagados que `max_uses`. Es coherente con la definición de uso del diseño y se acepta en F1b; no hay arreglo previsto.
+
+## Datos de factura
+
+La tienda decide si ofrece factura (`stores.invoice_enabled`, Configuración →
+Tienda; apagada por defecto). Con ella encendida, un pedido puede traer
+`invoice` (razón social, RUT, giro y dirección con región y comuna) y se guarda
+en `orders.invoice` con el RUT normalizado y la comuna con su nombre oficial y
+su código. Opencarrito no emite el documento: guarda los datos para que el
+comerciante emita la factura en su sistema.
+
+Los datos de factura no cambian ningún total, no se escriben en los registros
+(`log`), no salen en la respuesta pública del pedido y no se pueden corregir
+después de crear el pedido. Se muestran en el detalle del pedido, en el correo
+al comerciante y en `invoice` del webhook `order.paid`; la lista de pedidos
+los marca con «Factura» y filtra con `?invoice=1`.

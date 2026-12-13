@@ -32,6 +32,19 @@ export type Config = {
     pickup: { enabled: boolean; instructions: string }
   }
   gateways: Array<{ id: string; label: string }>
+  /**
+   * Si la tienda ofrece factura. El servidor siempre lo envía; aquí es opcional para que el
+   * widget no falle contra una configuración que no lo trae (equivale a «no ofrece»).
+   */
+  invoice?: { enabled: boolean }
+}
+
+/** Datos de factura de la petición. Todos son obligatorios; el servidor agrega `comuna_code`. */
+export type InvoiceRequest = {
+  business_name: string
+  rut: string
+  activity: string
+  address: { line1: string; comuna: string; region: Region }
 }
 
 /** Una línea de la petición: producto, cantidad y opciones elegidas (nombre → valor). */
@@ -61,6 +74,8 @@ export type CreateOrderRequest = {
   expected_total: Money
   /** Código del cupón tal como lo escribió el comprador, ya normalizado. Se omite sin cupón. */
   coupon?: string
+  /** Solo si el comprador marcó «Necesito factura». */
+  invoice?: InvoiceRequest
 }
 
 /** Lo elegido en una línea, con el modificador que el servidor aplicó. */

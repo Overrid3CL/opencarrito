@@ -16,8 +16,10 @@ type Store struct {
 	ShippingFlatCost   amount.Minor
 	PickupEnabled      bool
 	PickupInstructions string
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	// InvoiceEnabled indica si el checkout ofrece pedir factura.
+	InvoiceEnabled bool
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 // Domain es un host permitido para el widget.
@@ -53,4 +55,5 @@ type UpdateInput struct {
 	ShippingFlatCost   string
 	PickupEnabled      bool
 	PickupInstructions string
+	InvoiceEnabled     bool
 }

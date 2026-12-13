@@ -25,6 +25,9 @@ type configResponse struct {
 		} `json:"pickup"`
 	} `json:"shipping"`
 	Gateways []GatewayInfo `json:"gateways"`
+	Invoice  struct {
+		Enabled bool `json:"enabled"`
+	} `json:"invoice"`
 }
 
 // ServeConfig responde GET /api/public/v1/config.
@@ -61,6 +64,7 @@ func (f *Feature) ServeConfig(w http.ResponseWriter, r *http.Request) {
 	body.Shipping.Pickup.Enabled = st.PickupEnabled
 	body.Shipping.Pickup.Instructions = st.PickupInstructions
 	body.Gateways = gateways
+	body.Invoice.Enabled = st.InvoiceEnabled
 	w.Header().Set("Cache-Control", "no-store")
 	httpx.WriteJSON(w, http.StatusOK, body)
 }

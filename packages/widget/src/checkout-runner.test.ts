@@ -94,6 +94,55 @@ describe('checkout-runner', () => {
     expect(runner.getState().step).toBe('details')
   })
 
+  // Escenario «No quedan en localStorage»: los datos de factura solo van a la sesión del checkout.
+  it('Los datos de factura se guardan en sessionStorage y no en localStorage', async () => {
+    const client: PublicApiClient = {
+      getConfig: vi.fn(async () => ok({ ...config, invoice: { enabled: true } })),
+      createQuote: vi.fn(async () => new Promise<never>(() => {})),
+      createOrder: vi.fn(),
+      getOrder: vi.fn(),
+      createPayment: vi.fn(),
+    }
+    const events = createEventBus()
+    const local = memoryStorage()
+    const sessionStorage = memoryStorage()
+    const store = createStore({ publicKey: TEST_KEY, events, storage: local })
+    store.add({ id: 'polera-negra', name: 'Polera negra', price: 12990 }, 1)
+    const session = createSessionStore({ publicKey: TEST_KEY, storage: sessionStorage })
+    const runner = createCheckoutRunner({
+      store,
+      session,
+      client,
+      events,
+      returnUrl: () => 'https://shop.example/',
+    })
+    runners.push(runner, store)
+    runner.dispatch({ type: 'START_CHECKOUT' })
+    await Promise.resolve()
+    await Promise.resolve()
+    const invoice = {
+      requested: true,
+      businessName: 'Comercial Andes SpA',
+      rut: '76.543.210-3',
+      activity: 'Comercio',
+      line1: 'Av. 1',
+      region: 'RM',
+      comuna: 'Providencia',
+    }
+    runner.dispatch({ type: 'SET_INVOICE', invoice })
+    runner.dispatch({ type: 'SET_SHIPPING', shipping: { method: 'pickup' } })
+    runner.dispatch({
+      type: 'SET_CUSTOMER',
+      customer: { email: 'ana@example.com', name: 'Ana Rojas', phone: '', rut: '' },
+    })
+    runner.dispatch({ type: 'DETAILS_CONTINUE' })
+    expect(runner.getState().step).toBe('review')
+    expect(session.read().invoice).toEqual(invoice)
+    expect([...Array(local.length).keys()].map((i) => local.getItem(local.key(i) as string)).join('')).not.toContain(
+      'Comercial Andes',
+    )
+  })
+
   it('Compra normal: createOrder + createPayment + navigate + emit', async () => {
     const order: CreatedOrder = {
       token,

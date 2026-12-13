@@ -1,4 +1,4 @@
-import type { Customer, Shipping } from '@opencarrito/core'
+import type { Customer, InvoiceForm, Shipping } from '@opencarrito/core'
 
 export type PendingOrder = {
   token: string
@@ -12,6 +12,8 @@ export type CheckoutSession = {
   shipping: Shipping
   gatewayId?: string
   coupon?: string
+  /** Datos de factura que el comprador escribió en esta visita. Solo en sessionStorage, nunca en localStorage. */
+  invoice?: InvoiceForm
   order?: PendingOrder
   seen: string[]
 }
@@ -62,6 +64,20 @@ function isShipping(value: unknown): value is Shipping {
   )
 }
 
+function isInvoice(value: unknown): value is InvoiceForm {
+  if (!value || typeof value !== 'object') return false
+  const invoice = value as InvoiceForm
+  return (
+    typeof invoice.requested === 'boolean' &&
+    typeof invoice.businessName === 'string' &&
+    typeof invoice.rut === 'string' &&
+    typeof invoice.activity === 'string' &&
+    typeof invoice.line1 === 'string' &&
+    typeof invoice.region === 'string' &&
+    typeof invoice.comuna === 'string'
+  )
+}
+
 function isPendingOrder(value: unknown): value is PendingOrder {
   if (!value || typeof value !== 'object') return false
   const order = value as PendingOrder
@@ -82,6 +98,7 @@ function parseSession(raw: string | null): CheckoutSession {
     if (isShipping(parsed.shipping)) session.shipping = parsed.shipping
     if (typeof parsed.gatewayId === 'string') session.gatewayId = parsed.gatewayId
     if (typeof parsed.coupon === 'string' && parsed.coupon !== '') session.coupon = parsed.coupon
+    if (isInvoice(parsed.invoice)) session.invoice = parsed.invoice
     if (isPendingOrder(parsed.order)) session.order = parsed.order
     if (Array.isArray(parsed.seen) && parsed.seen.every((item) => typeof item === 'string')) {
       session.seen = parsed.seen

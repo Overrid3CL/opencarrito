@@ -201,6 +201,9 @@ func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateIn
 	if err != nil {
 		return Order{}, "", err
 	}
+	if err := s.checkInvoice(ctx, p.OrgID, in.Invoice); err != nil {
+		return Order{}, "", err
+	}
 	// Sin cupón se valida el carrito primero: un carrito inválido gana sobre el cupón.
 	result, err := q.compute(nil)
 	if err != nil {
@@ -256,6 +259,7 @@ func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateIn
 	if in.ShippingMethod == "delivery" {
 		o.Address = in.Address
 	}
+	o.Invoice = in.Invoice
 
 	if tx == nil {
 		if tx, err = s.repo.begin(ctx); err != nil {
@@ -279,6 +283,22 @@ func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateIn
 		return Order{}, "", err
 	}
 	return o, token, nil
+}
+
+// checkInvoice rechaza los datos de factura si la tienda no la ofrece. Lee la
+// tienda solo cuando el pedido trae `invoice`; los totales no dependen de él.
+func (s *Service) checkInvoice(ctx context.Context, orgID string, inv *Invoice) error {
+	if inv == nil {
+		return nil
+	}
+	st, err := s.stores.Get(ctx, orgID)
+	if err != nil {
+		return err
+	}
+	if !st.InvoiceEnabled {
+		return &ValidationError{Fields: map[string]string{"invoice": invoiceNotOffered}}
+	}
+	return nil
 }
 
 // CouponUsage cuenta, por cupón y por modo, los pedidos pagados o pendientes y

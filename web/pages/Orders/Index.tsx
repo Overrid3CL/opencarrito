@@ -19,6 +19,8 @@ import { formatQuotationDateTime } from '@/lib/format-datetime'
 import {
   EMPTY_ORDERS_MESSAGE,
   FULFILLMENT_FILTER_LABELS,
+  INVOICE_BADGE_LABEL,
+  INVOICE_FILTER_LABELS,
   ORDER_STATUS_LABELS,
   STORE_SETTINGS_HREF,
   STORE_SETTINGS_LABEL,
@@ -40,6 +42,7 @@ type OrderRow = {
   createdAt: string
   fulfillmentStatus: string
   shippingMethod: string
+  hasInvoice: boolean
 }
 
 type Filters = {
@@ -47,6 +50,7 @@ type Filters = {
   status: string
   fulfillment: string
   review: boolean
+  invoice: boolean
   q: string
 }
 
@@ -64,8 +68,9 @@ function Index({ orders, filters, pagination }: Props) {
   const status = filters?.status ?? ''
   const fulfillment = filters?.fulfillment ?? ''
   const review = Boolean(filters?.review)
+  const invoice = Boolean(filters?.invoice)
   const filterQ = filters?.q ?? ''
-  const current: Filters = { mode, status, fulfillment, review, q: filterQ }
+  const current: Filters = { mode, status, fulfillment, review, invoice, q: filterQ }
   const page = pagination ?? { page: 1, perPage: 25, total: 0 }
   const [query, setQuery] = useState(filterQ)
   const { reload } = useListReload('/orders', LIST_ONLY)
@@ -77,13 +82,17 @@ function Index({ orders, filters, pagination }: Props) {
   useEffect(() => {
     const handle = window.setTimeout(() => {
       if (query.trim() === filterQ) return
-      reload(listParams({ mode, status, fulfillment, review, q: filterQ }, 1, query.trim()))
+      reload(listParams({ mode, status, fulfillment, review, invoice, q: filterQ }, 1, query.trim()))
     }, 300)
     return () => window.clearTimeout(handle)
-  }, [query, filterQ, mode, status, fulfillment, review, reload])
+  }, [query, filterQ, mode, status, fulfillment, review, invoice, reload])
 
   const unfiltered =
-    current.q === '' && current.status === '' && current.fulfillment === '' && !current.review
+    current.q === '' &&
+    current.status === '' &&
+    current.fulfillment === '' &&
+    !current.review &&
+    !current.invoice
   const showInstall = rows.length === 0 && unfiltered
 
   return (
@@ -205,6 +214,20 @@ function Index({ orders, filters, pagination }: Props) {
                     <SelectItem value="review">Por revisar</SelectItem>
                   </SelectContent>
                 </Select>
+                <Select
+                  value={current.invoice ? 'invoice' : 'all'}
+                  onValueChange={(value) =>
+                    reload(listParams({ ...current, invoice: value === 'invoice' }, 1, query.trim()))
+                  }
+                >
+                  <SelectTrigger className="w-[180px]" aria-label="Factura">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{INVOICE_FILTER_LABELS.all}</SelectItem>
+                    <SelectItem value="invoice">{INVOICE_FILTER_LABELS.invoice}</SelectItem>
+                  </SelectContent>
+                </Select>
               </>
             }
           />
@@ -237,6 +260,11 @@ function Index({ orders, filters, pagination }: Props) {
                         {order.needsReview ? (
                           <Badge variant="destructive" className="ml-2">
                             Revisión
+                          </Badge>
+                        ) : null}
+                        {order.hasInvoice ? (
+                          <Badge variant="secondary" className="ml-2">
+                            {INVOICE_BADGE_LABEL}
                           </Badge>
                         ) : null}
                       </td>
@@ -282,6 +310,7 @@ function listParams(filters: Filters, page: number, q: string) {
     status: filters.status,
     fulfillment: filters.fulfillment,
     review: filters.review ? '1' : '',
+    invoice: filters.invoice ? '1' : '',
     q,
     page,
   }

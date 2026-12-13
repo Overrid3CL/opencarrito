@@ -1,15 +1,18 @@
 import {
+  EMPTY_INVOICE,
   REGIONS,
   type Comunas,
   type Config,
   type Customer,
   type FieldErrors,
+  type InvoiceForm,
   type Shipping,
 } from '@opencarrito/core'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { ComunasLoader } from '../comunas'
 import { es } from '../texts'
 import { Field, inputA11y } from './Field'
+import { InvoiceFields } from './InvoiceFields'
 import { Notice } from './Notice'
 
 type Props = {
@@ -22,11 +25,14 @@ type Props = {
   comunas: ComunasLoader
   onCustomerChange: (customer: Customer) => void
   onShippingChange: (shipping: Shipping) => void
+  /** Datos de factura; sin `onInvoiceChange` no se ofrece la casilla. */
+  invoice?: InvoiceForm
+  onInvoiceChange?: (invoice: InvoiceForm) => void
   onContinue: () => void
   onBack: () => void
 }
 
-type ComunasState = { status: 'idle' | 'loading' | 'error' } | { status: 'ready'; data: Comunas }
+export type ComunasState = { status: 'idle' | 'loading' | 'error' } | { status: 'ready'; data: Comunas }
 
 /** Pide la lista de comunas la primera vez que `enabled` es verdadero (hay campos de dirección). */
 function useComunas(loader: ComunasLoader, enabled: boolean) {
@@ -63,6 +69,8 @@ export function DetailsView({
   comunas,
   onCustomerChange,
   onShippingChange,
+  invoice = EMPTY_INVOICE,
+  onInvoiceChange,
   onContinue,
   onBack,
 }: Props) {
@@ -71,7 +79,12 @@ export function DetailsView({
   const both = delivery && pickup
   const showAddress = shipping.method === 'delivery'
   const formRef = useRef<HTMLFormElement>(null)
-  const { state: comunaList, retry: retryComunas } = useComunas(comunas, showAddress)
+  const showInvoice = config.invoice?.enabled === true && onInvoiceChange !== undefined
+  // Con retiro la lista se pide al marcar la casilla de factura.
+  const { state: comunaList, retry: retryComunas } = useComunas(
+    comunas,
+    showAddress || (showInvoice && invoice.requested),
+  )
   const region = shipping.method === 'delivery' ? shipping.region : ''
   const regionComunas =
     comunaList.status === 'ready'
@@ -107,7 +120,7 @@ export function DetailsView({
         onSubmit={(event) => {
           event.preventDefault()
           // Con despacho no se avanza sin la lista de comunas: sin ella la comuna no se puede elegir.
-          if (showAddress && comunaList.status !== 'ready') return
+          if ((showAddress || (showInvoice && invoice.requested)) && comunaList.status !== 'ready') return
           onContinue()
         }}
       >
@@ -323,6 +336,16 @@ export function DetailsView({
             <br />
             {config.shipping.pickup.instructions}
           </p>
+        ) : null}
+
+        {showInvoice ? (
+          <InvoiceFields
+            invoice={invoice}
+            fieldErrors={fieldErrors}
+            comunaList={comunaList}
+            onRetryComunas={retryComunas}
+            onChange={onInvoiceChange}
+          />
         ) : null}
 
         <div class="oc-actions">

@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react'
-import { Copy, Globe, KeyRound, Store, Truck } from 'lucide-react'
+import { Copy, FileText, Globe, KeyRound, Store, Truck } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import SettingsLayout from '@/layouts/SettingsLayout'
@@ -21,7 +21,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useInertiaRHF } from '@/lib/inertia-form'
-import { installSnippet } from '@/lib/store-settings'
+import { INVOICE_OPTION_LABEL, INVOICE_OPTION_NOTE, installSnippet } from '@/lib/store-settings'
 import type { PageProps } from '@/types'
 
 type StoreSettings = {
@@ -31,6 +31,7 @@ type StoreSettings = {
   shippingFlatCost: number
   pickupEnabled: boolean
   pickupInstructions: string
+  invoiceEnabled: boolean
 }
 
 type Props = PageProps<{
@@ -48,6 +49,7 @@ type StoreForm = {
   shipping_flat_cost: string
   pickup_enabled: boolean
   pickup_instructions: string
+  invoice_enabled: boolean
 }
 
 const SETTINGS_URL = '/settings/store'
@@ -81,6 +83,7 @@ function StoreSettingsPage({ store, domains, keys, apiUrl, widgetUrl, errors }: 
       shipping_flat_cost: String(store.shippingFlatCost),
       pickup_enabled: store.pickupEnabled,
       pickup_instructions: store.pickupInstructions,
+      invoice_enabled: store.invoiceEnabled,
     },
     serverErrors: errors,
   })
@@ -195,6 +198,25 @@ function StoreSettingsPage({ store, domains, keys, apiUrl, widgetUrl, errors }: 
                     <FormControl>
                       <Textarea rows={3} placeholder="Lunes a viernes de 10 a 18" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </FormSection>
+
+            <FormSection icon={FileText} title="Factura" description={INVOICE_OPTION_NOTE}>
+              <FormField
+                control={rhf.control}
+                name="invoice_enabled"
+                render={({ field }) => (
+                  <FormItem className="flex items-center gap-2 space-y-0">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={(checked) => field.onChange(checked === true)}
+                      />
+                    </FormControl>
+                    <FormLabel>{INVOICE_OPTION_LABEL}</FormLabel>
                     <FormMessage />
                   </FormItem>
                 )}

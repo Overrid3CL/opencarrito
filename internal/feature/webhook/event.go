@@ -46,6 +46,7 @@ type orderPaidOrder struct {
 	CreatedAt       string            `json:"created_at"`
 	PaidAt          string            `json:"paid_at"`
 	Customer        orderPaidCustomer `json:"customer"`
+	Invoice         *orderPaidInvoice `json:"invoice"`
 	ShippingMethod  string            `json:"shipping_method"`
 	ShippingAddress *orderPaidAddress `json:"shipping_address"`
 	Items           []orderPaidItem   `json:"items"`
@@ -62,6 +63,22 @@ type orderPaidCustomer struct {
 	Email string `json:"email"`
 	Phone string `json:"phone"`
 	RUT   string `json:"rut"`
+}
+
+// orderPaidInvoice son los datos de factura tal como se guardaron; el pedido
+// que no la pidió lleva null.
+type orderPaidInvoice struct {
+	BusinessName string               `json:"business_name"`
+	RUT          string               `json:"rut"`
+	Activity     string               `json:"activity"`
+	Address      orderPaidInvoiceAddr `json:"address"`
+}
+
+type orderPaidInvoiceAddr struct {
+	Line1      string `json:"line1"`
+	Comuna     string `json:"comuna"`
+	ComunaCode string `json:"comuna_code"`
+	Region     string `json:"region"`
 }
 
 type orderPaidAddress struct {
@@ -162,6 +179,16 @@ func buildOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment
 			Comuna: o.Address.Comuna, ComunaCode: o.Address.ComunaCode, Region: o.Address.Region,
 		}
 	}
+	var invoice *orderPaidInvoice
+	if o.Invoice != nil {
+		invoice = &orderPaidInvoice{
+			BusinessName: o.Invoice.BusinessName, RUT: o.Invoice.RUT, Activity: o.Invoice.Activity,
+			Address: orderPaidInvoiceAddr{
+				Line1: o.Invoice.Address.Line1, Comuna: o.Invoice.Address.Comuna,
+				ComunaCode: o.Invoice.Address.ComunaCode, Region: o.Invoice.Address.Region,
+			},
+		}
+	}
 	var coupon *orderPaidCoupon
 	if o.CouponCode != "" {
 		coupon = &orderPaidCoupon{Code: o.CouponCode}
@@ -183,6 +210,7 @@ func buildOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment
 					Name: o.Customer.Name, Email: o.Customer.Email,
 					Phone: o.Customer.Phone, RUT: o.Customer.RUT,
 				},
+				Invoice:         invoice,
 				ShippingMethod:  o.ShippingMethod,
 				ShippingAddress: addr,
 				Items:           lines,

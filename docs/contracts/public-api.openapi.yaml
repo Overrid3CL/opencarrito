@@ -497,7 +497,7 @@ components:
 
     Config:
       type: object
-      required: [store, livemode, currency, shipping, gateways]
+      required: [store, livemode, currency, shipping, gateways, invoice]
       properties:
         store:
           type: object
@@ -543,6 +543,16 @@ components:
               label:
                 type: string
                 examples: [Flow]
+        invoice:
+          type: object
+          description: |
+            Si la tienda ofrece factura en el checkout (Configuración → Tienda).
+            Siempre presente. Opencarrito no emite el documento: guarda los
+            datos para que el comerciante lo emita en su sistema.
+          required: [enabled]
+          properties:
+            enabled:
+              type: boolean
 
     CartItem:
       type: object
@@ -647,6 +657,60 @@ components:
           description: Total que el widget le mostró al comprador.
         coupon:
           $ref: "#/components/schemas/CouponCode"
+        invoice:
+          $ref: "#/components/schemas/InvoiceRequest"
+
+    InvoiceRequest:
+      type: object
+      description: |
+        Datos de factura. Opcional; ausente o `null` es «sin factura». Todos los
+        campos son obligatorios cuando viene. Si la tienda no ofrece factura
+        (`Config.invoice.enabled` es `false`) la respuesta es 422
+        `validation_failed` con la clave `invoice`. No cambia ningún total y la
+        cotización no lo recibe. Los datos no se devuelven en ninguna respuesta
+        pública: solo los ve el comerciante. Change `f1b-08-datos-factura`.
+      required: [business_name, rut, activity, address]
+      additionalProperties: false
+      properties:
+        business_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Razón social. Error en `invoice.business_name`.
+          examples: [Comercial Los Aromos SpA]
+        rut:
+          type: string
+          description: |
+            RUT de la empresa, con o sin puntos y guion. Debe tener dígito
+            verificador válido; se guarda normalizado (`77777777-7`). Error en
+            `invoice.rut`.
+          examples: [77.777.777-7]
+        activity:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Giro. Error en `invoice.activity`.
+          examples: [Venta al por menor de prendas de vestir]
+        address:
+          type: object
+          required: [line1, comuna, region]
+          additionalProperties: false
+          properties:
+            line1:
+              type: string
+              minLength: 1
+              maxLength: 200
+              description: Error en `invoice.address.line1`.
+            comuna:
+              type: string
+              minLength: 1
+              maxLength: 80
+              description: |
+                Debe ser una comuna de la `region` indicada, con la misma regla
+                que `shipping.address.comuna`. El pedido guarda el nombre
+                oficial y su código. Error en `invoice.address.comuna`.
+            region:
+              $ref: "#/components/schemas/Region"
 
     CouponCode:
       type: string

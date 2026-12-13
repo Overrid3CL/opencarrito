@@ -47,6 +47,7 @@ type orderListDTO struct {
 	CreatedAt         string       `json:"createdAt"`
 	FulfillmentStatus string       `json:"fulfillmentStatus"`
 	ShippingMethod    string       `json:"shippingMethod"`
+	HasInvoice        bool         `json:"hasInvoice"`
 }
 
 type orderFiltersDTO struct {
@@ -54,6 +55,7 @@ type orderFiltersDTO struct {
 	Status      string `json:"status"`
 	Fulfillment string `json:"fulfillment"`
 	Review      bool   `json:"review"`
+	Invoice     bool   `json:"invoice"`
 	Q           string `json:"q"`
 }
 
@@ -76,6 +78,18 @@ type panelAddressDTO struct {
 	Comuna     string `json:"comuna"`
 	Region     string `json:"region"`
 	RegionName string `json:"regionName"`
+}
+
+// panelInvoiceDTO son los datos de factura del detalle. El RUT va normalizado
+// (77777777-7); la pantalla lo muestra con puntos.
+type panelInvoiceDTO struct {
+	BusinessName string `json:"businessName"`
+	RUT          string `json:"rut"`
+	Activity     string `json:"activity"`
+	Line1        string `json:"line1"`
+	Comuna       string `json:"comuna"`
+	Region       string `json:"region"`
+	RegionName   string `json:"regionName"`
 }
 
 type panelItemDTO struct {
@@ -127,6 +141,7 @@ type panelOrderDTO struct {
 	LastPaymentStatus string            `json:"lastPaymentStatus,omitempty"`
 	Customer          panelCustomerDTO  `json:"customer"`
 	Address           *panelAddressDTO  `json:"address,omitempty"`
+	Invoice           *panelInvoiceDTO  `json:"invoice"`
 	OriginHost        string            `json:"originHost"`
 	NeedsReview       bool              `json:"needsReview"`
 	ReviewReason      string            `json:"reviewReason,omitempty"`
@@ -146,6 +161,7 @@ func toOrderListDTO(rows []ListRow) []orderListDTO {
 			CustomerName: row.CustomerName, CustomerEmail: row.CustomerEmail,
 			NeedsReview: row.NeedsReview, CreatedAt: row.CreatedAt.UTC().Format(time.RFC3339),
 			FulfillmentStatus: row.FulfillmentStatus, ShippingMethod: row.ShippingMethod,
+			HasInvoice: row.HasInvoice,
 		})
 	}
 	return out
@@ -197,6 +213,17 @@ func toPanelOrder(o Order, payments []PanelPayment, canManage bool) panelOrderDT
 		out.Address = &panelAddressDTO{
 			Line1: o.Address.Line1, Line2: o.Address.Line2, Comuna: o.Address.Comuna,
 			Region: o.Address.Region, RegionName: name,
+		}
+	}
+	if o.Invoice != nil {
+		name, ok := regioncl.Name(o.Invoice.Address.Region)
+		if !ok {
+			name = o.Invoice.Address.Region
+		}
+		out.Invoice = &panelInvoiceDTO{
+			BusinessName: o.Invoice.BusinessName, RUT: o.Invoice.RUT, Activity: o.Invoice.Activity,
+			Line1: o.Invoice.Address.Line1, Comuna: o.Invoice.Address.Comuna,
+			Region: o.Invoice.Address.Region, RegionName: name,
 		}
 	}
 	if len(payments) > 0 {

@@ -106,6 +106,7 @@ func (s *Service) Update(ctx context.Context, sc scope.Scope, in UpdateInput) (S
 			"delivery_enabled":   next.DeliveryEnabled,
 			"pickup_enabled":     next.PickupEnabled,
 			"shipping_flat_cost": int64(next.ShippingFlatCost),
+			"invoice_enabled":    next.InvoiceEnabled,
 		},
 	})
 	return next, nil
@@ -141,6 +142,7 @@ func validateUpdate(current Store, in UpdateInput) (Store, map[string]string) {
 	current.ShippingFlatCost = cost
 	current.PickupEnabled = in.PickupEnabled
 	current.PickupInstructions = instructions
+	current.InvoiceEnabled = in.InvoiceEnabled
 	return current, nil
 }
 

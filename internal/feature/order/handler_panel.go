@@ -53,7 +53,7 @@ func (h *PanelHandler) Index(w http.ResponseWriter, r *http.Request) {
 		"orders": toOrderListDTO(rows),
 		"filters": orderFiltersDTO{
 			Mode: mode, Status: normalizeStatus(f.Status), Fulfillment: normalizeFulfillment(f.Fulfillment),
-			Review: f.NeedsReview, Q: f.Query,
+			Review: f.NeedsReview, Invoice: f.Invoice, Q: f.Query,
 		},
 		"pagination": orderPaginationDTO{Page: f.Page, PerPage: f.PerPage, Total: total},
 	}); err != nil {
@@ -111,6 +111,7 @@ func filterFromRequest(r *http.Request) ListFilter {
 		Status:      q.Get("status"),
 		Fulfillment: q.Get("fulfillment"),
 		NeedsReview: q.Get("review") == "1",
+		Invoice:     q.Get("invoice") == "1",
 		Query:       clipQuery(q.Get("q")),
 		Page:        pagination.ParsePage(q.Get("page")),
 		PerPage:     listPerPage,

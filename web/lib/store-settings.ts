@@ -6,3 +6,7 @@ export function installSnippet(publicKey: string, apiUrl: string): string {
 </script>
 <script async src=${JSON.stringify(widgetUrl)}></script>`
 }
+
+export const INVOICE_OPTION_LABEL = 'Ofrecer factura en el checkout'
+export const INVOICE_OPTION_NOTE =
+  'Opencarrito no emite documentos tributarios. Guarda los datos para que emitas la factura en tu sistema.'

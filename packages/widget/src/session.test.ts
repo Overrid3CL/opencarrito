@@ -78,3 +78,33 @@ describe('cupón en la sesión', () => {
     expect(store.read().coupon).toBeUndefined()
   })
 })
+
+describe('factura en la sesión', () => {
+  const invoice = {
+    requested: true,
+    businessName: 'Comercial Andes SpA',
+    rut: '76.543.210-3',
+    activity: 'Comercio',
+    line1: 'Av. 1',
+    region: 'RM',
+    comuna: 'Providencia',
+  }
+
+  it('Los datos de factura sobreviven a la ida y vuelta, solo en sessionStorage', () => {
+    const session = memoryStorage()
+    const local = memoryStorage()
+    const store = createSessionStore({ publicKey: 'pk_test_abcdefghijklmnopqrstuvwx', storage: session })
+    store.write({ ...sample, invoice })
+    const again = createSessionStore({ publicKey: 'pk_test_abcdefghijklmnopqrstuvwx', storage: session })
+    expect(again.read().invoice).toEqual(invoice)
+    expect(local.length).toBe(0)
+  })
+
+  it('Una sesión sin invoice o con invoice mal formada se lee sin datos de factura', () => {
+    const storage = memoryStorage()
+    const key = sessionKey('pk_test_abcdefghijklmnopqrstuvwx')
+    storage.setItem(key, JSON.stringify({ ...sample, invoice: { requested: 'si' } }))
+    const store = createSessionStore({ publicKey: 'pk_test_abcdefghijklmnopqrstuvwx', storage })
+    expect(store.read().invoice).toBeUndefined()
+  })
+})

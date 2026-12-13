@@ -39,6 +39,10 @@ func (r *PostgresRepository) insert(ctx context.Context, tx *sql.Tx, o Order, to
 	if err != nil {
 		return err
 	}
+	invoice, err := marshalInvoice(o.Invoice)
+	if err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO orders (
 			id, org_id, livemode, number, token_hash, status, currency,
@@ -46,21 +50,21 @@ func (r *PostgresRepository) insert(ctx context.Context, tx *sql.Tx, o Order, to
 			customer_email, customer_name, customer_phone, customer_rut,
 			shipping_method, shipping_address, origin_host,
 			created_at, updated_at, expires_at, paid_at, needs_review, review_reason,
-			coupon_id, coupon_code
+			coupon_id, coupon_code, invoice
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,$7,
 			$8,$9,$10,$11,$12,
 			$13,$14,$15,$16,
 			$17,$18,$19,
 			$20,$21,$22,$23,$24,$25,
-			$26,$27
+			$26,$27,$28
 		)`,
 		o.ID, o.OrgID, o.Livemode, o.Number, tokenHash, o.Status, o.Currency,
 		int64(o.Totals.Subtotal), int64(o.Totals.DiscountTotal), int64(o.Totals.ShippingTotal), int64(o.Totals.Total), int64(o.Totals.TaxIncluded),
 		o.Customer.Email, o.Customer.Name, o.Customer.Phone, o.Customer.RUT,
 		o.ShippingMethod, addr, o.OriginHost,
 		o.CreatedAt.UTC(), o.UpdatedAt.UTC(), o.ExpiresAt.UTC(), nil, o.NeedsReview, o.ReviewReason,
-		nullString(o.CouponID), o.CouponCode,
+		nullString(o.CouponID), o.CouponCode, invoice,
 	)
 	return err
 }
@@ -288,6 +292,9 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 	if f.NeedsReview {
 		where += " AND needs_review"
 	}
+	if f.Invoice {
+		where += " AND invoice IS NOT NULL"
+	}
 	if f.Query != "" {
 		if allDigits(f.Query) {
 			n, err := strconv.ParseInt(f.Query, 10, 64)
@@ -313,7 +320,7 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 	args = append(args, f.PerPage, (f.Page-1)*f.PerPage)
 	query := fmt.Sprintf(`
 		SELECT id, number, status, total, customer_name, customer_email, needs_review, created_at,
-			fulfillment_status, shipping_method
+			fulfillment_status, shipping_method, invoice IS NOT NULL
 		FROM orders
 		WHERE %s
 		ORDER BY created_at DESC, id DESC
@@ -332,7 +339,7 @@ func (r *PostgresRepository) list(ctx context.Context, orgID string, f ListFilte
 		)
 		if err := rows.Scan(
 			&row.ID, &row.Number, &row.Status, &minor, &row.CustomerName, &row.CustomerEmail, &row.NeedsReview, &row.CreatedAt,
-			&row.FulfillmentStatus, &row.ShippingMethod,
+			&row.FulfillmentStatus, &row.ShippingMethod, &row.HasInvoice,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -353,7 +360,7 @@ const selectOrder = `
 		shipping_method, shipping_address, origin_host,
 		created_at, updated_at, expires_at, paid_at, needs_review, review_reason,
 		fulfillment_status, fulfilled_at, tracking_carrier, tracking_number, tracking_url,
-		cancelled_at, cancel_reason, coupon_id, coupon_code
+		cancelled_at, cancel_reason, coupon_id, coupon_code, invoice
 	FROM orders`
 
 type rowScanner interface{ Scan(dest ...any) error }
@@ -384,6 +391,7 @@ func scanOrder(row rowScanner) (Order, error) {
 		fulfilled sql.NullTime
 		cancelled sql.NullTime
 		couponID  sql.NullString
+		invoice   []byte
 	)
 	err := row.Scan(
 		&o.ID, &o.OrgID, &o.Livemode, &o.Number, &o.Status, &o.Currency,
@@ -392,7 +400,7 @@ func scanOrder(row rowScanner) (Order, error) {
 		&o.ShippingMethod, &addr, &o.OriginHost,
 		&o.CreatedAt, &o.UpdatedAt, &o.ExpiresAt, &paid, &o.NeedsReview, &o.ReviewReason,
 		&o.FulfillmentStatus, &fulfilled, &o.TrackingCarrier, &o.TrackingNumber, &o.TrackingURL,
-		&cancelled, &o.CancelReason, &couponID, &o.CouponCode,
+		&cancelled, &o.CancelReason, &couponID, &o.CouponCode, &invoice,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Order{}, ErrNotFound
@@ -426,6 +434,13 @@ func scanOrder(row rowScanner) (Order, error) {
 			return Order{}, err
 		}
 		o.Address = &a
+	}
+	if len(invoice) > 0 {
+		var inv Invoice
+		if err := json.Unmarshal(invoice, &inv); err != nil {
+			return Order{}, err
+		}
+		o.Invoice = &inv
 	}
 	return o, nil
 }
@@ -482,6 +497,14 @@ func marshalAddress(a *Address) ([]byte, error) {
 		return nil, nil
 	}
 	return json.Marshal(addressJSON{Line1: a.Line1, Line2: a.Line2, Comuna: a.Comuna, ComunaCode: a.ComunaCode, Region: a.Region})
+}
+
+// marshalInvoice devuelve nil (NULL en la base) cuando el pedido no pidió factura.
+func marshalInvoice(inv *Invoice) ([]byte, error) {
+	if inv == nil {
+		return nil, nil
+	}
+	return json.Marshal(inv)
 }
 
 // chosenJSON es la forma guardada de una opción elegida en order_items.options.

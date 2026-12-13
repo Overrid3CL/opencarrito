@@ -33,6 +33,9 @@ export { STORAGE_VERSION, deserialize, serialize, storageKey } from './storage'
 
 export { normalizeRut } from './rut'
 
+export { EMPTY_INVOICE, invoiceRequest, validateInvoice } from './invoice'
+export type { InvoiceForm } from './invoice'
+
 export { REGIONS, isRegionCode } from './regions'
 export type { RegionCode } from './regions'
 
@@ -43,6 +46,7 @@ export type {
   CreateOrderRequest,
   CreatedOrder,
   ErrorBody,
+  InvoiceRequest,
   Money,
   Order,
   OrderItem,

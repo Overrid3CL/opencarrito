@@ -9,9 +9,11 @@ import { discountAmountLabel, orderDiscountLabel } from '@/lib/coupons'
 import { formatQuotationDateTime } from '@/lib/format-datetime'
 import { chosenOptionsText, type ChosenOption } from '@/lib/product-options'
 import {
+  INVOICE_CARD_TITLE,
   NO_PAYMENTS_MESSAGE,
   TEST_ORDER_NOTICE,
   fulfillmentActionLabel,
+  formatRut,
   fulfillmentLabel,
   orderStatusLabel,
   paymentEventKindLabel,
@@ -44,6 +46,16 @@ type Address = {
   regionName: string
 }
 
+type Invoice = {
+  businessName: string
+  rut: string
+  activity: string
+  line1: string
+  comuna: string
+  region: string
+  regionName: string
+}
+
 type Tracking = {
   carrier: string
   number: string
@@ -70,6 +82,7 @@ type OrderDetail = {
   lastPaymentStatus?: string
   customer: { email: string; name: string; phone: string; rut: string }
   address?: Address
+  invoice: Invoice | null
   originHost: string
   needsReview: boolean
   reviewReason?: string
@@ -244,6 +257,36 @@ function Show({ order, payments }: Props) {
               ) : null}
             </dl>
           </section>
+
+          {order.invoice ? (
+            <section className="space-y-2" aria-labelledby="invoice-title">
+              <h2 id="invoice-title" className="text-sm font-medium">
+                {INVOICE_CARD_TITLE}
+              </h2>
+              <dl className="space-y-1 text-sm">
+                <div>
+                  <dt className="text-muted-foreground">Razón social</dt>
+                  <dd>{order.invoice.businessName}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">RUT</dt>
+                  <dd>{formatRut(order.invoice.rut)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Giro</dt>
+                  <dd>{order.invoice.activity}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Dirección</dt>
+                  <dd>
+                    {order.invoice.line1}
+                    <br />
+                    {order.invoice.comuna}, {order.invoice.regionName}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          ) : null}
 
           <section className="space-y-2">
             <h2 className="text-sm font-medium">Entrega</h2>

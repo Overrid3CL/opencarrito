@@ -271,12 +271,19 @@ func (e *integEnv) enableWebhook(t *testing.T, rawURL string) string {
 
 func (e *integEnv) payApproved(t *testing.T) string {
 	t.Helper()
+	return e.payApprovedWith(t, nil)
+}
+
+// payApprovedWith crea el pedido (con datos de factura si invoice no es nil) y lo paga.
+func (e *integEnv) payApprovedWith(t *testing.T, invoice *order.Invoice) string {
+	t.Helper()
 	o, token, err := e.orders.Create(context.Background(), publicapi.Principal{OrgID: e.orgID, Livemode: false}, order.CreateInput{
 		Items:          []pricing.Line{{ProductID: "polera-negra", Quantity: 2}},
 		Customer:       order.Customer{Email: "ana@example.com", Name: "Ana"},
 		ShippingMethod: "delivery",
 		Address:        &order.Address{Line1: "Calle 1", Comuna: "Providencia", Region: "RM"},
 		ExpectedTotal:  23980,
+		Invoice:        invoice,
 	})
 	if err != nil {
 		t.Fatal(err)
