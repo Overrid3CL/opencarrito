@@ -95,5 +95,7 @@
 - [x] 9.4 E2E del panel y de la tienda de ejemplo.
 - [ ] 9.5 En el PR: tamaño del widget antes y después; capturas de la
       página Despacho, del formulario de zona y del Resumen.
+      (Los tamaños quedaron en el PR 91; las capturas no se adjuntaron: lo
+      que muestran se comprobó en navegador y está descrito en el PR.)
 - [x] 9.6 `openspec validate f1b-07-despacho-por-zona --strict`.
-- [ ] 9.7 CI en verde.
+- [x] 9.7 CI en verde.
