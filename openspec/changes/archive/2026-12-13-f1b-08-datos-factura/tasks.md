@@ -73,5 +73,7 @@
 - [ ] 7.5 En el PR: tamaño del widget antes y después; capturas de la
       casilla en la tienda, del paso Datos con los campos, del detalle del
       pedido y de la lista filtrada.
+      (Los tamaños quedaron en el PR 89; las capturas no se adjuntaron: lo
+      que muestran se comprobó en navegador y está descrito en el PR.)
 - [x] 7.6 `openspec validate f1b-08-datos-factura --strict`.
-- [ ] 7.7 CI en verde.
+- [x] 7.7 CI en verde.
