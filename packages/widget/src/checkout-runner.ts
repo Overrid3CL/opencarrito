@@ -6,6 +6,7 @@ import {
   type Effect,
   type MachineEvent,
 } from './checkout-machine'
+import { createComunasLoader, type ComunasLoader } from './comunas'
 import type { EventBus } from './events'
 import type { PublicApiClient } from './http'
 import type { SessionStore } from './session'
@@ -15,6 +16,8 @@ export type CheckoutRunner = {
   getState(): CheckoutState
   subscribe(listener: () => void): () => void
   dispatch(event: MachineEvent): void
+  /** La lista de comunas, que se pide una sola vez por visita. */
+  comunas: ComunasLoader
   destroy(): void
 }
 
@@ -37,6 +40,7 @@ export function createCheckoutRunner(options: {
     pendingOrder: session.order ?? null,
     seen: session.seen,
   })
+  const comunas = createComunasLoader(() => options.client.getComunas())
   const listeners = new Set<() => void>()
   const timers = new Set<ReturnType<typeof setTimeout>>()
   let destroyed = false
@@ -218,6 +222,7 @@ export function createCheckoutRunner(options: {
       return () => listeners.delete(listener)
     },
     dispatch,
+    comunas,
     destroy() {
       destroyed = true
       unsubscribeStore()

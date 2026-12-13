@@ -39,6 +39,25 @@ describe('createClient', () => {
     )
   })
 
+  it('getComunas pide /comunas con la clave y rechaza lo que no es la lista', async () => {
+    const list = { regions: [{ code: 'AP', comunas: [{ code: '15101', name: 'Arica' }] }] }
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify(list) })
+      .mockResolvedValueOnce({ ok: true, status: 200, text: async () => JSON.stringify({ store: {} }) })
+    vi.stubGlobal('fetch', fetchMock)
+    const client = createClient('https://api.example.com', 'pk_test_abcdefghijklmnopqrstuvwx')
+    const good = await client.getComunas()
+    expect(good.ok && good.data).toEqual(list)
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.example.com/api/public/v1/comunas',
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'X-Opencarrito-Key': 'pk_test_abcdefghijklmnopqrstuvwx' }),
+      }),
+    )
+    expect((await client.getComunas()).ok).toBe(false)
+  })
+
   it('incluye Content-Type con cuerpo', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,

@@ -65,10 +65,11 @@ type orderPaidCustomer struct {
 }
 
 type orderPaidAddress struct {
-	Line1  string `json:"line1"`
-	Line2  string `json:"line2"`
-	Comuna string `json:"comuna"`
-	Region string `json:"region"`
+	Line1      string `json:"line1"`
+	Line2      string `json:"line2"`
+	Comuna     string `json:"comuna"`
+	ComunaCode string `json:"comuna_code"`
+	Region     string `json:"region"`
 }
 
 type orderPaidItem struct {
@@ -158,7 +159,7 @@ func buildOrderPaid(o order.Order, items []pricing.PricedLine, p payment.Payment
 	if o.Address != nil {
 		addr = &orderPaidAddress{
 			Line1: o.Address.Line1, Line2: o.Address.Line2,
-			Comuna: o.Address.Comuna, Region: o.Address.Region,
+			Comuna: o.Address.Comuna, ComunaCode: o.Address.ComunaCode, Region: o.Address.Region,
 		}
 	}
 	var coupon *orderPaidCoupon

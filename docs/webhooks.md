@@ -52,6 +52,7 @@ Un pedido de prueba solo avisa al destino de prueba; uno real, al de real.
         "line1": "Av. Siempre Viva 742",
         "line2": "",
         "comuna": "Providencia",
+        "comuna_code": "13123",
         "region": "RM"
       },
       "items": [
@@ -79,7 +80,7 @@ Un pedido de prueba solo avisa al destino de prueba; uno real, al de real.
 | `created_at` / fechas del pedido | RFC 3339 en UTC. |
 | Montos | Enteros en pesos chilenos (sin decimales). |
 | `discount_total` / `coupon` | Con cupón, el descuento en pesos y `{"code": "VERANO10"}`; sin cupón, `0` y `null`. El código es el del cupón al crear el pedido: editarlo después no cambia pedidos ya creados. |
-| `shipping_address` | `null` en retiro en tienda. |
+| `shipping_address` | `null` en retiro en tienda. `comuna` es el nombre oficial de la comuna y `comuna_code` su código territorial de 5 dígitos; `comuna_code` es `""` en los pedidos creados antes de que existiera la lista de comunas. |
 | `phone` / `rut` | `""` si el comprador no los dio. El RUT llega sin puntos y con guion (`12345678-5`). |
 | `items[].options` | Lo elegido en la línea, en el orden de las opciones del producto: `[{"name":"Talla","value":"XL","price_delta":2000}]`. `[]` si el producto no tiene opciones. `unit_price` ya incluye los `price_delta`. |
 | `url` / `image_url` | En pedidos muy grandes (cuerpo > 200 KiB) llegan vacíos. |

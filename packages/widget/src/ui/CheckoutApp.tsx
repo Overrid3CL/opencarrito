@@ -95,6 +95,7 @@ export function CheckoutApp({ runner, onChange }: Props) {
           fieldErrors={checkout.fieldErrors}
           notice={checkout.notice}
           titleRef={titleRef}
+          comunas={runner.comunas}
           onCustomerChange={(customer) => runner?.dispatch({ type: 'SET_CUSTOMER', customer })}
           onShippingChange={(shipping) => runner?.dispatch({ type: 'SET_SHIPPING', shipping })}
           onContinue={() => runner?.dispatch({ type: 'DETAILS_CONTINUE' })}

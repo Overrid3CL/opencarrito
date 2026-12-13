@@ -20,6 +20,7 @@ const (
 // mounted. Paths are fixed in Mount; features only provide handlers.
 type Routes struct {
 	Config        http.HandlerFunc // GET  {Prefix}/config
+	Comunas       http.HandlerFunc // GET  {Prefix}/comunas
 	CreateQuote   http.HandlerFunc // POST {Prefix}/quotes
 	CreateOrder   http.HandlerFunc // POST {Prefix}/orders
 	GetOrder      http.HandlerFunc // GET  {Prefix}/orders/{token}

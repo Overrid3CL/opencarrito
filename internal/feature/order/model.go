@@ -34,7 +34,10 @@ type Address struct {
 	Line1  string `json:"line1"`
 	Line2  string `json:"line2"`
 	Comuna string `json:"comuna"`
-	Region string `json:"region"`
+	// ComunaCode es el Código Único Territorial de la comuna; vacío en los
+	// pedidos anteriores a f1b-09.
+	ComunaCode string `json:"comuna_code"`
+	Region     string `json:"region"`
 }
 
 type Order struct {

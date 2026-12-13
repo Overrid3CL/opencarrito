@@ -8,7 +8,7 @@ import { createClient } from '../http'
 import { createSessionStore } from '../session'
 import { createStore, type Store } from '../store'
 import { App } from './App'
-import { createTestHost } from './test-host'
+import { chooseAddress, createTestHost, withComunas } from './test-host'
 
 options.debounceRendering = (callback) => callback()
 
@@ -133,7 +133,7 @@ describe('Cupón en el Resumen', () => {
   }
 
   async function boot(fetchMock: unknown, session = createSessionStore({ publicKey: TEST_KEY, storage: memoryStorage() })) {
-    vi.stubGlobal('fetch', fetchMock as typeof fetch)
+    vi.stubGlobal('fetch', withComunas(fetchMock as typeof fetch).fetch)
     const events = createEventBus()
     const store = createStore({
       publicKey: TEST_KEY,
@@ -167,8 +167,7 @@ describe('Cupón en el Resumen', () => {
     fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
     fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
     fireEvent.input(screen.getByLabelText('Dirección'), { target: { value: 'Av. Siempre Viva 742' } })
-    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
-    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    await chooseAddress('RM', 'Ñuñoa')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => screen.getByRole('button', { name: 'Pagar $29.970' }))
   }

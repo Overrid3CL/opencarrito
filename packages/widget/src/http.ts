@@ -1,4 +1,5 @@
 import type {
+  Comunas,
   Config,
   CreateOrderRequest,
   CreatedOrder,
@@ -96,6 +97,14 @@ export function createClient(apiUrl: string, publicKey: string) {
   return {
     getConfig(): Promise<ApiResult<Config>> {
       return request<Config>(apiUrl, publicKey, '/api/public/v1/config')
+    },
+    async getComunas(): Promise<ApiResult<Comunas>> {
+      const result = await request<Comunas>(apiUrl, publicKey, '/api/public/v1/comunas')
+      // Una respuesta que no es la lista (un proxy, una versión vieja) cuenta como fallo de carga.
+      if (result.ok && !Array.isArray(result.data?.regions)) {
+        return { ok: false, error: { kind: 'network' } }
+      }
+      return result
     },
     createQuote(body: QuoteRequest): Promise<ApiResult<Quote>> {
       return request<Quote>(apiUrl, publicKey, '/api/public/v1/quotes', {

@@ -10,7 +10,7 @@ import { createClient } from '../http'
 import { createSessionStore } from '../session'
 import { createStore, type Store } from '../store'
 import { App } from './App'
-import { createTestHost } from './test-host'
+import { chooseAddress, createTestHost, withComunas } from './test-host'
 
 options.debounceRendering = (callback) => callback()
 
@@ -87,7 +87,7 @@ describe('Opciones de producto', () => {
   })
 
   function boot(fetchImpl?: typeof fetch) {
-    if (fetchImpl) vi.stubGlobal('fetch', fetchImpl)
+    if (fetchImpl) vi.stubGlobal('fetch', withComunas(fetchImpl).fetch)
     const events = createEventBus()
     const store = createStore({
       publicKey: TEST_KEY,
@@ -248,8 +248,7 @@ describe('Opciones de producto', () => {
       fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
       fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
       fireEvent.input(screen.getByLabelText('Dirección'), { target: { value: 'Av. 1' } })
-      fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
-      fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+      await chooseAddress('RM', 'Ñuñoa')
       fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
       return harness
     }
