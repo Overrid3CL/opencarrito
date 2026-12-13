@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   EMPTY_ORDERS_MESSAGE,
   FULFILLMENT_LABELS,
+  INVOICE_BADGE_LABEL,
+  INVOICE_CARD_TITLE,
+  INVOICE_FILTER_LABELS,
   NO_PAYMENTS_MESSAGE,
   ORDER_STATUS_LABELS,
   PAYMENT_STATUS_LABELS,
@@ -10,6 +13,7 @@ import {
   STORE_SETTINGS_LABEL,
   TEST_MODE_NOTICE,
   TEST_ORDER_NOTICE,
+  formatRut,
   fulfillmentActionLabel,
   fulfillmentLabel,
   orderStatusLabel,
@@ -112,5 +116,28 @@ describe('etiquetas de entrega y bitácora', () => {
     expect(paymentEventKindLabel('created')).toBe('Creado')
     expect(paymentEventKindLabel('transition')).toBe('Cambio de estado')
     expect(paymentSourceLabel('return')).toBe('Vuelta del comprador')
+  })
+})
+
+describe('datos de factura', () => {
+  it('formatRut escribe el RUT normalizado con puntos y guion', () => {
+    expect(formatRut('77777777-7')).toBe('77.777.777-7')
+    expect(formatRut('12345678-5')).toBe('12.345.678-5')
+    expect(formatRut('1234567-4')).toBe('1.234.567-4')
+    expect(formatRut('10000013-k')).toBe('10.000.013-K')
+    expect(formatRut('1-9')).toBe('1-9')
+  })
+
+  it('formatRut deja igual lo que no es un RUT normalizado', () => {
+    expect(formatRut('')).toBe('')
+    expect(formatRut('77.777.777-7')).toBe('77.777.777-7')
+    expect(formatRut('sin guion')).toBe('sin guion')
+    expect(formatRut('123456789-0')).toBe('123456789-0')
+  })
+
+  it('los textos de la tarjeta, la etiqueta y el filtro son los del diseño', () => {
+    expect(INVOICE_CARD_TITLE).toBe('Datos de factura')
+    expect(INVOICE_BADGE_LABEL).toBe('Factura')
+    expect(INVOICE_FILTER_LABELS.invoice).toBe('Con factura')
   })
 })

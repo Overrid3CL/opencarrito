@@ -74,6 +74,7 @@
 215 assistant_usages
 230 outbound_messages
 300 stores
+370 store_invoice
 310 catalog
 355 catalog_options
 360 coupons
@@ -82,6 +83,7 @@
 350 order_discount
 356 order_item_options
 361 order_coupon
+371 order_invoice
 330 payments
 335 gateway_configs
 345 webhook_endpoints

@@ -146,3 +146,42 @@ func TestLaClaveDecideElModo_ModoSegunLaClave(t *testing.T) {
 		t.Fatalf("test livemode=%v live livemode=%v", testBody.Livemode, liveBody.Livemode)
 	}
 }
+
+func invoiceEnabledOf(t *testing.T, raw []byte) (value any, present bool, shape string) {
+	t.Helper()
+	var body map[string]any
+	if err := json.Unmarshal(raw, &body); err != nil {
+		t.Fatal(err)
+	}
+	inv, ok := body["invoice"].(map[string]any)
+	if !ok {
+		return nil, false, ""
+	}
+	b, _ := json.Marshal(inv)
+	return inv["enabled"], true, string(b)
+}
+
+// Escenarios «Tienda que no factura» y «Tienda que factura» de specs/api-publica.
+func TestConfiguracionPublica_InformaSiLaTiendaOfreceFactura(t *testing.T) {
+	ready := openReadyStore(t, "Poleras Ñuñoa")
+	ctx, sc := ready.ctx()
+	h := mount(t, ready.svc, config.Config{PublicAPIRateLimitPerMin: 1000}, Routes{})
+
+	rec := do(h, http.MethodGet, Prefix+"/config", ready.testKey, "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d body %s", rec.Code, rec.Body.String())
+	}
+	if v, present, shape := invoiceEnabledOf(t, rec.Body.Bytes()); !present || v != false || shape != `{"enabled":false}` {
+		t.Fatalf("tienda que no factura: invoice = %s (presente %v)", shape, present)
+	}
+
+	if _, err := ready.svc.Update(ctx, sc, store.UpdateInput{
+		PublicName: "Poleras Ñuñoa", DeliveryEnabled: true, ShippingFlatCost: "0", InvoiceEnabled: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rec = do(h, http.MethodGet, Prefix+"/config", ready.testKey, "", nil)
+	if v, present, shape := invoiceEnabledOf(t, rec.Body.Bytes()); !present || v != true || shape != `{"enabled":true}` {
+		t.Fatalf("tienda que factura: invoice = %s (presente %v)", shape, present)
+	}
+}

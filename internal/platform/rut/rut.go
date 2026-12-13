@@ -47,6 +47,28 @@ func Valid(input string) bool {
 	return err == nil
 }
 
+// Format escribe un RUT ya normalizado («12345678-5») con puntos y guion
+// («12.345.678-5»). Si el texto no tiene la forma normalizada lo devuelve igual.
+func Format(normalized string) string {
+	body, dv, ok := strings.Cut(normalized, "-")
+	if !ok || body == "" || dv == "" {
+		return normalized
+	}
+	for _, c := range body {
+		if !isDigit(c) {
+			return normalized
+		}
+	}
+	var out strings.Builder
+	for i, c := range body {
+		if i > 0 && (len(body)-i)%3 == 0 {
+			out.WriteByte('.')
+		}
+		out.WriteRune(c)
+	}
+	return out.String() + "-" + dv
+}
+
 func removeFormatting(s string) string {
 	var result strings.Builder
 	for _, c := range s {

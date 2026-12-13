@@ -7,6 +7,7 @@ import type {
   RequestItem,
 } from './api-types'
 import type { Cart, Line } from './cart'
+import { invoiceRequest, validateInvoice, type InvoiceForm } from './invoice'
 import { isRegionCode } from './regions'
 import { normalizeRut } from './rut'
 
@@ -21,7 +22,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_PATTERN = /^\+?[0-9]{8,15}$/
 const ORDER_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
 
-export function validateCheckout(customer: Customer, shipping: Shipping): FieldErrors {
+export function validateCheckout(
+  customer: Customer,
+  shipping: Shipping,
+  invoice?: InvoiceForm,
+): FieldErrors {
   const errors: FieldErrors = {}
   const email = customer.email.trim()
   if (!email) errors['customer.email'] = 'El correo es obligatorio'
@@ -60,6 +65,8 @@ export function validateCheckout(customer: Customer, shipping: Shipping): FieldE
     }
   }
 
+  if (invoice) Object.assign(errors, validateInvoice(invoice))
+
   return errors
 }
 
@@ -82,6 +89,7 @@ export function buildOrderRequest(
   shipping: Shipping,
   total: number,
   coupon = '',
+  invoice?: InvoiceForm,
 ): CreateOrderRequest {
   const body: CreateOrderRequest = {
     items: requestItems(cart),
@@ -93,6 +101,8 @@ export function buildOrderRequest(
     expected_total: total,
   }
   if (coupon !== '') body.coupon = coupon
+  const invoiceBody = invoiceRequest(invoice)
+  if (invoiceBody) body.invoice = invoiceBody
 
   const phone = customer.phone.replace(/\s+/g, '')
   if (phone !== '') body.customer.phone = phone
@@ -119,7 +129,9 @@ export function orderFingerprint(
   customer: Customer,
   shipping: Shipping,
   coupon = '',
+  invoice?: InvoiceForm,
 ): string {
+  const invoiceBody = invoiceRequest(invoice)
   const payload = {
     items: requestItems(cart),
     customer: {
@@ -140,6 +152,8 @@ export function orderFingerprint(
           },
     // Sin cupón la huella queda como siempre; con cupón un pedido pendiente sin él no se reutiliza.
     ...(coupon !== '' && { coupon }),
+    // Igual con la factura: sin ella la huella no cambia; con ella, cambiar un dato crea un pedido nuevo.
+    ...(invoiceBody && { invoice: invoiceBody }),
   }
   return JSON.stringify(payload)
 }

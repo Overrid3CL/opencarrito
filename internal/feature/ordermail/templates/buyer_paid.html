@@ -49,6 +49,7 @@
 {{if .Instructions}}<p style="margin:0 0 16px;">{{.Instructions}}</p>{{end}}
 {{else}}<p style="margin:0 0 4px;">{{.Address}}</p>
 {{if .RegionName}}<p style="margin:0 0 16px;">{{.RegionName}}</p>{{end}}
+{{end}}{{if .Invoice}}<p style="margin:0 0 16px;">Pediste factura a nombre de {{.Invoice.BusinessName}} (RUT {{.Invoice.RUT}}).</p>
 {{end}}<p style="margin:24px 0 0;color:#57534e;">{{.StoreName}}</p>
 </td>
 </tr>

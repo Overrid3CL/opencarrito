@@ -98,6 +98,8 @@ export function CheckoutApp({ runner, onChange }: Props) {
           comunas={runner.comunas}
           onCustomerChange={(customer) => runner?.dispatch({ type: 'SET_CUSTOMER', customer })}
           onShippingChange={(shipping) => runner?.dispatch({ type: 'SET_SHIPPING', shipping })}
+          invoice={checkout.invoice}
+          onInvoiceChange={(invoice) => runner?.dispatch({ type: 'SET_INVOICE', invoice })}
           onContinue={() => runner?.dispatch({ type: 'DETAILS_CONTINUE' })}
           onBack={() => runner?.dispatch({ type: 'BACK_TO_CART' })}
         />

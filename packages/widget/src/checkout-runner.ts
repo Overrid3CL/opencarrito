@@ -1,4 +1,4 @@
-import type { Cart } from '@opencarrito/core'
+import { EMPTY_INVOICE, type Cart } from '@opencarrito/core'
 import {
   initialCheckoutState,
   reduce,
@@ -37,6 +37,7 @@ export function createCheckoutRunner(options: {
     shipping: session.shipping,
     gatewayId: session.gatewayId ?? null,
     coupon: session.coupon,
+    invoice: session.invoice,
     pendingOrder: session.order ?? null,
     seen: session.seen,
   })
@@ -60,6 +61,7 @@ export function createCheckoutRunner(options: {
       shipping: next.shipping,
       gatewayId: next.gatewayId ?? undefined,
       coupon: next.coupon || undefined,
+      invoice: next.invoice === EMPTY_INVOICE ? undefined : next.invoice,
       order: next.pendingOrder ?? undefined,
       seen: next.seen,
     })

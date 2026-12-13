@@ -107,6 +107,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		ShippingFlatCost:   r.PostFormValue("shipping_flat_cost"),
 		PickupEnabled:      formBool(r.PostFormValue("pickup_enabled")),
 		PickupInstructions: r.PostFormValue("pickup_instructions"),
+		InvoiceEnabled:     formBool(r.PostFormValue("invoice_enabled")),
 	}
 	if _, err := h.svc.Update(r.Context(), sc, in); err != nil {
 		if fields := FieldErrors(err); fields != nil {

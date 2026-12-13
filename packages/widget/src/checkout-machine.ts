@@ -1,4 +1,5 @@
 import {
+  EMPTY_INVOICE,
   applyCartProblems,
   applyPreview,
   buildOrderRequest,
@@ -14,6 +15,7 @@ import {
   type Customer,
   type ErrorBody,
   type FieldErrors,
+  type InvoiceForm,
   type Order,
   type OrderPreview,
   type PaymentSession,
@@ -52,6 +54,8 @@ export type CheckoutState = {
   gatewayId: string | null
   /** Código de cupón aplicado o en prueba (ya normalizado); vacío si no hay. */
   coupon: string
+  /** Lo que el comprador escribió en «Necesito factura». Solo viaja si la tienda la ofrece y la casilla está marcada. */
+  invoice: InvoiceForm
   /** Por qué el último código no se aplicó. */
   couponNote: string | null
   fieldErrors: FieldErrors
@@ -69,7 +73,12 @@ export type CheckoutState = {
   seen: string[]
   panelOpen: boolean
   returnUrl: string
-  reloadConfigReason: 'shipping_method_unavailable' | 'gateway_unavailable' | 'retry' | null
+  reloadConfigReason:
+    | 'shipping_method_unavailable'
+    | 'gateway_unavailable'
+    | 'invoice_unavailable'
+    | 'retry'
+    | null
 }
 
 export type Effect =
@@ -101,6 +110,7 @@ export type MachineEvent =
   | { type: 'SET_SHIPPING'; shipping: Shipping }
   | { type: 'SET_GATEWAY'; gatewayId: string }
   | { type: 'SET_COUPON'; code: string }
+  | { type: 'SET_INVOICE'; invoice: InvoiceForm }
   | { type: 'DETAILS_CONTINUE' }
   | { type: 'BACK_TO_CART' }
   | { type: 'BACK_TO_DETAILS' }
@@ -128,6 +138,7 @@ export function initialCheckoutState(input: {
   shipping?: Shipping
   gatewayId?: string | null
   coupon?: string
+  invoice?: InvoiceForm
   pendingOrder?: PendingOrder | null
   seen?: string[]
   config?: Config | null
@@ -141,6 +152,7 @@ export function initialCheckoutState(input: {
       input.shipping ?? { method: 'delivery', line1: '', line2: '', comuna: '', region: '' },
     gatewayId: input.gatewayId ?? null,
     coupon: input.coupon ?? '',
+    invoice: input.invoice ?? EMPTY_INVOICE,
     couponNote: null,
     fieldErrors: {},
     notice: null,
@@ -203,11 +215,17 @@ function enterReview(
     quoteFingerprint: fingerprint,
     quoteStatus: reuse ? 'ready' : 'loading',
     quote: reuse ? state.quote : null,
-    notice: reuse ? (extras.notice ?? state.notice) : null,
+    // `notice: null` en extras borra el aviso; solo sin la clave se conserva el que había.
+    notice: reuse ? ('notice' in extras ? (extras.notice ?? null) : state.notice) : null,
   }
   const effects: Effect[] = [...extraEffects, { type: 'focusTitle' }]
   if (!reuse) effects.unshift({ type: 'createQuote', body: quoteRequest(state.cart, method, state.coupon) })
   return ok(next, effects)
+}
+
+/** Los datos de factura que viajan: solo si la tienda ofrece factura; con la casilla desmarcada no hay `invoice`. */
+function activeInvoice(state: CheckoutState): InvoiceForm | undefined {
+  return state.config?.invoice?.enabled ? state.invoice : undefined
 }
 
 function ok(state: CheckoutState, effects: Effect[] = []) {
@@ -268,7 +286,14 @@ function beginDetails(state: CheckoutState, config: Config, notice: string | nul
 }
 
 function createOrderEffects(state: CheckoutState, total: number) {
-  const body = buildOrderRequest(state.cart, state.customer, state.shipping, total, state.coupon)
+  const body = buildOrderRequest(
+    state.cart,
+    state.customer,
+    state.shipping,
+    total,
+    state.coupon,
+    activeInvoice(state),
+  )
   return ok(
     {
       ...state,
@@ -331,6 +356,9 @@ export function reduce(
     case 'SET_GATEWAY':
       return ok({ ...state, gatewayId: event.gatewayId })
 
+    case 'SET_INVOICE':
+      return ok({ ...state, invoice: event.invoice })
+
     case 'SET_COUPON': {
       if (state.step !== 'review') return ok(state)
       const coupon = event.code.trim().toUpperCase()
@@ -365,6 +393,14 @@ export function reduce(
           state,
           event.config,
           'Ese método de entrega ya no está disponible. Elige otro.',
+        )
+      }
+      if (state.reloadConfigReason === 'invoice_unavailable') {
+        // La tienda dejó de ofrecer factura: se vuelve a Datos sin la casilla y sin los datos de factura.
+        return beginDetails(
+          { ...state, invoice: { ...state.invoice, requested: false } },
+          event.config,
+          es.invoiceUnavailable,
         )
       }
       if (state.reloadConfigReason === 'gateway_unavailable') {
@@ -435,7 +471,7 @@ export function reduce(
     case 'DETAILS_CONTINUE': {
       if (state.step !== 'details') return ok(state)
       if (!isComplete(state.cart)) return ok({ ...state, step: 'cart', notice: null }, [{ type: 'focusTitle' }])
-      const errors = validateCheckout(state.customer, state.shipping)
+      const errors = validateCheckout(state.customer, state.shipping, activeInvoice(state))
       if (Object.keys(errors).length > 0) return ok({ ...state, fieldErrors: errors })
       return enterReview(
         {
@@ -468,7 +504,13 @@ export function reduce(
         paymentInProgressRetries: 0,
         notice: null,
       }
-      const fingerprint = orderFingerprint(next.cart, next.customer, next.shipping, next.coupon)
+      const fingerprint = orderFingerprint(
+        next.cart,
+        next.customer,
+        next.shipping,
+        next.coupon,
+        activeInvoice(next),
+      )
       if (next.pendingOrder && next.pendingOrder.fingerprint === fingerprint) {
         return createPaymentEffects(next)
       }
@@ -554,7 +596,13 @@ export function reduce(
 
     case 'ORDER_CREATED': {
       if (state.step !== 'submitting') return ok(state)
-      const fingerprint = orderFingerprint(state.cart, state.customer, state.shipping, state.coupon)
+      const fingerprint = orderFingerprint(
+        state.cart,
+        state.customer,
+        state.shipping,
+        state.coupon,
+        activeInvoice(state),
+      )
       const pendingOrder: PendingOrder = {
         token: event.order.token,
         number: event.order.number,
@@ -740,6 +788,13 @@ function handleOrderFailed(state: CheckoutState, error: ApiError) {
         [{ type: 'focusTitle' }],
       )
     case 'validation_failed':
+      // La tienda dejó de ofrecer factura mientras el comprador estaba aquí: se recarga la configuración.
+      if (body.fields && 'invoice' in body.fields) {
+        return ok(
+          { ...state, step: 'loading-config', reloadConfigReason: 'invoice_unavailable' },
+          [{ type: 'fetchConfig' }],
+        )
+      }
       return ok(
         {
           ...state,

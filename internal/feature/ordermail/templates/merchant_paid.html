@@ -53,7 +53,13 @@
 {{if .Instructions}}<p style="margin:0 0 16px;">{{.Instructions}}</p>{{end}}
 {{else}}<p style="margin:0 0 4px;">{{.Address}}</p>
 {{if .RegionName}}<p style="margin:0 0 16px;">{{.RegionName}}</p>{{end}}
-{{end}}<p style="margin:16px 0 0;"><a href="{{.PanelURL}}" style="color:#9a3412;">Ver el pedido en el panel</a></p>
+{{end}}{{if .Invoice}}<p style="margin:16px 0 8px;font-weight:bold;">Datos de factura</p>
+<p style="margin:0 0 4px;">Razón social: {{.Invoice.BusinessName}}</p>
+<p style="margin:0 0 4px;">RUT: {{.Invoice.RUT}}</p>
+<p style="margin:0 0 4px;">Giro: {{.Invoice.Activity}}</p>
+<p style="margin:0 0 4px;">Dirección: {{.Invoice.Address}}</p>
+{{if .Invoice.RegionName}}<p style="margin:0 0 4px;">Región: {{.Invoice.RegionName}}</p>
+{{end}}{{end}}<p style="margin:16px 0 0;"><a href="{{.PanelURL}}" style="color:#9a3412;">Ver el pedido en el panel</a></p>
 </td>
 </tr>
 </table>

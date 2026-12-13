@@ -33,6 +33,7 @@ type createBody struct {
 	Shipping      shippingBody    `json:"shipping"`
 	ExpectedTotal *amount.Minor   `json:"expected_total"`
 	Coupon        json.RawMessage `json:"coupon"`
+	Invoice       *invoiceBody    `json:"invoice"`
 }
 
 type quoteBody struct {
@@ -174,6 +175,7 @@ func parseCreate(r *http.Request) (CreateInput, map[string]string, error) {
 	if !couponOK {
 		fields["coupon"] = couponShapeMessage
 	}
+	invoice := parseInvoice(body.Invoice, fields)
 	if len(fields) > 0 {
 		return CreateInput{}, fields, nil
 	}
@@ -184,6 +186,7 @@ func parseCreate(r *http.Request) (CreateInput, map[string]string, error) {
 		Address:        addr,
 		ExpectedTotal:  *body.ExpectedTotal,
 		Coupon:         couponCode,
+		Invoice:        invoice,
 	}, nil, nil
 }
 

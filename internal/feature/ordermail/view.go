@@ -8,6 +8,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 	"github.com/Overrid3CL/opencarrito/internal/platform/regioncl"
+	"github.com/Overrid3CL/opencarrito/internal/platform/rut"
 )
 
 // lineView es una fila de la tabla del correo. Las plantillas no ven el dominio.
@@ -16,6 +17,15 @@ type lineView struct {
 	Options  string // «Talla: XL · Estampado: Con estampado»; vacío sin opciones
 	Quantity int
 	Total    amount.Minor
+}
+
+// invoiceView son los datos de factura ya resueltos para las plantillas.
+type invoiceView struct {
+	BusinessName string
+	RUT          string // con puntos y guion: 77.777.777-7
+	Activity     string
+	Address      string // «Av. Providencia 1234, Providencia»
+	RegionName   string
 }
 
 // view es el dato que reciben las plantillas. Solo campos ya resueltos.
@@ -44,6 +54,7 @@ type view struct {
 	TrackingURL     string
 	CancelReason    string
 	WasPaid         bool
+	Invoice         *invoiceView // nil si el pedido no pidió factura
 }
 
 func buildView(st store.Store, o order.Order, panelURL string) view {
@@ -73,6 +84,16 @@ func buildView(st store.Store, o order.Order, panelURL string) view {
 		TrackingURL:     strings.TrimSpace(o.TrackingURL),
 		CancelReason:    strings.TrimSpace(o.CancelReason),
 	}
+	if o.Invoice != nil {
+		street, region := formatInvoiceAddress(o.Invoice.Address)
+		v.Invoice = &invoiceView{
+			BusinessName: o.Invoice.BusinessName,
+			RUT:          rut.Format(o.Invoice.RUT),
+			Activity:     o.Invoice.Activity,
+			Address:      street,
+			RegionName:   region,
+		}
+	}
 	if v.Pickup {
 		v.Instructions = st.PickupInstructions
 		return v
@@ -97,6 +118,10 @@ func formatAddress(a *order.Address) (street, region string) {
 		region = strings.TrimSpace(a.Region)
 	}
 	return strings.Join(parts, ", "), region
+}
+
+func formatInvoiceAddress(a order.InvoiceAddress) (street, region string) {
+	return formatAddress(&order.Address{Line1: a.Line1, Comuna: a.Comuna, Region: a.Region})
 }
 
 // optionsText junta lo elegido en una línea. El escapado lo hace html/template.

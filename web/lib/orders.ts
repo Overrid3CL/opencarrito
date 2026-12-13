@@ -56,6 +56,13 @@ export const PAYMENT_SOURCE_LABELS = {
   job: 'Revisión automática',
 } as const
 
+export const INVOICE_CARD_TITLE = 'Datos de factura'
+export const INVOICE_BADGE_LABEL = 'Factura'
+export const INVOICE_FILTER_LABELS = {
+  all: 'Todos',
+  invoice: 'Con factura',
+} as const
+
 export const TEST_MODE_NOTICE = 'Estos pedidos son de prueba. No son ventas reales.'
 export const TEST_ORDER_NOTICE = 'Este pedido es de prueba. No es una venta real.'
 export const NO_PAYMENTS_MESSAGE = 'El comprador aún no inició un pago.'
@@ -63,6 +70,14 @@ export const EMPTY_ORDERS_MESSAGE =
   'Todavía no hay pedidos en este modo. Instala el widget en tu sitio para empezar a vender. Las claves y los dominios permitidos están en Configuración → Tienda.'
 export const STORE_SETTINGS_HREF = '/settings/store'
 export const STORE_SETTINGS_LABEL = 'Configuración → Tienda'
+
+/** Un RUT normalizado («77777777-7») con puntos y guion («77.777.777-7»). Lo que no tiene esa forma queda igual. */
+export function formatRut(normalized: string): string {
+  const match = /^(\d{1,8})-([0-9Kk])$/.exec(normalized)
+  if (!match) return normalized
+  const body = match[1].replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return `${body}-${match[2].toUpperCase()}`
+}
 
 function fromMap(map: Record<string, string>, key: string): string {
   return Object.hasOwn(map, key) ? map[key] : key

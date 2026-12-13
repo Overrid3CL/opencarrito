@@ -78,3 +78,31 @@ func TestNormalize(t *testing.T) {
 		})
 	}
 }
+
+func TestFormat(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{"77777777-7", "77.777.777-7"},
+		{"12345678-5", "12.345.678-5"},
+		{"1234567-4", "1.234.567-4"},
+		{"10000013-K", "10.000.013-K"},
+		{"1-9", "1-9"},
+		{"", ""},
+		{"sin guion", "sin guion"},
+		{"12a45-5", "12a45-5"},
+	}
+	for _, tt := range tests {
+		if got := Format(tt.in); got != tt.want {
+			t.Errorf("Format(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestFormat_RoundTripConNormalize(t *testing.T) {
+	n, err := Normalize("77.777.777-7")
+	if err != nil {
+		t.Fatalf("el RUT del ejemplo debe ser válido: %v", err)
+	}
+	if got := Format(n); got != "77.777.777-7" {
+		t.Fatalf("Format(%q) = %q", n, got)
+	}
+}

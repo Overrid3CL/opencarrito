@@ -34,4 +34,27 @@ test.describe('Configuración', () => {
     // Tax name appears in a saved row input (saved rows have no placeholder attribute)
     await expect(page.locator('input[name="name"]:not([placeholder])').last()).toHaveValue(taxName)
   })
+
+  // Escenario «Activar la opción en la tienda» de la factura.
+  test('la tienda no ofrece factura por defecto; activarla se guarda y se mantiene al volver', async ({ page }) => {
+    await setupOrg(page)
+
+    await page.goto('/settings/store')
+    const option = page.getByRole('checkbox', { name: 'Ofrecer factura en el checkout' })
+    await expect(option).not.toBeChecked()
+
+    await option.check()
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.waitForLoadState('networkidle')
+
+    await page.goto('/settings/store')
+    await expect(page.getByRole('checkbox', { name: 'Ofrecer factura en el checkout' })).toBeChecked()
+
+    // Y se puede volver a apagar.
+    await page.getByRole('checkbox', { name: 'Ofrecer factura en el checkout' }).uncheck()
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.waitForLoadState('networkidle')
+    await page.goto('/settings/store')
+    await expect(page.getByRole('checkbox', { name: 'Ofrecer factura en el checkout' })).not.toBeChecked()
+  })
 })

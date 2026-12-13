@@ -13,6 +13,7 @@ type storeDTO struct {
 	ShippingFlatCost   int64  `json:"shippingFlatCost"`
 	PickupEnabled      bool   `json:"pickupEnabled"`
 	PickupInstructions string `json:"pickupInstructions"`
+	InvoiceEnabled     bool   `json:"invoiceEnabled"`
 }
 
 type domainDTO struct {
@@ -28,6 +29,7 @@ func toStoreDTO(s Store) storeDTO {
 		ShippingFlatCost:   int64(s.ShippingFlatCost),
 		PickupEnabled:      s.PickupEnabled,
 		PickupInstructions: s.PickupInstructions,
+		InvoiceEnabled:     s.InvoiceEnabled,
 	}
 }
 

@@ -17,6 +17,7 @@ type ListFilter struct {
 	Status      string // "" = todos
 	Fulfillment string // "", "unfulfilled", "fulfilled"
 	NeedsReview bool   // true = solo marcados
+	Invoice     bool   // true = solo los que pidieron factura
 	Query       string
 	Page        int
 	PerPage     int
@@ -34,6 +35,7 @@ type ListRow struct {
 	CreatedAt         time.Time
 	FulfillmentStatus string
 	ShippingMethod    string
+	HasInvoice        bool
 }
 
 // List devuelve los pedidos de una organización, del más reciente al más antiguo.

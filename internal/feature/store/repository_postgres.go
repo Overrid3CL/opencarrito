@@ -25,7 +25,7 @@ var _ Repository = (*PostgresRepository)(nil)
 func (r *PostgresRepository) Get(ctx context.Context, orgID string) (Store, error) {
 	row := r.db.QueryRowContext(ctx, `
 		SELECT org_id, public_name, notification_email, currency, delivery_enabled,
-		       shipping_flat_cost, pickup_enabled, pickup_instructions, created_at, updated_at
+		       shipping_flat_cost, pickup_enabled, pickup_instructions, invoice_enabled, created_at, updated_at
 		FROM stores
 		WHERE org_id = $1`, orgID)
 	return scanStore(row)
@@ -54,7 +54,7 @@ func (r *PostgresRepository) Ensure(ctx context.Context, orgID string, now time.
 
 	st, err := scanStore(tx.QueryRowContext(ctx, `
 		SELECT org_id, public_name, notification_email, currency, delivery_enabled,
-		       shipping_flat_cost, pickup_enabled, pickup_instructions, created_at, updated_at
+		       shipping_flat_cost, pickup_enabled, pickup_instructions, invoice_enabled, created_at, updated_at
 		FROM stores
 		WHERE org_id = $1`, orgID))
 	if errors.Is(err, ErrNotFound) {
@@ -90,10 +90,11 @@ func (r *PostgresRepository) Update(ctx context.Context, s Store) error {
 		    shipping_flat_cost = $5,
 		    pickup_enabled = $6,
 		    pickup_instructions = $7,
-		    updated_at = $8
+		    invoice_enabled = $8,
+		    updated_at = $9
 		WHERE org_id = $1`,
 		s.OrgID, s.PublicName, s.NotificationEmail, s.DeliveryEnabled, int64(s.ShippingFlatCost),
-		s.PickupEnabled, s.PickupInstructions, s.UpdatedAt.UTC())
+		s.PickupEnabled, s.PickupInstructions, s.InvoiceEnabled, s.UpdatedAt.UTC())
 	if err != nil {
 		return err
 	}
@@ -251,7 +252,7 @@ func scanStore(row scanner) (Store, error) {
 	var s Store
 	var cost int64
 	err := row.Scan(&s.OrgID, &s.PublicName, &s.NotificationEmail, &s.Currency,
-		&s.DeliveryEnabled, &cost, &s.PickupEnabled, &s.PickupInstructions,
+		&s.DeliveryEnabled, &cost, &s.PickupEnabled, &s.PickupInstructions, &s.InvoiceEnabled,
 		&s.CreatedAt, &s.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Store{}, ErrNotFound

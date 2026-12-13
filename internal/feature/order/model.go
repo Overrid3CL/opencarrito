@@ -70,6 +70,8 @@ type Order struct {
 	// descuento está en Totals.DiscountTotal.
 	CouponID   string
 	CouponCode string
+	// Invoice son los datos de factura; nil si el comprador no la pidió.
+	Invoice *Invoice
 }
 
 // Payable dice si ahora se puede iniciar un pago.
@@ -85,6 +87,8 @@ type CreateInput struct {
 	Address        *Address
 	ExpectedTotal  amount.Minor
 	Coupon         *string // código normalizado; nil si no se envió
+	// Invoice son los datos de factura ya validados; nil si no la pidió.
+	Invoice *Invoice
 }
 
 // QuoteInput es una cotización ya validada en formato.
