@@ -39,8 +39,10 @@ cotización (`f1b-07`, que es quien la necesita); comunas en la factura
   `shipping.address.comuna` debe ser una comuna de la región.
 - **Base de datos**: sin migraciones (la dirección ya se guarda como JSON).
   Rango reservado: 375–379.
-- **Datos de referencia**: la lista de comunas se toma de una fuente oficial
-  pública, citada con fecha en el archivo (ADR-0011).
+- **Datos de referencia**: la lista de comunas se toma de un repositorio
+  público con licencia MIT, citado con commit y fecha en el archivo. Es una
+  excepción anotada en el ADR-0011: las fuentes oficiales no se pudieron
+  alcanzar.
 - **Widget**: selector de comuna; una petición más (la lista) en el paso
   Datos.
 - **Cuerpo del webhook**: `shipping_address.comuna_code`.

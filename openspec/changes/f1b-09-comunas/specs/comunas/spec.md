@@ -8,7 +8,7 @@ La lista oficial de comunas de Chile, con su código territorial y su región, p
 
 ### Requirement: Lista oficial de comunas
 
-El sistema MUST ofrecer las 346 comunas de Chile, cada una con su Código Único Territorial de 5 dígitos, su nombre oficial y el código de su región, tomadas de una fuente oficial pública citada con su fecha de consulta en el archivo de datos.
+El sistema MUST ofrecer las 346 comunas de Chile, cada una con su Código Único Territorial de 5 dígitos, su nombre oficial y el código de su región, tomadas de una fuente pública citada, con su fecha de consulta, en el archivo de datos.
 
 #### Scenario: Cantidad y códigos
 

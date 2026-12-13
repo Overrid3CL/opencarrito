@@ -13,14 +13,14 @@
 
 ## 1. Comunas
 
-- [ ] 1.1 Obtener la lista de una fuente oficial pública y anotar en el
-      archivo la fuente, la URL y la fecha. Si no se puede alcanzar ninguna,
-      detenerse y avisar. No copiar la lista de otro repositorio o paquete.
+- [ ] 1.1 Usar la lista que entrega el arquitecto (ver «Origen de los
+      datos» en el diseño) y anotar en el archivo el repositorio de origen,
+      el commit, la licencia y la fecha de consulta. No descargar nada ni
+      copiar código de ese repositorio.
 - [ ] 1.2 `internal/platform/comunacl` con las funciones del diseño.
 - [ ] 1.3 Pruebas del diseño (cantidad, códigos, regiones, nombres plegados
       únicos por región, cantidad por región). Si una cantidad por región no
-      coincide con la fuente, vale la fuente: se corrige la prueba y se
-      informa en el PR.
+      coincide con la lista entregada, detenerse y avisar.
 - [ ] 1.4 Pruebas de `Find` y `Fold`: cada escenario de «Búsqueda tolerante
       por nombre».
 - [ ] 1.5 Ruta `GET /api/public/v1/comunas`, con su prueba y en el contrato.
@@ -63,7 +63,7 @@
 - [ ] 6.2 `bun run lint:packages && bun run test:packages && bun run build:packages`.
 - [ ] 6.3 `cd web && bun run lint && bunx tsc -b && bun run test && bun run build`.
 - [ ] 6.4 E2E del panel y de la tienda de ejemplo.
-- [ ] 6.5 En el PR: fuente y fecha de la lista de comunas; tamaño del
+- [ ] 6.5 En el PR: origen, commit y fecha de la lista de comunas; tamaño del
       widget antes y después; captura del paso Datos con el selector.
 - [ ] 6.6 `openspec validate f1b-09-comunas --strict`.
 - [ ] 6.7 CI en verde.
