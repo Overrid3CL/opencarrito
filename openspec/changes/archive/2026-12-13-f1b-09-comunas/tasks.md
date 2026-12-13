@@ -65,5 +65,8 @@
 - [x] 6.4 E2E del panel y de la tienda de ejemplo.
 - [ ] 6.5 En el PR: origen, commit y fecha de la lista de comunas; tamaño del
       widget antes y después; captura del paso Datos con el selector.
+      (Origen, commit, fecha y tamaños quedaron en el PR 87; la captura no
+      se adjuntó: el selector se comprobó en navegador y el resultado está
+      descrito en el PR.)
 - [x] 6.6 `openspec validate f1b-09-comunas --strict`.
-- [ ] 6.7 CI en verde.
+- [x] 6.7 CI en verde.
