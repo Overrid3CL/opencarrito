@@ -110,6 +110,9 @@ paths:
                   quantity: 2
               shipping:
                 method: delivery
+                address:
+                  region: RM
+                  comuna: Providencia
       responses:
         "200":
           description: Cotización calculada.
@@ -127,12 +130,15 @@ paths:
             - `validation_failed`: algún campo es inválido; ver `fields`.
             - `cart_invalid`: algún producto no se puede vender; ver `items`.
             - `shipping_method_unavailable`: la tienda no ofrece ese método.
+            - `shipping_destination_unavailable`: la tienda reparte por zonas y
+              no hay despacho a ese destino; ver `reason`.
           content:
             application/json:
               schema:
                 oneOf:
                   - $ref: "#/components/schemas/Error"
                   - $ref: "#/components/schemas/CartInvalidError"
+                  - $ref: "#/components/schemas/ShippingDestinationError"
         "429":
           $ref: "#/components/responses/RateLimited"
 
@@ -199,6 +205,8 @@ paths:
             - `validation_failed`: algún campo es inválido; ver `fields`.
             - `cart_invalid`: algún producto no se puede vender; ver `items`.
             - `shipping_method_unavailable`: la tienda no ofrece ese método.
+            - `shipping_destination_unavailable`: la tienda reparte por zonas y
+              no hay despacho a ese destino; ver `reason`.
             - `coupon_invalid`: el cupón no existe, no está disponible o no se
               puede aplicar; ver `reason` y `min_subtotal`.
           content:
@@ -207,6 +215,7 @@ paths:
                 oneOf:
                   - $ref: "#/components/schemas/Error"
                   - $ref: "#/components/schemas/CartInvalidError"
+                  - $ref: "#/components/schemas/ShippingDestinationError"
                   - $ref: "#/components/schemas/CouponInvalidError"
         "429":
           $ref: "#/components/responses/RateLimited"
@@ -516,12 +525,22 @@ components:
           properties:
             delivery:
               type: object
-              required: [enabled, cost]
+              required: [enabled, mode, cost]
               properties:
                 enabled:
                   type: boolean
+                mode:
+                  type: string
+                  enum: [flat, zones]
+                  description: |
+                    `flat`: costo fijo para todo Chile. `zones`: el costo depende
+                    de la comuna y del peso del pedido; no se publican las zonas
+                    ni sus tarifas, se conocen al cotizar.
                 cost:
-                  $ref: "#/components/schemas/Money"
+                  oneOf:
+                    - $ref: "#/components/schemas/Money"
+                    - type: "null"
+                  description: El costo fijo; `null` con `mode` `zones`.
             pickup:
               type: object
               required: [enabled, instructions]
@@ -822,6 +841,19 @@ components:
             method:
               type: string
               enum: [delivery, pickup]
+            address:
+              type: object
+              required: [region, comuna]
+              additionalProperties: false
+              description: |
+                Destino. Obligatorio con `method` `delivery`; no se acepta con
+                `pickup`. La comuna se valida igual que en el pedido.
+              properties:
+                region:
+                  type: string
+                  description: Código de región, por ejemplo `RM`.
+                comuna:
+                  type: string
         coupon:
           $ref: "#/components/schemas/CouponCode"
 
@@ -1006,6 +1038,27 @@ components:
                         description: |
                           Posición en `items` de la primera línea afectada. La lista
                           viene ordenada por `index`.
+
+    ShippingDestinationError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorBody"
+            - type: object
+              required: [reason]
+              properties:
+                code:
+                  type: string
+                  enum: [shipping_destination_unavailable]
+                reason:
+                  type: string
+                  description: |
+                    - `no_zone`: ninguna zona de la tienda cubre la comuna.
+                    - `too_heavy`: el peso del pedido no cabe en las tarifas de
+                      la zona de esa comuna.
+                  enum: [no_zone, too_heavy]
 
     CouponInvalidError:
       type: object

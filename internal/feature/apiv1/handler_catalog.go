@@ -21,6 +21,7 @@ type catalogResource struct {
 	ImageURL    string           `json:"image_url"`
 	Description string           `json:"description"`
 	MaxQuantity *int             `json:"max_quantity"`
+	WeightGrams int              `json:"weight_grams"`
 	Options     []catalog.Option `json:"options"`
 	ArchivedAt  *string          `json:"archived_at"`
 	UpdatedAt   string           `json:"updated_at"`
@@ -110,7 +111,7 @@ func toCatalogResource(p catalog.Product) catalogResource {
 	res := catalogResource{
 		ID: p.ID, Name: p.Name, Price: p.Price, Currency: "CLP",
 		URL: p.URL, ImageURL: p.ImageURL, Description: p.Description,
-		MaxQuantity: p.MaxQuantity, Options: p.Options, UpdatedAt: p.UpdatedAt.UTC().Format(time.RFC3339),
+		MaxQuantity: p.MaxQuantity, WeightGrams: p.WeightGrams, Options: p.Options, UpdatedAt: p.UpdatedAt.UTC().Format(time.RFC3339),
 	}
 	if res.Options == nil {
 		res.Options = []catalog.Option{}

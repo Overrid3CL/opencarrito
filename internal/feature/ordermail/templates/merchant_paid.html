@@ -43,7 +43,10 @@
 <td style="padding:4px 0;">Envío</td>
 <td align="right" style="padding:4px 0;">{{clp .Shipping}}</td>
 </tr>
-<tr>
+{{if .ShippingZone}}<tr>
+<td colspan="2" style="padding:0 0 4px;font-size:13px;color:#57534e;">Zona {{.ShippingZone}} · {{.ShippingWeight}}</td>
+</tr>
+{{end}}<tr>
 <td style="padding:8px 0;font-weight:bold;">Total</td>
 <td align="right" style="padding:8px 0;font-weight:bold;">{{clp .Total}}</td>
 </tr>

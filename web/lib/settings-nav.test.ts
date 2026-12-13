@@ -68,7 +68,22 @@ describe('resolveSettingsSections', () => {
     expect(section?.permissions).toEqual([PERM.storeManage])
     expect(SETTINGS_SECTION_LABELS.store).toBe('Tienda')
     const only = resolveSettingsSections({ permissions: [PERM.storeManage] }).map((s) => s.code)
-    expect(only).toEqual(['store'])
+    expect(only).toEqual(['store', 'shipping'])
+  })
+
+  it('expone la sección Despacho con store.manage, después de Tienda', () => {
+    const section = SETTINGS_SECTIONS.find((s) => s.code === 'shipping')
+    expect(section?.title).toBe('Despacho')
+    expect(section?.url).toBe('/settings/shipping')
+    expect(section?.menuGroup).toBe('workspace')
+    expect(section?.permissions).toEqual([PERM.storeManage])
+    expect(SETTINGS_SECTION_LABELS.shipping).toBe('Despacho')
+    const codes = SETTINGS_SECTIONS.map((s) => s.code)
+    expect(codes.indexOf('shipping')).toBe(codes.indexOf('store') + 1)
+    for (const path of ['/settings/shipping', '/settings/shipping/zones/new', '/settings/shipping/zones/abc/edit']) {
+      expect(findSettingsSection(path)?.code).toBe('shipping')
+    }
+    expect(resolveSettingsSections({ permissions: [PERM.auditView] }).map((s) => s.code)).not.toContain('shipping')
   })
 
   it('expone la sección Pagos con payment.manage', () => {
@@ -138,6 +153,7 @@ describe('resolveSettingsSectionsByGroup', () => {
       'team',
       'modules',
       'store',
+      'shipping',
       'payments',
       'webhooks',
     ])

@@ -10,6 +10,7 @@ function item(
     price: number
     description?: string
     maxQuantity?: number
+    weight?: number
     url?: string
     options?: import('@opencarrito/core').ItemOption[]
     selected?: Record<string, string>
@@ -138,5 +139,42 @@ describe('mergeFound', () => {
   it('Producto sin opciones: sin el campo options', () => {
     const { products } = mergeFound([item('a.html', { id: 'x', name: 'X', price: 1000 })])
     expect(products[0]).not.toHaveProperty('options')
+  })
+
+  it('Peso: el catálogo trae weight_grams', () => {
+    const { products, conflicts } = mergeFound([
+      item('index.html', { id: 'polera-negra', name: 'Polera negra', price: 12990, weight: 250 }),
+      item('b.html', { id: 'polera-negra', name: 'Polera negra', price: 12990, weight: 250 }),
+      item('c.html', { id: 'gorro', name: 'Gorro', price: 5000 }),
+    ])
+    expect(conflicts).toEqual([])
+    expect(products.find((p) => p.id === 'polera-negra')?.weight_grams).toBe(250)
+    expect(products.find((p) => p.id === 'gorro')).not.toHaveProperty('weight_grams')
+  })
+
+  it('Pesos contradictorios: el conflicto nombra producto, weight y los dos archivos', () => {
+    const { products, conflicts } = mergeFound([
+      item('a.html', { id: 'polera-negra', name: 'Polera negra', price: 12990, weight: 250 }),
+      item('b.html', { id: 'polera-negra', name: 'Polera negra', price: 12990, weight: 300 }),
+    ])
+    expect(products).toEqual([])
+    expect(conflicts).toEqual([
+      {
+        id: 'polera-negra',
+        field: 'weight',
+        values: [
+          { file: 'a.html', value: '250' },
+          { file: 'b.html', value: '300' },
+        ],
+      },
+    ])
+  })
+
+  it('Un botón con peso y otro sin peso también se contradicen', () => {
+    const { conflicts } = mergeFound([
+      item('a.html', { id: 'polera-negra', name: 'Polera negra', price: 12990, weight: 250 }),
+      item('b.html', { id: 'polera-negra', name: 'Polera negra', price: 12990 }),
+    ])
+    expect(conflicts.map((c) => c.field)).toEqual(['weight'])
   })
 })

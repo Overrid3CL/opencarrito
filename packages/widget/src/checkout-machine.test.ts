@@ -20,7 +20,7 @@ const config: Config = {
   livemode: false,
   currency: 'CLP',
   shipping: {
-    delivery: { enabled: true, cost: 3990 },
+    delivery: { enabled: true, mode: 'flat', cost: 3990 },
     pickup: { enabled: true, instructions: 'Retiro en tienda' },
   },
   gateways: [{ id: 'fake', label: 'Pago simulado' }],
@@ -96,7 +96,7 @@ function withQuote(state: CheckoutState): CheckoutState {
   return {
     ...state,
     quote: sampleQuote(),
-    quoteFingerprint: quoteFingerprint(state.cart, state.shipping.method),
+    quoteFingerprint: quoteFingerprint(state.cart, state.shipping),
     quoteStatus: 'ready',
   }
 }
@@ -621,7 +621,7 @@ describe('checkout-machine transitions', () => {
     const effect = result.effects.find((item) => item.type === 'createQuote')
     expect(effect && effect.type === 'createQuote' && effect.body).toEqual({
       items: [{ id: 'polera-negra', quantity: 2 }],
-      shipping: { method: 'delivery' },
+      shipping: { method: 'delivery', address: { region: 'RM', comuna: 'Ñuñoa' } },
     })
   })
 
@@ -655,6 +655,60 @@ describe('checkout-machine transitions', () => {
     expect(failed.state.quote).toBeNull()
     const pay = run(failed.state, { type: 'PAY', returnUrl })
     expect(pay.effects.some((effect) => effect.type === 'createOrder')).toBe(false)
+  })
+
+  it('Comuna sin despacho: vuelve a Datos con el mensaje bajo la comuna', () => {
+    for (const [reason, message] of [
+      ['no_zone', 'No hacemos despacho a esta comuna'],
+      ['too_heavy', 'Tu pedido supera el peso máximo para despacho a esta comuna'],
+    ] as const) {
+      const loading = run(base({ step: 'details' }), { type: 'DETAILS_CONTINUE' })
+      const failed = run(loading.state, {
+        type: 'QUOTE_FAILED',
+        fingerprint: loading.state.quoteFingerprint ?? '',
+        error: apiError(422, 'shipping_destination_unavailable', { reason }),
+      })
+      expect(failed.state.step).toBe('details')
+      expect(failed.state.fieldErrors['shipping.address.comuna']).toBe(message)
+      expect(failed.state.quote).toBeNull()
+      expect(failed.state.quoteStatus).toBe('idle')
+    }
+  })
+
+  it('El pedido también vuelve a Datos si la comuna no tiene despacho', () => {
+    const result = run(base({ step: 'submitting' }), {
+      type: 'ORDER_FAILED',
+      error: apiError(422, 'shipping_destination_unavailable', { reason: 'no_zone' }),
+    })
+    expect(result.state.step).toBe('details')
+    expect(result.state.fieldErrors['shipping.address.comuna']).toBe('No hacemos despacho a esta comuna')
+  })
+
+  it('Cambiar de comuna cotiza de nuevo con la nueva comuna', () => {
+    const first = run(base({ step: 'details' }), { type: 'DETAILS_CONTINUE' })
+    const failed = run(first.state, {
+      type: 'QUOTE_FAILED',
+      fingerprint: first.state.quoteFingerprint ?? '',
+      error: apiError(422, 'shipping_destination_unavailable', { reason: 'no_zone' }),
+    })
+    const changed = run(failed.state, {
+      type: 'SET_SHIPPING',
+      shipping: { ...shipping, comuna: 'Providencia' },
+    })
+    const again = run(changed.state, { type: 'DETAILS_CONTINUE' })
+    expect(again.state.step).toBe('review')
+    const effect = again.effects.find((item) => item.type === 'createQuote')
+    expect(effect && effect.type === 'createQuote' && effect.body.shipping.address).toEqual({
+      region: 'RM',
+      comuna: 'Providencia',
+    })
+    expect(again.state.quoteFingerprint).not.toBe(first.state.quoteFingerprint)
+  })
+
+  it('Retiro: la cotización no lleva destino', () => {
+    const result = run(base({ step: 'details', shipping: { method: 'pickup' } }), { type: 'DETAILS_CONTINUE' })
+    const effect = result.effects.find((item) => item.type === 'createQuote')
+    expect(effect && effect.type === 'createQuote' && effect.body.shipping).toEqual({ method: 'pickup' })
   })
 
   it('El carrito no se puede vender', () => {
@@ -691,7 +745,7 @@ describe('checkout-machine transitions', () => {
         { id: 'polera-negra', quantity: 2 },
         { id: 'gorro', quantity: 1 },
       ])
-      expect(result.state.quoteFingerprint).toBe(quoteFingerprint(changed, 'delivery'))
+      expect(result.state.quoteFingerprint).toBe(quoteFingerprint(changed, result.state.shipping))
     })
 
     it('La respuesta de la cotización vieja se ignora', () => {

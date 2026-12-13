@@ -22,6 +22,7 @@ import {
   type Quote,
   type QuoteCoupon,
   type QuoteRequest,
+  type Region,
   type Shipping,
 } from '@opencarrito/core'
 import type { ApiError } from './http'
@@ -173,8 +174,12 @@ export function initialCheckoutState(input: {
   }
 }
 
-function quoteRequest(cart: Cart, method: 'delivery' | 'pickup', coupon = ''): QuoteRequest {
-  const body: QuoteRequest = { items: requestItems(cart), shipping: { method } }
+/** Con despacho la cotización lleva el destino: la tarifa depende de la comuna. */
+function quoteRequest(cart: Cart, shipping: Shipping, coupon = ''): QuoteRequest {
+  const body: QuoteRequest = { items: requestItems(cart), shipping: { method: shipping.method } }
+  if (shipping.method === 'delivery') {
+    body.shipping.address = { region: shipping.region as Region, comuna: shipping.comuna.trim() }
+  }
   if (coupon !== '') body.coupon = coupon
   return body
 }
@@ -187,12 +192,8 @@ function couponMessage(reason?: string, minSubtotal?: number): string {
 }
 
 /** Es el cuerpo de la petición: el runner lo calcula igual y así reconoce respuestas de un carrito viejo. */
-export function quoteFingerprint(
-  cart: Cart,
-  method: 'delivery' | 'pickup',
-  coupon = '',
-): string {
-  return JSON.stringify(quoteRequest(cart, method, coupon))
+export function quoteFingerprint(cart: Cart, shipping: Shipping, coupon = ''): string {
+  return JSON.stringify(quoteRequest(cart, shipping, coupon))
 }
 
 function enterReview(
@@ -200,8 +201,7 @@ function enterReview(
   extras: Partial<CheckoutState> = {},
   extraEffects: Effect[] = [],
 ) {
-  const method = state.shipping.method
-  const fingerprint = quoteFingerprint(state.cart, method, state.coupon)
+  const fingerprint = quoteFingerprint(state.cart, state.shipping, state.coupon)
   const reuse =
     state.quoteStatus === 'ready' &&
     state.quote &&
@@ -219,7 +219,7 @@ function enterReview(
     notice: reuse ? ('notice' in extras ? (extras.notice ?? null) : state.notice) : null,
   }
   const effects: Effect[] = [...extraEffects, { type: 'focusTitle' }]
-  if (!reuse) effects.unshift({ type: 'createQuote', body: quoteRequest(state.cart, method, state.coupon) })
+  if (!reuse) effects.unshift({ type: 'createQuote', body: quoteRequest(state.cart, state.shipping, state.coupon) })
   return ok(next, effects)
 }
 
@@ -363,18 +363,17 @@ export function reduce(
       if (state.step !== 'review') return ok(state)
       const coupon = event.code.trim().toUpperCase()
       if (coupon === state.coupon && coupon !== '') return ok(state)
-      const method = state.shipping.method
       return ok(
         {
           ...state,
           coupon,
           couponNote: null,
           quote: null,
-          quoteFingerprint: quoteFingerprint(state.cart, method, coupon),
+          quoteFingerprint: quoteFingerprint(state.cart, state.shipping, coupon),
           quoteStatus: 'loading',
           notice: null,
         },
-        [{ type: 'createQuote', body: quoteRequest(state.cart, method, coupon) }, { type: 'saveSession' }],
+        [{ type: 'createQuote', body: quoteRequest(state.cart, state.shipping, coupon) }, { type: 'saveSession' }],
       )
     }
 
@@ -520,8 +519,7 @@ export function reduce(
 
     case 'RETRY_QUOTE': {
       if (state.step !== 'review') return ok(state)
-      const method = state.shipping.method
-      const fingerprint = quoteFingerprint(state.cart, method, state.coupon)
+      const fingerprint = quoteFingerprint(state.cart, state.shipping, state.coupon)
       return ok(
         {
           ...state,
@@ -530,7 +528,7 @@ export function reduce(
           quoteStatus: 'loading',
           notice: null,
         },
-        [{ type: 'createQuote', body: quoteRequest(state.cart, method, state.coupon) }],
+        [{ type: 'createQuote', body: quoteRequest(state.cart, state.shipping, state.coupon) }],
       )
     }
 
@@ -548,7 +546,7 @@ export function reduce(
             notice: null,
             coupon: '',
             couponNote: couponMessage(coupon.reason, coupon.min_subtotal),
-            quoteFingerprint: quoteFingerprint(state.cart, state.shipping.method),
+            quoteFingerprint: quoteFingerprint(state.cart, state.shipping),
           },
           [{ type: 'saveSession' }],
         )
@@ -705,6 +703,23 @@ export function reduce(
   }
 }
 
+/** Vuelve a Datos con el motivo bajo la comuna; al cambiarla y continuar se cotiza de nuevo. */
+function destinationUnavailable(state: CheckoutState, reason?: string) {
+  const message = reason === 'too_heavy' ? es.destinationTooHeavy : es.destinationNoZone
+  return ok(
+    {
+      ...state,
+      step: 'details' as const,
+      quote: null,
+      quoteFingerprint: null,
+      quoteStatus: 'idle' as const,
+      fieldErrors: { 'shipping.address.comuna': message },
+      notice: null,
+    },
+    [{ type: 'focusTitle' }] as Effect[],
+  )
+}
+
 function handleQuoteFailed(state: CheckoutState, error: ApiError, fingerprint: string) {
   if (state.step !== 'review' || state.quoteStatus !== 'loading') return ok(state)
   if (state.quoteFingerprint !== fingerprint) return ok(state)
@@ -720,6 +735,9 @@ function handleQuoteFailed(state: CheckoutState, error: ApiError, fingerprint: s
       },
       [{ type: 'focusTitle' }],
     )
+  }
+  if (error.kind === 'api' && error.code === 'shipping_destination_unavailable') {
+    return destinationUnavailable(state, error.body.reason)
   }
   if (error.kind === 'api' && error.code === 'shipping_method_unavailable') {
     return ok(
@@ -764,7 +782,7 @@ function handleOrderFailed(state: CheckoutState, error: ApiError) {
           cart,
           preview: body.preview,
           quote: body.preview,
-          quoteFingerprint: quoteFingerprint(cart, state.shipping.method, state.coupon),
+          quoteFingerprint: quoteFingerprint(cart, state.shipping, state.coupon),
           quoteStatus: 'ready',
           notice: 'Los precios cambiaron',
         },
@@ -804,6 +822,8 @@ function handleOrderFailed(state: CheckoutState, error: ApiError) {
         },
         [{ type: 'focusTitle' }],
       )
+    case 'shipping_destination_unavailable':
+      return destinationUnavailable(state, body.reason)
     case 'shipping_method_unavailable':
       return ok(
         {

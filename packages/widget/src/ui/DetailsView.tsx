@@ -199,7 +199,9 @@ export function DetailsView({
                   })
                 }
               />
-              {es.deliveryOption(config.shipping.delivery.cost)}
+              {config.shipping.delivery.mode === 'zones' || config.shipping.delivery.cost === null
+                ? es.deliveryByZone
+                : es.deliveryOption(config.shipping.delivery.cost)}
             </label>
             <label class="oc-radio">
               <input

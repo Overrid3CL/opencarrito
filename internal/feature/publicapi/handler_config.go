@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 	"github.com/Overrid3CL/opencarrito/internal/platform/httpx"
 )
@@ -16,8 +17,9 @@ type configResponse struct {
 	Currency string `json:"currency"`
 	Shipping struct {
 		Delivery struct {
-			Enabled bool         `json:"enabled"`
-			Cost    amount.Minor `json:"cost"`
+			Enabled bool          `json:"enabled"`
+			Mode    string        `json:"mode"`
+			Cost    *amount.Minor `json:"cost"` // null con modo zones
 		} `json:"delivery"`
 		Pickup struct {
 			Enabled      bool   `json:"enabled"`
@@ -60,7 +62,12 @@ func (f *Feature) ServeConfig(w http.ResponseWriter, r *http.Request) {
 	body.Livemode = p.Livemode
 	body.Currency = st.Currency
 	body.Shipping.Delivery.Enabled = st.DeliveryEnabled
-	body.Shipping.Delivery.Cost = st.ShippingFlatCost
+	body.Shipping.Delivery.Mode = st.ShippingMode
+	if st.ShippingMode != store.ShippingModeZones {
+		body.Shipping.Delivery.Mode = store.ShippingModeFlat
+		cost := st.ShippingFlatCost
+		body.Shipping.Delivery.Cost = &cost
+	}
 	body.Shipping.Pickup.Enabled = st.PickupEnabled
 	body.Shipping.Pickup.Instructions = st.PickupInstructions
 	body.Gateways = gateways

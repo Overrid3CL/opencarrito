@@ -21,6 +21,9 @@ const (
 	MaxOptionPriceDelta int64 = int64(amount.Max)
 )
 
+// MaxWeightGrams es el peso máximo de un producto: 1 000 kg.
+const MaxWeightGrams = 1_000_000
+
 // OptionValue es un valor elegible de una opción. PriceDelta es un int64 con
 // signo: un modificador puede ser negativo y amount.Minor no admite negativos.
 type OptionValue struct {
@@ -64,6 +67,9 @@ type Product struct {
 	ImageURL    string
 	Description string
 	MaxQuantity *int
+	// WeightGrams es el peso de una unidad, de 0 a MaxWeightGrams. 0 es «sin
+	// peso declarado».
+	WeightGrams int
 	Options     []Option
 	ArchivedAt  *time.Time
 	UpdatedAt   time.Time

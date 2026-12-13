@@ -70,6 +70,10 @@ type Order struct {
 	// descuento está en Totals.DiscountTotal.
 	CouponID   string
 	CouponCode string
+	// ShippingWeightGrams es el peso con que se calculó el despacho (0 con
+	// retiro). ShippingZoneName es la zona cobrada: vacía con costo fijo y con retiro.
+	ShippingWeightGrams int64
+	ShippingZoneName    string
 	// Invoice son los datos de factura; nil si el comprador no la pidió.
 	Invoice *Invoice
 }
@@ -91,9 +95,17 @@ type CreateInput struct {
 	Invoice *Invoice
 }
 
+// Destination es el destino de un despacho: región y código de la comuna. Con
+// retiro va vacío.
+type Destination struct {
+	Region     string
+	ComunaCode string
+}
+
 // QuoteInput es una cotización ya validada en formato.
 type QuoteInput struct {
 	Items          []pricing.Line
 	ShippingMethod string
-	Coupon         *string // código normalizado; nil si no se envió
+	Destination    Destination // obligatorio con delivery
+	Coupon         *string     // código normalizado; nil si no se envió
 }

@@ -43,7 +43,7 @@ func TestConfiguracionPublicaDeLaTienda_RespuestaCompleta(t *testing.T) {
 	shipping, _ := body["shipping"].(map[string]any)
 	delivery, _ := shipping["delivery"].(map[string]any)
 	pickup, _ := shipping["pickup"].(map[string]any)
-	if delivery["enabled"] != true || delivery["cost"] != float64(3990) {
+	if delivery["enabled"] != true || delivery["cost"] != float64(3990) || delivery["mode"] != "flat" {
 		t.Fatalf("delivery = %v", delivery)
 	}
 	if pickup["enabled"] != false {
@@ -183,5 +183,33 @@ func TestConfiguracionPublica_InformaSiLaTiendaOfreceFactura(t *testing.T) {
 	rec = do(h, http.MethodGet, Prefix+"/config", ready.testKey, "", nil)
 	if v, present, shape := invoiceEnabledOf(t, rec.Body.Bytes()); !present || v != true || shape != `{"enabled":true}` {
 		t.Fatalf("tienda que factura: invoice = %s (presente %v)", shape, present)
+	}
+}
+
+// Escenario «Despacho por zonas»: el modo va en el cuerpo, el costo es null y
+// no se filtran nombres de zona ni tarifas.
+func TestConfiguracionPublicaDeLaTienda_DespachoPorZonas(t *testing.T) {
+	ready := openReadyStore(t, "Poleras Ñuñoa")
+	ctx, sc := ready.ctx()
+	if _, err := ready.svc.Update(ctx, sc, store.UpdateInput{
+		PublicName: "Poleras Ñuñoa", DeliveryEnabled: true, ShippingFlatCost: "3990",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ready.db.Exec(`UPDATE stores SET shipping_mode = 'zones' WHERE org_id = $1`, ready.orgID); err != nil {
+		t.Fatal(err)
+	}
+	h := mount(t, ready.svc, config.Config{PublicAPIRateLimitPerMin: 1000}, Routes{})
+	rec := do(h, http.MethodGet, Prefix+"/config", ready.testKey, "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d body %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"delivery":{"enabled":true,"mode":"zones","cost":null}`) {
+		t.Fatalf("delivery inesperado: %s", rec.Body.String())
+	}
+	for _, leak := range []string{"rates", "3990", "weight", "tiers"} {
+		if strings.Contains(rec.Body.String(), leak) {
+			t.Fatalf("el cuerpo expone %q: %s", leak, rec.Body.String())
+		}
 	}
 }

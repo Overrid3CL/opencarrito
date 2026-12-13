@@ -67,6 +67,10 @@ function resolveSettingsBreadcrumbs(path: string) {
     }
     return [root, teamRoot, { label: sectionLabel }]
   }
+  if (section === 'shipping' && path.replace(/\/+$/, '') !== '/settings/shipping') {
+    // Nueva zona y Editar zona cuelgan de Despacho.
+    return [root, { label: sectionLabel, href: '/settings/shipping' }, { label: 'Zona' }]
+  }
   if (section === 'taxes') {
     // Impuestos es sub-pestaña de General (ver GENERAL_TABS).
     return [root, { label: 'General', href: '/settings/general' }, { label: sectionLabel }]

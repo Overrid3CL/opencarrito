@@ -21,6 +21,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
+	"github.com/Overrid3CL/opencarrito/internal/feature/shipping"
 	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/feature/webhook"
 	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
@@ -64,6 +65,8 @@ type Features struct {
 	Order *order.Feature
 	// Coupon es /coupons: cupones de descuento del panel.
 	Coupon *coupon.Feature
+	// Shipping es Configuración → Despacho: zonas y tarifas por peso.
+	Shipping *shipping.Feature
 	// Webhook es Configuración → Webhooks.
 	Webhook *webhook.Feature
 	// Search is the global search endpoint (GET /search, header Ctrl/Cmd+K).
@@ -201,6 +204,9 @@ func NewWithLimiter(cfg config.Config, db *sql.DB, features Features, limiter ra
 			}
 			if features.Store != nil {
 				store.RegisterSettingsRoutes(r, features.Store.Handler, features.Org.Resolver, secret, secure)
+			}
+			if features.Shipping != nil && features.Shipping.Panel != nil {
+				shipping.RegisterSettingsRoutes(r, features.Shipping.Panel, features.Org.Resolver, secret, secure)
 			}
 			if features.Payment != nil && features.Payment.Settings != nil {
 				payment.RegisterSettingsRoutes(r, features.Payment.Settings, features.Org.Resolver, secret, secure)

@@ -27,6 +27,12 @@ type couponReader interface {
 	FindByCodeForUpdate(ctx context.Context, tx *sql.Tx, orgID, code string) (coupon.Coupon, error)
 }
 
+// zoneReader resuelve la zona de despacho de un destino. Lo implementa
+// shipping.Service. Devuelve nil si ninguna zona cubre el destino.
+type zoneReader interface {
+	ResolveZone(ctx context.Context, orgID, region, comunaCode string) (*pricing.Zone, error)
+}
+
 type catalogReader interface {
 	FindActive(ctx context.Context, orgID string, ids []string) (map[string]catalog.Product, error)
 }
@@ -37,6 +43,7 @@ type Service struct {
 	stores      storeReader
 	catalog     catalogReader
 	coupons     couponReader
+	zones       zoneReader
 	audit       *audit.Recorder
 	onCancelled []ActionHook
 	onFulfilled []ActionHook
@@ -53,6 +60,10 @@ func (s *Service) SetClock(now func() time.Time) { s.now = now }
 // SetCoupons conecta la lectura de cupones. Sin ella ningún cupón está disponible.
 func (s *Service) SetCoupons(c couponReader) { s.coupons = c }
 
+// SetZones conecta la lectura de zonas. Sin ella, una tienda en modo por zonas
+// no tiene despacho a ningún destino.
+func (s *Service) SetZones(z zoneReader) { s.zones = z }
+
 // quoteSetup es lo leído para calcular: el método de entrega ya validado contra
 // la tienda y los productos del catálogo.
 type quoteSetup struct {
@@ -63,7 +74,7 @@ type quoteSetup struct {
 
 // setup valida el método de entrega y lee el catálogo. Es el principio común de
 // la cotización y de la creación del pedido.
-func (s *Service) setup(ctx context.Context, orgID string, items []pricing.Line, method string) (quoteSetup, error) {
+func (s *Service) setup(ctx context.Context, orgID string, items []pricing.Line, method string, dest Destination) (quoteSetup, error) {
 	st, err := s.stores.Get(ctx, orgID)
 	if err != nil {
 		return quoteSetup{}, err
@@ -91,11 +102,13 @@ func (s *Service) setup(ctx context.Context, orgID string, items []pricing.Line,
 	if err != nil {
 		return quoteSetup{}, err
 	}
-	return quoteSetup{
-		lines:    items,
-		found:    found,
-		shipping: pricing.Shipping{Method: method, FlatCost: st.ShippingFlatCost},
-	}, nil
+	shipping := pricing.Shipping{Method: method, Mode: st.ShippingMode, FlatCost: st.ShippingFlatCost}
+	if method == "delivery" && st.ShippingMode == store.ShippingModeZones && s.zones != nil {
+		if shipping.Zone, err = s.zones.ResolveZone(ctx, orgID, dest.Region, dest.ComunaCode); err != nil {
+			return quoteSetup{}, err
+		}
+	}
+	return quoteSetup{lines: items, found: found, shipping: shipping}, nil
 }
 
 // compute llama a la calculadora con el cupón disponible (o nil) y traduce sus
@@ -107,6 +120,10 @@ func (q quoteSetup) compute(cp *pricing.Coupon) (pricing.Result, error) {
 	})
 	if len(problems) > 0 {
 		return pricing.Result{}, &CartError{Items: problems}
+	}
+	var noShipping *pricing.ShippingError
+	if errors.As(err, &noShipping) {
+		return pricing.Result{}, &ShippingDestinationError{Reason: noShipping.Reason}
 	}
 	if errors.Is(err, amount.ErrOutOfRange) {
 		return pricing.Result{}, &ValidationError{Fields: map[string]string{
@@ -171,7 +188,7 @@ func toPricingCoupon(c *coupon.Coupon) *pricing.Coupon {
 
 // Quote calcula líneas y totales sin escribir. Usa el mismo camino que Create.
 func (s *Service) Quote(ctx context.Context, p publicapi.Principal, in QuoteInput) (pricing.Result, error) {
-	q, err := s.setup(ctx, p.OrgID, in.Items, in.ShippingMethod)
+	q, err := s.setup(ctx, p.OrgID, in.Items, in.ShippingMethod, in.Destination)
 	if err != nil {
 		return pricing.Result{}, err
 	}
@@ -197,7 +214,11 @@ func (s *Service) Quote(ctx context.Context, p publicapi.Principal, in QuoteInpu
 // cuentan sus usos y recién entonces se calcula, se compara el total y se inserta.
 // Así dos pedidos del último uso se atienden uno tras otro.
 func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateInput) (Order, string, error) {
-	q, err := s.setup(ctx, p.OrgID, in.Items, in.ShippingMethod)
+	var dest Destination
+	if in.ShippingMethod == "delivery" && in.Address != nil {
+		dest = Destination{Region: in.Address.Region, ComunaCode: in.Address.ComunaCode}
+	}
+	q, err := s.setup(ctx, p.OrgID, in.Items, in.ShippingMethod, dest)
 	if err != nil {
 		return Order{}, "", err
 	}
@@ -258,6 +279,8 @@ func (s *Service) Create(ctx context.Context, p publicapi.Principal, in CreateIn
 	}
 	if in.ShippingMethod == "delivery" {
 		o.Address = in.Address
+		o.ShippingWeightGrams = result.WeightGrams
+		o.ShippingZoneName = result.ZoneName
 	}
 	o.Invoice = in.Invoice
 

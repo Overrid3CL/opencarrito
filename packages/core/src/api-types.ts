@@ -28,7 +28,13 @@ export type Config = {
   livemode: boolean
   currency: 'CLP'
   shipping: {
-    delivery: { enabled: boolean; cost: Money }
+    delivery: {
+      enabled: boolean
+      /** `flat`: costo fijo. `zones`: depende de la comuna y del peso; se conoce al cotizar. */
+      mode: 'flat' | 'zones'
+      /** `null` con `mode` `zones`. */
+      cost: Money | null
+    }
     pickup: { enabled: boolean; instructions: string }
   }
   gateways: Array<{ id: string; label: string }>
@@ -108,7 +114,11 @@ export type OrderTotals = {
 
 export type QuoteRequest = {
   items: RequestItem[]
-  shipping: { method: 'delivery' | 'pickup' }
+  shipping: {
+    method: 'delivery' | 'pickup'
+    /** Destino; obligatorio con `delivery`, no se envía con `pickup`. */
+    address?: { region: Region; comuna: string }
+  }
   coupon?: string
 }
 
@@ -154,8 +164,12 @@ export type ErrorBody = {
   request_id?: string
   items?: CartInvalidItem[]
   preview?: OrderPreview
-  /** Con `coupon_invalid`: por qué el cupón no se aplicó. */
-  reason?: 'invalid' | 'min_subtotal'
+  /**
+   * Con `coupon_invalid`: por qué el cupón no se aplicó. Con
+   * `shipping_destination_unavailable`: `no_zone` (ninguna zona cubre la comuna) o
+   * `too_heavy` (el peso no cabe en las tarifas de su zona).
+   */
+  reason?: 'invalid' | 'min_subtotal' | 'no_zone' | 'too_heavy'
   min_subtotal?: Money
 }
 

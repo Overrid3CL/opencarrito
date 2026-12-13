@@ -15,7 +15,7 @@ const config = {
   livemode: false,
   currency: 'CLP' as const,
   shipping: {
-    delivery: { enabled: true, cost: 3990 },
+    delivery: { enabled: true, mode: 'flat', cost: 3990 },
     pickup: { enabled: false, instructions: '' },
   },
   gateways: [],

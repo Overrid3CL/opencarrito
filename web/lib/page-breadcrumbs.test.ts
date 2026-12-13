@@ -107,3 +107,18 @@ describe('resolvePageBreadcrumbs — /account', () => {
     expect(labels('/account/2fa/enable')).toContain('Códigos de respaldo')
   })
 })
+
+describe('resolvePageBreadcrumbs — /settings/shipping', () => {
+  it('Despacho cuelga de Configuración', () => {
+    expect(labels('/settings/shipping')).toEqual(['Configuración', 'Despacho'])
+  })
+
+  it('Nueva zona y Editar zona cuelgan de Despacho', () => {
+    for (const path of ['/settings/shipping/zones/new', `/settings/shipping/zones/${TEST_UUID}/edit`]) {
+      const result = crumbs(path)
+      expect(result.map((c) => c.label)).toEqual(['Configuración', 'Despacho', 'Zona'])
+      expect(result[1].href).toBe('/settings/shipping')
+    }
+  })
+})
+

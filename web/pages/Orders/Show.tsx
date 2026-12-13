@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { formatCLP } from '@/lib/clp'
 import { discountAmountLabel, orderDiscountLabel } from '@/lib/coupons'
 import { formatQuotationDateTime } from '@/lib/format-datetime'
+import { formatWeight } from '@/lib/shipping'
 import { chosenOptionsText, type ChosenOption } from '@/lib/product-options'
 import {
   INVOICE_CARD_TITLE,
@@ -72,6 +73,8 @@ type OrderDetail = {
   discountTotal: number
   couponCode: string
   shippingTotal: number
+  shippingZone?: string
+  shippingWeightGrams?: number
   total: number
   taxIncluded: number
   items: Item[]
@@ -291,6 +294,11 @@ function Show({ order, payments }: Props) {
           <section className="space-y-2">
             <h2 className="text-sm font-medium">Entrega</h2>
             <p className="text-sm">{shippingMethodLabel(order.shippingMethod)}</p>
+            {order.shippingZone ? (
+              <p className="text-sm text-muted-foreground">
+                Zona {order.shippingZone} · {formatWeight(order.shippingWeightGrams ?? 0)}
+              </p>
+            ) : null}
             {order.address ? (
               <address className="text-sm not-italic">
                 {order.address.line1}

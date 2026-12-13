@@ -20,7 +20,7 @@ const config: Config = {
   livemode: false,
   currency: 'CLP',
   shipping: {
-    delivery: { enabled: true, cost: 3990 },
+    delivery: { enabled: true, mode: 'flat', cost: 3990 },
     pickup: { enabled: true, instructions: 'Retiro 10-18' },
   },
   gateways: [{ id: 'fake', label: 'Pago simulado' }],
@@ -210,6 +210,77 @@ describe('Checkout UI', () => {
     error.mockRestore()
   })
 
+  it('Despacho por zona: comuna sin despacho vuelve a Datos y cambiar de comuna cotiza de nuevo', async () => {
+    const zonesConfig: Config = {
+      ...config,
+      shipping: {
+        delivery: { enabled: true, mode: 'zones', cost: null },
+        pickup: { enabled: true, instructions: 'Retiro 10-18' },
+      },
+    }
+    const bodies: Array<{ shipping: { address?: { region: string; comuna: string } } }> = []
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith('/quotes') && init?.method === 'POST') {
+          const body = JSON.parse(String(init.body))
+          bodies.push(body)
+          if (body.shipping.address?.comuna === 'Ñuñoa') {
+            return jsonResponse(422, {
+              error: { code: 'shipping_destination_unavailable', message: 'Sin despacho', reason: 'no_zone' },
+            })
+          }
+          return jsonResponse(200, quote)
+        }
+        return jsonResponse(200, zonesConfig)
+      }) as unknown as typeof fetch,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByLabelText('Correo'))
+    expect(screen.getByText('Despacho a domicilio (se calcula según tu comuna)')).toBeTruthy()
+    fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
+    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
+    fireEvent.input(screen.getByLabelText('Dirección'), { target: { value: 'Av. Siempre Viva 742' } })
+    await chooseAddress('RM', 'Ñuñoa')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByText('No hacemos despacho a esta comuna'))
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0]?.shipping.address).toEqual({ region: 'RM', comuna: 'Ñuñoa' })
+
+    await chooseAddress('RM', 'Providencia')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByRole('button', { name: /Pagar/ }))
+    expect(bodies).toHaveLength(2)
+    expect(bodies[1]?.shipping.address).toEqual({ region: 'RM', comuna: 'Providencia' })
+    expect(screen.getByText('$3.990')).toBeTruthy()
+  })
+
+  it('Despacho por zona: pedido demasiado pesado muestra su mensaje bajo la comuna', async () => {
+    const zonesConfig: Config = {
+      ...config,
+      shipping: { ...config.shipping, delivery: { enabled: true, mode: 'zones', cost: null } },
+    }
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith('/quotes') && init?.method === 'POST') {
+          return jsonResponse(422, {
+            error: { code: 'shipping_destination_unavailable', message: 'Pesado', reason: 'too_heavy' },
+          })
+        }
+        return jsonResponse(200, zonesConfig)
+      }) as unknown as typeof fetch,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByLabelText('Correo'))
+    fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
+    fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
+    fireEvent.input(screen.getByLabelText('Dirección'), { target: { value: 'Av. Siempre Viva 742' } })
+    await chooseAddress('RM', 'Ñuñoa')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() =>
+      screen.getByText('Tu pedido supera el peso máximo para despacho a esta comuna'),
+    )
+  })
+
   it('Sin medios de pago', async () => {
     await boot(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -235,7 +306,7 @@ describe('Checkout UI', () => {
       }) as unknown as typeof fetch,
     )
     await fillDetailsAndContinue()
-    expect(bodies).toEqual([{ items: [{ id: 'polera-negra', quantity: 2 }], shipping: { method: 'delivery' } }])
+    expect(bodies).toEqual([{ items: [{ id: 'polera-negra', quantity: 2 }], shipping: { method: 'delivery', address: { region: 'RM', comuna: 'Ñuñoa' } } }])
     expect(screen.getByText('$25.980')).toBeTruthy()
     expect(screen.getByText('$3.990')).toBeTruthy()
     expect(screen.getByText('$29.970')).toBeTruthy()
@@ -842,7 +913,7 @@ describe('Checkout UI', () => {
   it('Retiro en tienda: no se pide la lista de comunas', async () => {
     const pickupOnly: Config = {
       ...config,
-      shipping: { delivery: { enabled: false, cost: 0 }, pickup: { enabled: true, instructions: 'Retiro 10-18' } },
+      shipping: { delivery: { enabled: false, mode: 'flat', cost: 0 }, pickup: { enabled: true, instructions: 'Retiro 10-18' } },
     }
     await boot(
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

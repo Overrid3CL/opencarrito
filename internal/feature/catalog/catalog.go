@@ -16,10 +16,14 @@ var migration310 string
 //go:embed migrations/355_catalog_options.sql
 var migration355 string
 
+//go:embed migrations/367_catalog_weight.sql
+var migration367 string
+
 func Migrations() []database.Migration {
 	return []database.Migration{
 		{Version: "310", Name: "catalog", SQL: migration310},
 		{Version: "355", Name: "catalog_options", SQL: migration355},
+		{Version: "367", Name: "catalog_weight", SQL: migration367},
 	}
 }
 

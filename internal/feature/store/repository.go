@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"time"
 )
 
@@ -14,6 +15,10 @@ type Repository interface {
 	// las claves activas que falten, en una transacción. Es idempotente.
 	Ensure(ctx context.Context, orgID string, now time.Time, testKey, liveKey PublishableKey) (Store, error)
 	Update(ctx context.Context, s Store) error
+	// LockShippingMode y SetShippingMode los usa la feature shipping dentro de su
+	// propia transacción: el cambio de modo y la auditoría van juntos.
+	LockShippingMode(ctx context.Context, tx *sql.Tx, orgID string) (string, error)
+	SetShippingMode(ctx context.Context, tx *sql.Tx, orgID, mode string, now time.Time) error
 	ListDomains(ctx context.Context, orgID string) ([]Domain, error)
 	AddDomain(ctx context.Context, d Domain) error
 	// RemoveDomain borra el dominio de esa organización y devuelve el host.

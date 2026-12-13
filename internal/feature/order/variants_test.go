@@ -33,7 +33,7 @@ func variantFixture(t *testing.T) fixture {
 }
 
 func quoteReq(items string) string {
-	return `{"items":` + items + `,"shipping":{"method":"delivery"}}`
+	return `{"items":` + items + `,"shipping":{"method":"delivery","address":{"region":"RM","comuna":"Ñuñoa"}}}`
 }
 
 func createReq(items string, total int64) string {

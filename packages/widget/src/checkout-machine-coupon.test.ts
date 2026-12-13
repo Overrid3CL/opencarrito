@@ -13,7 +13,7 @@ const config: Config = {
   livemode: false,
   currency: 'CLP',
   shipping: {
-    delivery: { enabled: true, cost: 3990 },
+    delivery: { enabled: true, mode: 'flat', cost: 3990 },
     pickup: { enabled: true, instructions: '' },
   },
   gateways: [{ id: 'fake', label: 'Pago simulado' }],
@@ -30,7 +30,7 @@ function review(overrides: Partial<CheckoutState> = {}): CheckoutState {
     gatewayId: 'fake',
     step: 'review',
     quoteStatus: 'ready',
-    quoteFingerprint: quoteFingerprint(cart, 'pickup'),
+    quoteFingerprint: quoteFingerprint(cart, { method: 'pickup' }),
     quote: quote(),
     ...overrides,
   }
@@ -59,7 +59,7 @@ describe('cupón en la máquina del checkout', () => {
     const { state, effects } = reduce(review(), { type: 'SET_COUPON', code: '  verano10 ' })
     expect(state.coupon).toBe('VERANO10')
     expect(state.quoteStatus).toBe('loading')
-    expect(state.quoteFingerprint).toBe(quoteFingerprint(cart, 'pickup', 'VERANO10'))
+    expect(state.quoteFingerprint).toBe(quoteFingerprint(cart, { method: 'pickup' }, 'VERANO10'))
     expect(effects).toContainEqual({
       type: 'createQuote',
       body: { items: [{ id: 'p', quantity: 2 }], shipping: { method: 'pickup' }, coupon: 'VERANO10' },
@@ -84,17 +84,17 @@ describe('cupón en la máquina del checkout', () => {
       coupon: 'MINIMO',
       quoteStatus: 'loading',
       quote: null,
-      quoteFingerprint: quoteFingerprint(cart, 'pickup', 'MINIMO'),
+      quoteFingerprint: quoteFingerprint(cart, { method: 'pickup' }, 'MINIMO'),
     })
     const loaded = quote({ coupon: { code: 'MINIMO', applied: false, reason: 'min_subtotal', min_subtotal: 30000 } })
     const { state } = reduce(loading, {
       type: 'QUOTE_LOADED',
       quote: loaded,
-      fingerprint: quoteFingerprint(cart, 'pickup', 'MINIMO'),
+      fingerprint: quoteFingerprint(cart, { method: 'pickup' }, 'MINIMO'),
     })
     expect(state.coupon).toBe('')
     expect(state.couponNote).toBe('Este cupón requiere una compra mínima de $30.000')
-    expect(state.quoteFingerprint).toBe(quoteFingerprint(cart, 'pickup'))
+    expect(state.quoteFingerprint).toBe(quoteFingerprint(cart, { method: 'pickup' }))
     expect(state.quoteStatus).toBe('ready')
   })
 
@@ -103,13 +103,13 @@ describe('cupón en la máquina del checkout', () => {
       coupon: 'VERANO10',
       quoteStatus: 'loading',
       quote: null,
-      quoteFingerprint: quoteFingerprint(cart, 'pickup', 'VERANO10'),
+      quoteFingerprint: quoteFingerprint(cart, { method: 'pickup' }, 'VERANO10'),
     })
     const loaded = quote({ discount_total: 2598, total: 23382, coupon: { code: 'VERANO10', applied: true } })
     const { state } = reduce(loading, {
       type: 'QUOTE_LOADED',
       quote: loaded,
-      fingerprint: quoteFingerprint(cart, 'pickup', 'VERANO10'),
+      fingerprint: quoteFingerprint(cart, { method: 'pickup' }, 'VERANO10'),
     })
     expect(state.coupon).toBe('VERANO10')
     expect(state.couponNote).toBeNull()
@@ -119,7 +119,7 @@ describe('cupón en la máquina del checkout', () => {
     const state = review({
       coupon: 'VERANO10',
       quote: quote({ discount_total: 2598, total: 23382, coupon: { code: 'VERANO10', applied: true } }),
-      quoteFingerprint: quoteFingerprint(cart, 'pickup', 'VERANO10'),
+      quoteFingerprint: quoteFingerprint(cart, { method: 'pickup' }, 'VERANO10'),
     })
     const { effects } = reduce(state, { type: 'PAY', returnUrl: 'https://shop.example/' })
     const effect = effects.find((e) => e.type === 'createOrder')
@@ -134,7 +134,7 @@ describe('cupón en la máquina del checkout', () => {
       review({
         step: 'submitting',
         coupon: 'VERANO10',
-        quoteFingerprint: quoteFingerprint(cart, 'pickup', 'VERANO10'),
+        quoteFingerprint: quoteFingerprint(cart, { method: 'pickup' }, 'VERANO10'),
       }),
       { type: 'ORDER_FAILED', error: apiError('coupon_invalid', { reason: 'invalid' }) },
     )
@@ -165,7 +165,7 @@ describe('cupón en la máquina del checkout', () => {
       coupon: 'VERANO10',
       pendingOrder: pending,
       quote: quote({ discount_total: 2598, total: 23382, coupon: { code: 'VERANO10', applied: true } }),
-      quoteFingerprint: quoteFingerprint(cart, 'pickup', 'VERANO10'),
+      quoteFingerprint: quoteFingerprint(cart, { method: 'pickup' }, 'VERANO10'),
     })
     const { effects } = reduce(state, { type: 'PAY', returnUrl: 'https://shop.example/' })
     expect(effects.some((effect) => effect.type === 'createOrder')).toBe(true)

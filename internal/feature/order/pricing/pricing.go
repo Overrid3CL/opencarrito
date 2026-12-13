@@ -53,9 +53,45 @@ type ItemProblem struct {
 	Index       int    // posición en Lines de la primera línea afectada
 }
 
+// Modos de despacho de la tienda. El vacío se trata como ModeFlat.
+const (
+	ModeFlat  = "flat"
+	ModeZones = "zones"
+)
+
+// Motivos por los que un destino no tiene despacho (ShippingError.Reason).
+const (
+	ReasonNoZone   = "no_zone"
+	ReasonTooHeavy = "too_heavy"
+)
+
+// ShippingError dice que el destino no tiene despacho: ningún área lo cubre
+// (ReasonNoZone) o el peso del carrito no cabe en ninguna tarifa de su zona
+// (ReasonTooHeavy). Compute lo devuelve después de validar el carrito.
+type ShippingError struct{ Reason string }
+
+func (e *ShippingError) Error() string {
+	return "pricing: shipping destination unavailable: " + e.Reason
+}
+
+// Tier es una tarifa de una zona: hasta MaxWeightGrams cuesta Price. Un
+// MaxWeightGrams nil es «sin límite de peso».
+type Tier struct {
+	MaxWeightGrams *int64
+	Price          amount.Minor
+}
+
+// Zone es la zona ya resuelta para el destino, con sus tarifas.
+type Zone struct {
+	Name  string
+	Tiers []Tier
+}
+
 type Shipping struct {
 	Method   string       // "delivery" | "pickup"
-	FlatCost amount.Minor // costo fijo de la tienda; se ignora con pickup
+	Mode     string       // ModeFlat | ModeZones; vacío es ModeFlat. Se ignora con pickup
+	FlatCost amount.Minor // costo fijo de la tienda; solo con ModeFlat
+	Zone     *Zone        // zona del destino; nil si no hay. Solo con ModeZones
 }
 
 // Motivos por los que un cupón no se aplica (CouponResult.Reason).
@@ -93,11 +129,16 @@ type Result struct {
 	Lines  []PricedLine
 	Totals Totals
 	Coupon *CouponResult // nil si no se pidió cupón
+	// WeightGrams es la suma de peso × cantidad de las líneas. ZoneName es la
+	// zona cobrada: solo con despacho en modo ModeZones.
+	WeightGrams int64
+	ZoneName    string
 }
 
 // Compute valida el carrito y calcula líneas y totales. Si hay problemas de
-// carrito devuelve los problemas y un Result vacío. error solo es
-// amount.ErrOutOfRange.
+// carrito devuelve los problemas y un Result vacío. error es
+// amount.ErrOutOfRange o un *ShippingError. El destino se evalúa con el carrito
+// ya válido y antes del cupón.
 func Compute(in Input) (Result, []ItemProblem, error) {
 	priced, problems, err := checkCart(in.Lines, in.Products)
 	if len(problems) > 0 {
@@ -107,16 +148,74 @@ func Compute(in Input) (Result, []ItemProblem, error) {
 		return Result{}, nil, err
 	}
 
-	shipping := amount.Minor(0)
-	if in.Shipping.Method == "delivery" {
-		shipping = in.Shipping.FlatCost
+	weight := cartWeight(priced, in.Products)
+	shipping, zoneName, err := shippingCost(in.Shipping, weight)
+	if err != nil {
+		return Result{}, nil, err
 	}
 
 	totals, couponResult, err := total(priced, shipping, in.Coupon)
 	if err != nil {
 		return Result{}, nil, err
 	}
-	return Result{Lines: priced, Totals: totals, Coupon: couponResult}, nil, nil
+	return Result{
+		Lines: priced, Totals: totals, Coupon: couponResult,
+		WeightGrams: weight, ZoneName: zoneName,
+	}, nil, nil
+}
+
+// cartWeight suma peso por cantidad de cada línea. Un producto sin peso aporta 0.
+// Cada factor está acotado (peso ≤ 1 000 000, cantidad ≤ 999, ≤ 100 líneas), así
+// que la suma cabe en int64.
+func cartWeight(lines []PricedLine, products map[string]catalog.Product) int64 {
+	var grams int64
+	for _, ln := range lines {
+		grams += int64(products[ln.ProductID].WeightGrams) * int64(ln.Quantity)
+	}
+	return grams
+}
+
+// shippingCost es el costo de envío y el nombre de la zona cobrada (vacío fuera
+// del modo por zonas). Con retiro es 0 y no se evalúa ninguna zona.
+func shippingCost(s Shipping, weight int64) (amount.Minor, string, error) {
+	if s.Method != "delivery" {
+		return 0, "", nil
+	}
+	if s.Mode != ModeZones {
+		return s.FlatCost, "", nil
+	}
+	if s.Zone == nil {
+		return 0, "", &ShippingError{Reason: ReasonNoZone}
+	}
+	tier, ok := pickTier(s.Zone.Tiers, weight)
+	if !ok {
+		return 0, "", &ShippingError{Reason: ReasonTooHeavy}
+	}
+	return tier.Price, s.Zone.Name, nil
+}
+
+// pickTier elige la tarifa de menor límite que alcanza para el peso (límite ≥
+// peso); si ninguna alcanza, la de límite nulo; si tampoco hay, no hay tarifa.
+func pickTier(tiers []Tier, weight int64) (Tier, bool) {
+	var (
+		best      Tier
+		found     bool
+		unlimited Tier
+		hasUnlim  bool
+	)
+	for _, t := range tiers {
+		if t.MaxWeightGrams == nil {
+			unlimited, hasUnlim = t, true
+			continue
+		}
+		if weight <= *t.MaxWeightGrams && (!found || *t.MaxWeightGrams < *best.MaxWeightGrams) {
+			best, found = t, true
+		}
+	}
+	if found {
+		return best, true
+	}
+	return unlimited, hasUnlim
 }
 
 // checkCart valida las líneas contra los productos que FindActive devolvió,

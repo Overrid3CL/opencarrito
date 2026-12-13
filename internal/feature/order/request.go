@@ -37,9 +37,21 @@ type createBody struct {
 }
 
 type quoteBody struct {
-	Items    []itemBody      `json:"items"`
-	Shipping shippingBody    `json:"shipping"`
-	Coupon   json.RawMessage `json:"coupon"`
+	Items    []itemBody        `json:"items"`
+	Shipping quoteShippingBody `json:"shipping"`
+	Coupon   json.RawMessage   `json:"coupon"`
+}
+
+// quoteShippingBody es el envío de una cotización: el destino lleva solo región
+// y comuna, sin calle.
+type quoteShippingBody struct {
+	Method  string            `json:"method"`
+	Address *quoteAddressBody `json:"address"`
+}
+
+type quoteAddressBody struct {
+	Comuna string `json:"comuna"`
+	Region string `json:"region"`
 }
 
 const maxCouponLen = 40
@@ -221,6 +233,18 @@ func parseQuote(r *http.Request) (QuoteInput, map[string]string, error) {
 	fields := map[string]string{}
 	items := validateItems(body.Items, fields)
 	method := validateShippingMethod(body.Shipping.Method, fields)
+	var dest Destination
+	if method == "delivery" {
+		if a := body.Shipping.Address; a == nil {
+			fields["shipping.address"] = "La dirección es obligatoria para el despacho."
+		} else {
+			if !regioncl.Valid(a.Region) {
+				fields["shipping.address.region"] = "La región no es válida."
+			}
+			comuna := validateComuna(a.Region, a.Comuna, fields)
+			dest = Destination{Region: a.Region, ComunaCode: comuna.Code}
+		}
+	}
 	couponCode, couponOK := parseCoupon(body.Coupon)
 	if !couponOK {
 		fields["coupon"] = couponShapeMessage
@@ -228,7 +252,7 @@ func parseQuote(r *http.Request) (QuoteInput, map[string]string, error) {
 	if len(fields) > 0 {
 		return QuoteInput{}, fields, nil
 	}
-	return QuoteInput{Items: items, ShippingMethod: method, Coupon: couponCode}, nil, nil
+	return QuoteInput{Items: items, ShippingMethod: method, Destination: dest, Coupon: couponCode}, nil, nil
 }
 
 func validateItems(raw []itemBody, fields map[string]string) []pricing.Line {

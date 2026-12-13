@@ -90,7 +90,7 @@ func classify(existing map[string]Product, incoming []Product) syncPlan {
 }
 
 func sameProduct(a, b Product) bool {
-	if a.Name != b.Name || a.Price != b.Price || a.URL != b.URL || a.ImageURL != b.ImageURL || a.Description != b.Description {
+	if a.Name != b.Name || a.Price != b.Price || a.URL != b.URL || a.ImageURL != b.ImageURL || a.Description != b.Description || a.WeightGrams != b.WeightGrams {
 		return false
 	}
 	if !sameOptions(a.Options, b.Options) {

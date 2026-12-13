@@ -69,6 +69,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'coupon.updated': 'Actualizó un cupón',
   'coupon.enabled': 'Habilitó un cupón',
   'coupon.disabled': 'Deshabilitó un cupón',
+  'shipping.mode_changed': 'Cambió el modo de despacho',
+  'shipping.zone_created': 'Creó una zona de despacho',
+  'shipping.zone_updated': 'Editó una zona de despacho',
+  'shipping.zone_deleted': 'Eliminó una zona de despacho',
   'webhook.endpoint_updated': 'Actualizó un destino de webhook',
   'webhook.secret_rotated': 'Regeneró el secreto de un webhook',
   'webhook.delivery_retried': 'Reenvió una entrega de webhook',
@@ -103,6 +107,7 @@ const ENTITY_HREFS: Record<string, (id: string) => string | undefined> = {
   tax_rate: () => '/settings/taxes',
   api_key: () => '/settings/api-keys',
   coupon: () => '/coupons',
+  shipping_zone: (id) => (id ? `/settings/shipping/zones/${id}/edit` : '/settings/shipping'),
 }
 
 /** Enlace a la entidad afectada, o undefined cuando no tiene pantalla propia. */
@@ -126,6 +131,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   api_key: 'API key',
   public_link: 'Enlace público',
   coupon: 'Cupón',
+  shipping_zone: 'Zona de despacho',
 }
 
 export function auditEntityTypeLabel(entityType: string): string {

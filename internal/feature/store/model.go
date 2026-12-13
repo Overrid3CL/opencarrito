@@ -6,6 +6,12 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
 )
 
+// Modos de despacho de la tienda (stores.shipping_mode).
+const (
+	ShippingModeFlat  = "flat"  // costo fijo para todo Chile
+	ShippingModeZones = "zones" // tarifa por zona y peso
+)
+
 // Store es la configuración de comercio de una organización.
 type Store struct {
 	OrgID              string
@@ -14,6 +20,7 @@ type Store struct {
 	Currency           string // siempre "CLP"
 	DeliveryEnabled    bool
 	ShippingFlatCost   amount.Minor
+	ShippingMode       string // ShippingModeFlat | ShippingModeZones
 	PickupEnabled      bool
 	PickupInstructions string
 	// InvoiceEnabled indica si el checkout ofrece pedir factura.

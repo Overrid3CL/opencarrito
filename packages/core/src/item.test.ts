@@ -321,3 +321,36 @@ describe('validateItem con opciones (API de JavaScript)', () => {
     expect(result).toEqual({ ok: true, quantity: 1, item: { id: 'a', name: 'A', price: 1000 } })
   })
 })
+
+describe('peso del producto (data-item-weight)', () => {
+  const base = { 'data-item-id': 'polera-negra', 'data-item-name': 'Polera negra', 'data-item-price': '12990' }
+
+  it('lee los gramos como entero', () => {
+    for (const [text, grams] of [['250', 250], ['0', 0], ['1000000', 1_000_000]] as const) {
+      const result = parseItemAttributes({ ...base, 'data-item-weight': text })
+      expect(result.ok).toBe(true)
+      if (result.ok) expect(result.item.weight).toBe(grams)
+    }
+  })
+
+  it('sin atributo no hay peso', () => {
+    const result = parseItemAttributes(base)
+    expect(result.ok).toBe(true)
+    if (result.ok) expect('weight' in result.item).toBe(false)
+  })
+
+  it('rechaza lo que no son gramos enteros', () => {
+    for (const text of ['-1', '1000001', '2.5', '1.000', '250 g', '', ' 250', '1e3']) {
+      const result = parseItemAttributes({ ...base, 'data-item-weight': text })
+      expect(result.ok, text).toBe(false)
+      if (!result.ok) expect(result.problems.map((p) => p.attribute)).toContain('data-item-weight')
+    }
+  })
+
+  it('la API JavaScript valida igual', () => {
+    expect(validateItem({ id: 'a', name: 'A', price: 1, weight: 300 }).ok).toBe(true)
+    expect(validateItem({ id: 'a', name: 'A', price: 1, weight: 'tres' }).ok).toBe(false)
+    expect(validateItem({ id: 'a', name: 'A', price: 1, weight: -5 }).ok).toBe(false)
+    expect(validateItem({ id: 'a', name: 'A', price: 1, weight: 2.5 }).ok).toBe(false)
+  })
+})

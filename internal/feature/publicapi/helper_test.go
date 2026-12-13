@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -65,6 +66,7 @@ func do(h http.Handler, method, path, key, origin string, body io.Reader) *httpt
 }
 
 type readyStore struct {
+	db               *sql.DB
 	svc              *store.Service
 	orgID, userID    string
 	testKey, liveKey string
@@ -95,7 +97,7 @@ func openReadyStore(t *testing.T, name string) readyStore {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return readyStore{svc: svc, orgID: orgID, userID: userID, testKey: testKey, liveKey: liveKey}
+	return readyStore{db: db, svc: svc, orgID: orgID, userID: userID, testKey: testKey, liveKey: liveKey}
 }
 
 func (s readyStore) ctx() (context.Context, scope.Scope) {

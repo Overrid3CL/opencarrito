@@ -30,6 +30,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/publicapi"
 	"github.com/Overrid3CL/opencarrito/internal/feature/publiclink"
 	"github.com/Overrid3CL/opencarrito/internal/feature/search"
+	"github.com/Overrid3CL/opencarrito/internal/feature/shipping"
 	"github.com/Overrid3CL/opencarrito/internal/feature/store"
 	"github.com/Overrid3CL/opencarrito/internal/feature/webhook"
 	"github.com/Overrid3CL/opencarrito/internal/platform/audit"
@@ -173,6 +174,11 @@ func main() {
 		slog.Error("catalog feature init failed", "err", err)
 		os.Exit(1)
 	}
+	shippingFeature, err := shipping.New(db, cfg, storeFeature.Service)
+	if err != nil {
+		slog.Error("shipping feature init failed", "err", err)
+		os.Exit(1)
+	}
 	publicAPIFeature := publicapi.New(storeFeature.Service, cfg)
 	publicAPIFeature.Routes.Config = publicAPIFeature.ServeConfig
 	publicAPIFeature.Routes.Comunas = publicapi.ServeComunas
@@ -188,6 +194,7 @@ func main() {
 		os.Exit(1)
 	}
 	couponFeature.Service.SetUsage(orderFeature.Service)
+	orderFeature.Service.SetZones(shippingFeature.Service)
 	publicAPIFeature.Routes.CreateQuote = orderFeature.Public.Quote
 	publicAPIFeature.Routes.CreateOrder = orderFeature.Public.Create
 	publicAPIFeature.Routes.GetOrder = orderFeature.Public.Get
@@ -259,6 +266,7 @@ func main() {
 		Payment:     paymentFeature,
 		Order:       orderFeature,
 		Coupon:      couponFeature,
+		Shipping:    shippingFeature,
 		Webhook:     webhookFeature,
 		Search:      searchFeature,
 		PublicLinks: publicLinkFeature,

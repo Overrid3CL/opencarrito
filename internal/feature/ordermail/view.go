@@ -1,6 +1,7 @@
 package ordermail
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/Overrid3CL/opencarrito/internal/feature/order"
@@ -42,6 +43,8 @@ type view struct {
 	DiscountTotal   amount.Minor
 	CouponCode      string // del cupón aplicado; vacío sin cupón
 	Shipping        amount.Minor
+	ShippingZone    string // zona cobrada; vacía con costo fijo o retiro
+	ShippingWeight  string // «500 g»; solo junto a ShippingZone
 	Total           amount.Minor
 	TaxIncluded     amount.Minor
 	Pickup          bool
@@ -98,10 +101,24 @@ func buildView(st store.Store, o order.Order, panelURL string) view {
 		v.Instructions = st.PickupInstructions
 		return v
 	}
+	if o.ShippingZoneName != "" {
+		v.ShippingZone = o.ShippingZoneName
+		v.ShippingWeight = formatWeight(o.ShippingWeightGrams)
+	}
 	if o.Address != nil {
 		v.Address, v.RegionName = formatAddress(o.Address)
 	}
 	return v
+}
+
+// formatWeight escribe un peso en gramos: «500 g», «1 kg», «1,25 kg».
+func formatWeight(grams int64) string {
+	if grams < 1000 {
+		return strconv.FormatInt(grams, 10) + " g"
+	}
+	kg := strconv.FormatFloat(float64(grams)/1000, 'f', 3, 64)
+	kg = strings.TrimRight(strings.TrimRight(kg, "0"), ".")
+	return strings.Replace(kg, ".", ",", 1) + " kg"
 }
 
 func formatAddress(a *order.Address) (street, region string) {

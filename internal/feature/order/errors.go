@@ -29,6 +29,12 @@ type CartError struct {
 
 func (e *CartError) Error() string { return "order: cart invalid" }
 
+// ShippingDestinationError es un destino sin despacho: Reason es
+// pricing.ReasonNoZone o pricing.ReasonTooHeavy.
+type ShippingDestinationError struct{ Reason string }
+
+func (e *ShippingDestinationError) Error() string { return "order: shipping destination unavailable" }
+
 // CouponError es un cupón que no se puede aplicar al crear el pedido.
 type CouponError struct {
 	Reason      string // pricing.ReasonInvalid | pricing.ReasonMinSubtotal

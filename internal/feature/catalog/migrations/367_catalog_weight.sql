@@ -1,0 +1,3 @@
+ALTER TABLE catalog_products
+    ADD COLUMN IF NOT EXISTS weight_grams INTEGER NOT NULL DEFAULT 0
+    CHECK (weight_grams BETWEEN 0 AND 1000000);
