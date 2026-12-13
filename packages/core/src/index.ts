@@ -38,6 +38,7 @@ export type { RegionCode } from './regions'
 
 export type {
   CartInvalidItem,
+  Comunas,
   Config,
   CreateOrderRequest,
   CreatedOrder,

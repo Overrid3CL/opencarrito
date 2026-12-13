@@ -61,8 +61,11 @@ export async function fillDetails(
       await delivery.check()
     }
     await root.getByLabel('Dirección').fill('Av. Providencia 123')
-    await root.getByLabel('Comuna').fill('Providencia')
+    // La comuna es una lista que depende de la región: primero la región, y la comuna
+    // se elige cuando la lista de comunas ya cargó.
     await root.getByLabel('Región').selectOption('RM')
+    await expect(root.getByLabel('Comuna')).toBeEnabled()
+    await root.getByLabel('Comuna').selectOption('Providencia')
   } else {
     const pickup = root.getByLabel(/Retiro en tienda/)
     if (await pickup.count()) {

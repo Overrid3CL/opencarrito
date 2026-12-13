@@ -49,6 +49,9 @@ func Mount(r chi.Router, f *Feature, limiter ratelimit.Limiter) {
 			if f.Routes.Config != nil {
 				r.Get("/config", f.Routes.Config)
 			}
+			if f.Routes.Comunas != nil {
+				r.Get("/comunas", f.Routes.Comunas)
+			}
 			if f.Routes.GetOrder != nil {
 				r.Get("/orders/{token}", f.Routes.GetOrder)
 			}

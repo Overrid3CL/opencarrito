@@ -43,6 +43,9 @@ func mount(t *testing.T, svc *store.Service, cfg config.Config, routes Routes) h
 	if f.Routes.Config == nil && svc != nil {
 		f.Routes.Config = f.ServeConfig
 	}
+	if f.Routes.Comunas == nil {
+		f.Routes.Comunas = ServeComunas
+	}
 	r := chi.NewRouter()
 	Mount(r, f, nil)
 	return r

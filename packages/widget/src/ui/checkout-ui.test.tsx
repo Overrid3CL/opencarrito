@@ -8,7 +8,7 @@ import { createClient } from '../http'
 import { createSessionStore } from '../session'
 import { createStore, type Store } from '../store'
 import { App } from './App'
-import { createTestHost } from './test-host'
+import { chooseAddress, createTestHost, withComunas } from './test-host'
 
 options.debounceRendering = (callback) => callback()
 
@@ -128,6 +128,7 @@ describe('Checkout UI', () => {
   const stores: Store[] = []
   const runners: Array<{ destroy(): void }> = []
   const hosts: Array<{ destroy(): void }> = []
+  let comunasCalls: () => number = () => 0
 
   afterEach(() => {
     cleanup()
@@ -143,7 +144,11 @@ describe('Checkout UI', () => {
   })
 
   async function boot(fetchImpl?: typeof fetch) {
-    if (fetchImpl) vi.stubGlobal('fetch', fetchImpl)
+    if (fetchImpl) {
+      const wrapped = withComunas(fetchImpl)
+      comunasCalls = wrapped.calls
+      vi.stubGlobal('fetch', wrapped.fetch)
+    }
     const events = createEventBus()
     const store = createStore({
       publicKey: TEST_KEY,
@@ -183,8 +188,7 @@ describe('Checkout UI', () => {
     fireEvent.input(screen.getByLabelText('Dirección'), {
       target: { value: 'Av. Siempre Viva 742' },
     })
-    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
-    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    await chooseAddress('RM', 'Ñuñoa')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => screen.getByRole('button', { name: /Pagar/ }))
   }
@@ -273,8 +277,7 @@ describe('Checkout UI', () => {
     fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
     fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
     fireEvent.input(screen.getByLabelText('Dirección'), { target: { value: 'Av. 1' } })
-    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
-    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    await chooseAddress('RM', 'Ñuñoa')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => {
       const button = screen.getByRole('button', { name: 'Calculando el total…' }) as HTMLButtonElement
@@ -298,8 +301,7 @@ describe('Checkout UI', () => {
     fireEvent.input(screen.getByLabelText('Correo'), { target: { value: 'ana@example.com' } })
     fireEvent.input(screen.getByLabelText('Nombre'), { target: { value: 'Ana Rojas' } })
     fireEvent.input(screen.getByLabelText('Dirección'), { target: { value: 'Av. 1' } })
-    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
-    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    await chooseAddress('RM', 'Ñuñoa')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => screen.getByText('No pudimos calcular el total. Revisa tu conexión.'))
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
@@ -596,8 +598,7 @@ describe('Checkout UI', () => {
     fireEvent.input(screen.getByLabelText('Dirección'), {
       target: { value: 'Av. Siempre Viva 742' },
     })
-    fireEvent.input(screen.getByLabelText('Comuna'), { target: { value: 'Ñuñoa' } })
-    fireEvent.change(screen.getByLabelText('Región'), { target: { value: 'RM' } })
+    await chooseAddress('RM', 'Ñuñoa')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() => screen.getByText('El correo no es válido'))
     expect(screen.getByLabelText('Correo')).toBeTruthy()
@@ -818,5 +819,40 @@ describe('Checkout UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }))
     await waitFor(() => expect(paymentCalls).toBe(2))
     expect(orderCalls).toBe(1)
+  })
+  // Escenario «Una sola carga» de «Selector de comuna en el checkout».
+  it('Una sola carga de la lista de comunas aunque se vaya y vuelva entre pasos', async () => {
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, config)
+      }) as unknown as typeof fetch,
+    )
+    for (let i = 0; i < 3; i += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+      await waitFor(() => screen.getByLabelText('Comuna'))
+      await chooseAddress('RM', 'Providencia')
+      fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+      await waitFor(() => screen.getByRole('button', { name: 'Continuar' }))
+    }
+    expect(comunasCalls()).toBe(1)
+  })
+
+  // Escenario «Retiro en tienda» de «Selector de comuna en el checkout».
+  it('Retiro en tienda: no se pide la lista de comunas', async () => {
+    const pickupOnly: Config = {
+      ...config,
+      shipping: { delivery: { enabled: false, cost: 0 }, pickup: { enabled: true, instructions: 'Retiro 10-18' } },
+    }
+    await boot(
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith('/quotes') && init?.method === 'POST') return quoteResponse(init)
+        return jsonResponse(200, pickupOnly)
+      }) as unknown as typeof fetch,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => screen.getByLabelText('Correo'))
+    expect(screen.queryByLabelText('Comuna')).toBeNull()
+    expect(comunasCalls()).toBe(0)
   })
 })

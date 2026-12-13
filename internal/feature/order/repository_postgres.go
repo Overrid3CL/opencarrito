@@ -470,17 +470,18 @@ func queryItems(ctx context.Context, q itemQueryer, orgID, orderID string) ([]pr
 }
 
 type addressJSON struct {
-	Line1  string `json:"line1"`
-	Line2  string `json:"line2"`
-	Comuna string `json:"comuna"`
-	Region string `json:"region"`
+	Line1      string `json:"line1"`
+	Line2      string `json:"line2"`
+	Comuna     string `json:"comuna"`
+	ComunaCode string `json:"comuna_code"`
+	Region     string `json:"region"`
 }
 
 func marshalAddress(a *Address) ([]byte, error) {
 	if a == nil {
 		return nil, nil
 	}
-	return json.Marshal(addressJSON{Line1: a.Line1, Line2: a.Line2, Comuna: a.Comuna, Region: a.Region})
+	return json.Marshal(addressJSON{Line1: a.Line1, Line2: a.Line2, Comuna: a.Comuna, ComunaCode: a.ComunaCode, Region: a.Region})
 }
 
 // chosenJSON es la forma guardada de una opción elegida en order_items.options.

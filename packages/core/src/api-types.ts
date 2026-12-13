@@ -18,6 +18,11 @@ export type Region =
   | 'AI'
   | 'MA'
 
+/** Respuesta de `GET /comunas`: las regiones en su orden, cada una con sus comunas en orden alfabético. */
+export type Comunas = {
+  regions: Array<{ code: Region; comunas: Array<{ code: string; name: string }> }>
+}
+
 export type Config = {
   store: { name: string }
   livemode: boolean

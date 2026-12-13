@@ -53,6 +53,37 @@ paths:
         "429":
           $ref: "#/components/responses/RateLimited"
 
+  /api/public/v1/comunas:
+    get:
+      tags: [Configuración]
+      operationId: getComunas
+      summary: Lista oficial de comunas
+      description: |
+        Las 346 comunas de Chile agrupadas por región, con las regiones en el
+        orden de `Region` y las comunas en orden alfabético. La lista es la
+        misma para todas las tiendas. El widget la pide una vez por visita; la
+        respuesta se puede guardar un día. Change `f1b-09-comunas`.
+      security:
+        - publishableKey: []
+      responses:
+        "200":
+          description: Regiones con sus comunas.
+          headers:
+            Cache-Control:
+              description: Siempre `private, max-age=86400`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comunas"
+        "401":
+          $ref: "#/components/responses/InvalidKey"
+        "403":
+          $ref: "#/components/responses/OriginNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
   /api/public/v1/quotes:
     post:
       tags: [Pedidos]
@@ -434,6 +465,36 @@ components:
       description: Código de región de Chile (ISO 3166-2:CL sin el prefijo `CL-`).
       enum: [AP, TA, AN, AT, CO, VS, RM, LI, ML, NB, BI, AR, LR, LL, AI, MA]
 
+    Comunas:
+      type: object
+      required: [regions]
+      properties:
+        regions:
+          type: array
+          description: Las 16 regiones, en el orden de `Region`.
+          items:
+            type: object
+            required: [code, comunas]
+            properties:
+              code:
+                $ref: "#/components/schemas/Region"
+              comunas:
+                type: array
+                description: Comunas de la región, en orden alfabético.
+                items:
+                  type: object
+                  required: [code, name]
+                  properties:
+                    code:
+                      type: string
+                      pattern: "^[0-9]{5}$"
+                      description: Código Único Territorial.
+                      examples: ["13101"]
+                    name:
+                      type: string
+                      description: Nombre oficial, con tildes.
+                      examples: [Santiago]
+
     Config:
       type: object
       required: [store, livemode, currency, shipping, gateways]
@@ -570,6 +631,14 @@ components:
                   type: string
                   minLength: 1
                   maxLength: 80
+                  description: |
+                    Debe ser una comuna de la `region` indicada, escrita sin
+                    distinguir mayúsculas, tildes ni espacios sobrantes
+                    (`providencia`, `nunoa`); si no, la respuesta es 422
+                    `validation_failed` con la clave `shipping.address.comuna`.
+                    El pedido guarda el nombre oficial y su código (`comuna_code`).
+                    La lista está en `GET /comunas`. Cambio no aditivo
+                    (ADR-0013, punto 12): antes era texto libre.
                 region:
                   $ref: "#/components/schemas/Region"
         expected_total:

@@ -2,7 +2,9 @@ import type { Config } from '@opencarrito/core'
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { options } from 'preact'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createComunasLoader } from '../comunas'
 import { DetailsView } from './DetailsView'
+import { COMUNAS_FIXTURE } from './test-host'
 
 options.debounceRendering = (callback) => callback()
 
@@ -25,6 +27,8 @@ const configDeliveryOnly: Config = {
   },
 }
 
+const comunas = createComunasLoader(async () => ({ ok: true, status: 200, data: COMUNAS_FIXTURE }))
+
 const emptyCustomer = { email: '', name: '', phone: '', rut: '' }
 const deliveryShipping = {
   method: 'delivery' as const,
@@ -43,6 +47,7 @@ describe('DetailsView', () => {
         config={configDeliveryOnly}
         customer={emptyCustomer}
         shipping={deliveryShipping}
+        comunas={comunas}
         fieldErrors={{}}
         onCustomerChange={() => {}}
         onShippingChange={() => {}}
@@ -61,6 +66,7 @@ describe('DetailsView', () => {
         config={configBoth}
         customer={emptyCustomer}
         shipping={deliveryShipping}
+        comunas={comunas}
         fieldErrors={{}}
         onCustomerChange={() => {}}
         onShippingChange={() => {}}
@@ -85,6 +91,7 @@ describe('DetailsView', () => {
         config={configBoth}
         customer={emptyCustomer}
         shipping={{ method: 'pickup' }}
+        comunas={comunas}
         fieldErrors={{}}
         onCustomerChange={() => {}}
         onShippingChange={() => {}}
@@ -100,6 +107,7 @@ describe('DetailsView', () => {
         config={configBoth}
         customer={emptyCustomer}
         shipping={{ method: 'pickup' }}
+        comunas={comunas}
         fieldErrors={{
           'customer.email': 'El correo es obligatorio',
           'customer.name': 'El nombre es obligatorio',
@@ -124,6 +132,7 @@ describe('DetailsView', () => {
         config={configBoth}
         customer={emptyCustomer}
         shipping={{ method: 'pickup' }}
+        comunas={comunas}
         fieldErrors={{}}
         onCustomerChange={() => {}}
         onShippingChange={() => {}}
@@ -141,6 +150,7 @@ describe('DetailsView', () => {
         config={configBoth}
         customer={{ ...emptyCustomer, email: 'a@b.c', name: 'Ana', rut: '12.345.678-9' }}
         shipping={{ method: 'pickup' }}
+        comunas={comunas}
         fieldErrors={{ 'customer.rut': 'El RUT no es válido' }}
         onCustomerChange={() => {}}
         onShippingChange={() => {}}
@@ -157,6 +167,7 @@ describe('DetailsView', () => {
         config={configBoth}
         customer={emptyCustomer}
         shipping={{ method: 'pickup' }}
+        comunas={comunas}
         fieldErrors={{}}
         onCustomerChange={() => {}}
         onShippingChange={() => {}}

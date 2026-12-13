@@ -1,5 +1,13 @@
-import { REGIONS, type Config, type Customer, type FieldErrors, type Shipping } from '@opencarrito/core'
-import { useEffect, useRef } from 'preact/hooks'
+import {
+  REGIONS,
+  type Comunas,
+  type Config,
+  type Customer,
+  type FieldErrors,
+  type Shipping,
+} from '@opencarrito/core'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import type { ComunasLoader } from '../comunas'
 import { es } from '../texts'
 import { Field, inputA11y } from './Field'
 import { Notice } from './Notice'
@@ -11,10 +19,38 @@ type Props = {
   fieldErrors: FieldErrors
   notice?: string | null
   titleRef?: { current: HTMLHeadingElement | null }
+  comunas: ComunasLoader
   onCustomerChange: (customer: Customer) => void
   onShippingChange: (shipping: Shipping) => void
   onContinue: () => void
   onBack: () => void
+}
+
+type ComunasState = { status: 'idle' | 'loading' | 'error' } | { status: 'ready'; data: Comunas }
+
+/** Pide la lista de comunas la primera vez que `enabled` es verdadero (hay campos de dirección). */
+function useComunas(loader: ComunasLoader, enabled: boolean) {
+  const [state, setState] = useState<ComunasState>(() => {
+    const data = loader.loaded()
+    return data ? { status: 'ready', data } : { status: 'idle' }
+  })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!enabled || (state.status === 'ready' && attempt === 0)) return
+    let cancelled = false
+    setState({ status: 'loading' })
+    void loader.load().then((result) => {
+      if (cancelled) return
+      setState(result.ok ? { status: 'ready', data: result.data } : { status: 'error' })
+    })
+    return () => {
+      cancelled = true
+    }
+    // `state` no entra en las dependencias: solo importa si ya había datos al montar.
+  }, [loader, enabled, attempt])
+
+  return { state, retry: () => setAttempt((n) => n + 1) }
 }
 
 export function DetailsView({
@@ -24,6 +60,7 @@ export function DetailsView({
   fieldErrors,
   notice,
   titleRef,
+  comunas,
   onCustomerChange,
   onShippingChange,
   onContinue,
@@ -34,6 +71,21 @@ export function DetailsView({
   const both = delivery && pickup
   const showAddress = shipping.method === 'delivery'
   const formRef = useRef<HTMLFormElement>(null)
+  const { state: comunaList, retry: retryComunas } = useComunas(comunas, showAddress)
+  const region = shipping.method === 'delivery' ? shipping.region : ''
+  const regionComunas =
+    comunaList.status === 'ready'
+      ? (comunaList.data.regions.find((item) => item.code === region)?.comunas ?? [])
+      : []
+  const savedComuna = shipping.method === 'delivery' ? shipping.comuna : ''
+
+  // Una comuna guardada de una visita anterior que no está en la lista de su región se descarta.
+  useEffect(() => {
+    if (shipping.method !== 'delivery' || comunaList.status !== 'ready' || !shipping.comuna) return
+    if (!regionComunas.some((item) => item.name === shipping.comuna)) {
+      onShippingChange({ ...shipping, comuna: '' })
+    }
+  }, [comunaList.status, region, savedComuna])
 
   useEffect(() => {
     if (Object.keys(fieldErrors).length === 0) return
@@ -54,6 +106,8 @@ export function DetailsView({
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
+          // Con despacho no se avanza sin la lista de comunas: sin ella la comuna no se puede elegir.
+          if (showAddress && comunaList.status !== 'ready') return
           onContinue()
         }}
       >
@@ -191,27 +245,6 @@ export function DetailsView({
             </Field>
 
             <Field
-              id="shipping-address-comuna"
-              label={es.comuna}
-              error={fieldErrors['shipping.address.comuna']}
-            >
-              <input
-                {...inputA11y('shipping-address-comuna', fieldErrors['shipping.address.comuna'])}
-                class="oc-input"
-                type="text"
-                autocomplete="address-level2"
-                value={shipping.method === 'delivery' ? shipping.comuna : ''}
-                onInput={(event) => {
-                  if (shipping.method !== 'delivery') return
-                  onShippingChange({
-                    ...shipping,
-                    comuna: (event.target as HTMLInputElement).value,
-                  })
-                }}
-              />
-            </Field>
-
-            <Field
               id="shipping-address-region"
               label={es.region}
               error={fieldErrors['shipping.address.region']}
@@ -222,19 +255,64 @@ export function DetailsView({
                 value={shipping.method === 'delivery' ? shipping.region : ''}
                 onChange={(event) => {
                   if (shipping.method !== 'delivery') return
+                  // Cambiar la región vacía la comuna.
                   onShippingChange({
                     ...shipping,
                     region: (event.target as HTMLSelectElement).value,
+                    comuna: '',
                   })
                 }}
               >
-                <option value="">Selecciona una región</option>
+                <option value="">{es.selectRegion}</option>
                 {REGIONS.map((region) => (
                   <option key={region.code} value={region.code}>
                     {region.name}
                   </option>
                 ))}
               </select>
+            </Field>
+            <Field
+              id="shipping-address-comuna"
+              label={es.comuna}
+              error={fieldErrors['shipping.address.comuna']}
+            >
+              <select
+                {...inputA11y('shipping-address-comuna', fieldErrors['shipping.address.comuna'])}
+                class="oc-input"
+                autocomplete="address-level2"
+                disabled={comunaList.status !== 'ready' || !region}
+                value={savedComuna}
+                onChange={(event) => {
+                  if (shipping.method !== 'delivery') return
+                  onShippingChange({
+                    ...shipping,
+                    comuna: (event.target as HTMLSelectElement).value,
+                  })
+                }}
+              >
+                <option value="">
+                  {comunaList.status === 'ready'
+                    ? region
+                      ? es.selectComuna
+                      : es.selectRegion
+                    : comunaList.status === 'error'
+                      ? es.selectComuna
+                      : es.loadingComunas}
+                </option>
+                {regionComunas.map((item) => (
+                  <option key={item.code} value={item.name}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              {comunaList.status === 'error' ? (
+                <>
+                  <Notice>{es.comunasFailed}</Notice>
+                  <button type="button" class="oc-secondary" onClick={retryComunas}>
+                    {es.retryComunas}
+                  </button>
+                </>
+              ) : null}
             </Field>
           </>
         ) : null}

@@ -175,6 +175,7 @@ func main() {
 	}
 	publicAPIFeature := publicapi.New(storeFeature.Service, cfg)
 	publicAPIFeature.Routes.Config = publicAPIFeature.ServeConfig
+	publicAPIFeature.Routes.Comunas = publicapi.ServeComunas
 	// coupon antes que order: la migración 361 de pedidos referencia coupons.
 	couponFeature, err := coupon.New(db, cfg)
 	if err != nil {

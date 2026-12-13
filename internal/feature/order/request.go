@@ -14,6 +14,7 @@ import (
 	"github.com/Overrid3CL/opencarrito/internal/feature/coupon"
 	"github.com/Overrid3CL/opencarrito/internal/feature/order/pricing"
 	"github.com/Overrid3CL/opencarrito/internal/platform/amount"
+	"github.com/Overrid3CL/opencarrito/internal/platform/comunacl"
 	"github.com/Overrid3CL/opencarrito/internal/platform/regioncl"
 	"github.com/Overrid3CL/opencarrito/internal/platform/rut"
 )
@@ -153,20 +154,17 @@ func parseCreate(r *http.Request) (CreateInput, map[string]string, error) {
 			a := body.Shipping.Address
 			line1 := strings.TrimSpace(a.Line1)
 			line2 := strings.TrimSpace(a.Line2)
-			comuna := strings.TrimSpace(a.Comuna)
 			if line1 == "" || utf8.RuneCountInString(line1) > 200 {
 				fields["shipping.address.line1"] = "La dirección debe tener entre 1 y 200 caracteres."
 			}
 			if utf8.RuneCountInString(line2) > 200 {
 				fields["shipping.address.line2"] = "El complemento admite hasta 200 caracteres."
 			}
-			if comuna == "" || utf8.RuneCountInString(comuna) > 80 {
-				fields["shipping.address.comuna"] = "La comuna debe tener entre 1 y 80 caracteres."
-			}
 			if !regioncl.Valid(a.Region) {
 				fields["shipping.address.region"] = "La región no es válida."
 			}
-			addr = &Address{Line1: line1, Line2: line2, Comuna: comuna, Region: a.Region}
+			comuna := validateComuna(a.Region, a.Comuna, fields)
+			addr = &Address{Line1: line1, Line2: line2, Comuna: comuna.Name, ComunaCode: comuna.Code, Region: a.Region}
 		}
 	}
 	if body.ExpectedTotal == nil {
@@ -187,6 +185,29 @@ func parseCreate(r *http.Request) (CreateInput, map[string]string, error) {
 		ExpectedTotal:  *body.ExpectedTotal,
 		Coupon:         couponCode,
 	}, nil, nil
+}
+
+// validateComuna resuelve la comuna de una dirección de despacho contra la
+// lista oficial de la región y devuelve la comuna con su nombre oficial y su
+// código. Si no corresponde anota el error en shipping.address.comuna. Es el
+// único lugar que valida la comuna de una dirección.
+func validateComuna(region, raw string, fields map[string]string) comunacl.Comuna {
+	const key = "shipping.address.comuna"
+	name := strings.TrimSpace(raw)
+	if name == "" || utf8.RuneCountInString(name) > 80 {
+		fields[key] = "La comuna debe tener entre 1 y 80 caracteres."
+		return comunacl.Comuna{}
+	}
+	if !regioncl.Valid(region) {
+		// La región ya tiene su propio error; sin región no hay contra qué comparar.
+		return comunacl.Comuna{}
+	}
+	c, ok := comunacl.Find(region, name)
+	if !ok {
+		fields[key] = "La comuna no pertenece a la región."
+		return comunacl.Comuna{}
+	}
+	return c
 }
 
 func parseQuote(r *http.Request) (QuoteInput, map[string]string, error) {

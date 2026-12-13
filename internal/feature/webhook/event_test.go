@@ -20,7 +20,7 @@ func TestNewOrderPaid_PedidoConDespacho(t *testing.T) {
 	paidAt := now
 	o := sampleOrder(false, &paidAt)
 	o.ShippingMethod = "delivery"
-	o.Address = &order.Address{Line1: "Av. Siempre Viva 742", Line2: "", Comuna: "Providencia", Region: "RM"}
+	o.Address = &order.Address{Line1: "Av. Siempre Viva 742", Line2: "", Comuna: "Providencia", ComunaCode: "13123", Region: "RM"}
 	items := []pricing.PricedLine{{
 		ProductID: "polera-negra", Name: "Polera negra",
 		UnitPrice: 9995, Quantity: 2, Total: 19990,
@@ -51,6 +51,24 @@ func TestNewOrderPaid_PedidoConDespacho(t *testing.T) {
 	addr := ord["shipping_address"].(map[string]any)
 	if addr["comuna"] != "Providencia" || addr["region"] != "RM" {
 		t.Fatalf("dirección %#v", addr)
+	}
+	if addr["comuna_code"] != "13123" {
+		t.Fatalf("comuna_code = %#v", addr["comuna_code"])
+	}
+}
+
+// TestNewOrderPaid_PedidoAnteriorSinCodigoDeComuna: los pedidos creados antes
+// de f1b-09 no tienen código; el cuerpo lo lleva como "" y no lo omite.
+func TestNewOrderPaid_PedidoAnteriorSinCodigoDeComuna(t *testing.T) {
+	now := time.Date(2026, 12, 10, 15, 0, 0, 0, time.UTC)
+	o := sampleOrder(false, &now)
+	o.Address = &order.Address{Line1: "Calle 1", Comuna: "Stgo Centro", Region: "RM"}
+	_, body, err := webhook.NewOrderPaid(o, nil, payment.Payment{ID: "pay_abc", Gateway: "flow", Amount: 23980}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), `"comuna":"Stgo Centro","comuna_code":"","region":"RM"`) {
+		t.Fatalf("cuerpo sin comuna_code vacío: %s", body)
 	}
 }
 
@@ -244,7 +262,7 @@ func sampleOrder(livemode bool, paidAt *time.Time) order.Order {
 		},
 		ShippingMethod: "delivery",
 		Address: &order.Address{
-			Line1: "Av. Siempre Viva 742", Line2: "", Comuna: "Providencia", Region: "RM",
+			Line1: "Av. Siempre Viva 742", Line2: "", Comuna: "Providencia", ComunaCode: "13123", Region: "RM",
 		},
 		CreatedAt: time.Date(2026, 12, 10, 14, 58, 11, 0, time.UTC),
 		PaidAt:    paidAt,
