@@ -75,7 +75,7 @@ El sistema MUST encontrar una comuna dentro de una región sin distinguir mayús
 
 ### Requirement: La comuna de un despacho pertenece a su región
 
-En un pedido con despacho, `shipping.address.comuna` MUST corresponder a una comuna de `shipping.address.region`; si no, la respuesta MUST ser 422 `validation_failed` con la clave `shipping.address.comuna`. El pedido MUST guardar el nombre oficial y el código de la comuna.
+En un pedido y en una cotización con despacho, `shipping.address.comuna` MUST corresponder a una comuna de `shipping.address.region`; si no, la respuesta MUST ser 422 `validation_failed` con la clave `shipping.address.comuna`. El pedido MUST guardar el nombre oficial y el código de la comuna.
 
 #### Scenario: Comuna válida escrita distinto
 
@@ -92,9 +92,14 @@ En un pedido con despacho, `shipping.address.comuna` MUST corresponder a una com
 - **WHEN** se envía región `RM` y comuna `Stgo Centro`
 - **THEN** la respuesta es 422 `validation_failed` con la clave `shipping.address.comuna`
 
+#### Scenario: Cotización sin dirección
+
+- **WHEN** se cotiza con `shipping.method` `delivery` y sin `shipping.address`
+- **THEN** la respuesta es 422 `validation_failed` con la clave `shipping.address`
+
 #### Scenario: Retiro
 
-- **WHEN** se crea un pedido con `pickup`
+- **WHEN** se cotiza o se crea un pedido con `pickup`
 - **THEN** no se exige comuna
 
 ### Requirement: Selector de comuna en el checkout
