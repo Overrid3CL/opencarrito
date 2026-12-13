@@ -71,7 +71,7 @@ calcula el total:
 | 22 | `f1b-06-cupones` | 21 | Cupones de código, porcentuales o de monto fijo | 360–364 |
 | 23 | `f1b-07-despacho-por-zona` | 22, 25 | Costo de despacho por región y comuna, con tramos de peso | 365–369 |
 | 24 | `f1b-08-datos-factura` | 25 | Datos de factura en el checkout | 370–374 |
-| 25 | `f1b-09-comunas` | 20 | Lista oficial de comunas; la comuna se elige de la lista y el servidor la valida | 375–379 (no usa ninguna) |
+| 25 | `f1b-09-comunas` | 20 | Lista de comunas; la comuna se elige de la lista y el servidor la valida | 375–379 (no usa ninguna) |
 | 26 | `f1b-10-widget-en-dos-archivos` | 21 | El checkout del widget se carga bajo demanda desde un segundo archivo ([ADR-0014](adr/0014-widget-en-dos-archivos.md)) | — |
 
 La tanda tenía cuatro changes reservados (20 a 23). Al escribir el ADR quedó
