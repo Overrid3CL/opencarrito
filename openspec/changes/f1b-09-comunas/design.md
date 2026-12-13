@@ -48,13 +48,21 @@ func Find(region, name string) (Comuna, bool)    // comparación tolerante
 func Fold(s string) string
 ```
 
-- **Origen de los datos (ADR-0011).** La lista se toma de una fuente oficial
-  pública: los Códigos Únicos Territoriales de la Subsecretaría de Desarrollo
-  Regional y Administrativo (SUBDERE) o la División Político Administrativa
-  del Instituto Nacional de Estadísticas. El archivo cita la fuente, la URL y
-  la fecha de consulta en un comentario, como hace `regioncl`. **No se copia
-  de ningún repositorio, paquete ni producto.** Si el agente no puede
-  alcanzar ninguna fuente oficial desde su entorno, se detiene y lo dice.
+- **Origen de los datos (excepción anotada en el ADR-0011).** El diseño
+  pedía una fuente oficial (SUBDERE o INE); ninguna se pudo alcanzar desde el
+  entorno de desarrollo. Por decisión del dueño del repositorio, la lista se
+  toma de `regiones-provincias-comunas.json` del repositorio público
+  `github.com/hsvchcl/chilean-territorial-divisions` (MIT), en el commit
+  `8bd3d64d2934890266279180f6c2b23372b8b8f7`. Se toman solo el código y el
+  nombre de cada comuna; **no se copia código** de ese repositorio ni se usan
+  sus nombres de región (valen los de `regioncl`). El archivo de datos cita
+  el repositorio, el commit, la licencia y la fecha de consulta en un
+  comentario, como hace `regioncl`. El arquitecto entrega la lista ya
+  extraída y **corregida**: el archivo de origen traía cuatro nombres mal
+  escritos y catorce códigos de Ñuble fuera de la regla que sigue el resto
+  del archivo (detalle en el ADR-0011). El comentario del archivo de datos
+  enumera esas correcciones y dice que están pendientes de confirmar con la
+  fuente oficial. El agente no descarga nada.
 - Los dos primeros dígitos del código son el número de la región. La
   correspondencia con los códigos de `regioncl`: `01` TA, `02` AN, `03` AT,
   `04` CO, `05` VS, `06` LI, `07` ML, `08` BI, `09` AR, `10` LL, `11` AI,
@@ -67,9 +75,7 @@ func Fold(s string) string
   comuna coincide con sus dos primeros dígitos; toda región tiene al menos
   una; los nombres plegados son únicos dentro de cada región; cantidad por
   región: AP 4, TA 7, AN 9, AT 9, CO 15, VS 38, RM 52, LI 33, ML 30, NB 21,
-  BI 33, AR 32, LR 12, LL 30, AI 10, MA 11 (suman 346). **Estas cantidades
-  las anotó el arquitecto de memoria. Si la fuente oficial dice otra cosa,
-  vale la fuente y se informa en el PR.**
+  BI 33, AR 32, LR 12, LL 30, AI 10, MA 11 (suman 346). Las cantidades coinciden con las de la lista entregada.
 
 ### Ruta `GET /api/public/v1/comunas`
 
@@ -139,10 +145,15 @@ en su archivo: la pide una vez por visita.
 
 - **La comuna deja de ser texto libre.** Quien hoy escribe «Stgo Centro» ya
   no puede. Es el precio de un dato limpio, y la base para cobrar por comuna.
-- **La lista de comunas depende de una descarga que el arquitecto no pudo
-  hacer ni revisar** al escribir este diseño. Las pruebas de cantidad y de
-  códigos acotan el error, pero no garantizan la ortografía de cada nombre.
-  La revisión del PR comparará una muestra contra la fuente citada.
+- **La lista de comunas no viene de una fuente del Estado** (ver «Origen de
+  los datos»). El repositorio de origen no declara su propia fuente y traía
+  errores, ya corregidos. Las cantidades por región coinciden con las de este
+  diseño, pero ni los nombres ni los códigos corregidos de Ñuble se pudieron
+  comparar con una fuente oficial. Un código equivocado quedaría guardado en
+  los pedidos y, desde `f1b-07`, en las zonas de despacho.
+  Usa la grafía de los códigos territoriales («Coihaique», «Paiguano»,
+  «Treguaco», «Tiltil»): quien envíe por la API «Coyhaique» recibirá el 422
+  de comuna; en el widget se elige de la lista.
 - **Una petición más en el paso Datos.** Se hace una vez por visita y la
   respuesta se puede guardar un día.
 - **Tamaño del widget.** Estimación: 600 a 900 bytes, sin medir. Si no cabe,
