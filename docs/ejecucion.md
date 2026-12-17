@@ -73,6 +73,7 @@ calcula el total:
 | 24 | `f1b-08-datos-factura` | 25 | Datos de factura en el checkout | 370–374 |
 | 25 | `f1b-09-comunas` | 20 | Lista de comunas; la comuna se elige de la lista y el servidor la valida | 375–379 (no usa ninguna) |
 | 26 | `f1b-10-widget-en-dos-archivos` | 21 | El checkout del widget se carga bajo demanda desde un segundo archivo ([ADR-0014](adr/0014-widget-en-dos-archivos.md)) | — |
+| 27 | `f1b-11-boleta-o-factura` | 24 | El paso Datos ofrece «Boleta» o «Factura» en lugar de la casilla «Necesito factura» | — |
 
 La tanda tenía cuatro changes reservados (20 a 23). Al escribir el ADR quedó
 claro que las cuatro funcionalidades necesitan primero la cotización, así que
