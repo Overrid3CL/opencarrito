@@ -11,7 +11,7 @@
 - En el pedido, `invoice` es nulo cuando el comprador no pidió factura. La
   palabra «boleta» no aparece en el widget, en el panel ni en
   `docs/webhooks.md`.
-- El paso Datos ya tiene un grupo de dos opciones excluyentes: «Forma de
+- El paso Datos ya tiene un grupo de dos opciones excluyentes: «Método de
   entrega» (`fieldset.oc-fieldset` con `legend.oc-label` y dos
   `label.oc-radio` con `input[type="radio"]`).
 - Presupuesto del widget
@@ -35,7 +35,7 @@
 ### El selector
 
 `InvoiceFields` deja de pintar la casilla y pinta un grupo con el mismo
-marcado que «Forma de entrega»:
+marcado que «Método de entrega»:
 
 ```html
 <fieldset class="oc-fieldset">

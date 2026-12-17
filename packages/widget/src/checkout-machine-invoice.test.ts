@@ -84,7 +84,7 @@ describe('factura en la máquina del checkout', () => {
     expect(Object.keys(result.state.fieldErrors)).toEqual(['invoice.rut', 'invoice.activity'])
   })
 
-  it('Con la casilla desmarcada no se valida nada de factura', () => {
+  it('Con «Boleta» elegida no se valida nada de factura', () => {
     const result = reduce(
       state({ step: 'details', invoice: { ...filled, requested: false, rut: '' } }),
       { type: 'DETAILS_CONTINUE' },
@@ -105,7 +105,22 @@ describe('factura en la máquina del checkout', () => {
     })
   })
 
-  it('Desmarcar: el pedido no lleva invoice aunque queden datos escritos', () => {
+  // Escenario «Enviar con boleta»: «Boleta» es lo elegido al entrar.
+  it('Enviar con boleta: al entrar «Boleta» está elegida y el pedido no lleva invoice', () => {
+    const initial = state()
+    expect(initial.invoice.requested).toBe(false)
+    const details = reduce({ ...initial, step: 'details' }, { type: 'DETAILS_CONTINUE' })
+    expect(details.state.step).toBe('review')
+    const result = reduce(withQuote({ ...details.state, step: 'review' }), {
+      type: 'PAY',
+      returnUrl: 'https://shop.example/',
+    })
+    expect(orderBody(result.effects)).not.toBeNull()
+    expect(orderBody(result.effects)).not.toHaveProperty('invoice')
+  })
+
+  // Escenario «Volver a Boleta».
+  it('Volver a Boleta: el pedido no lleva invoice aunque queden datos escritos', () => {
     const result = reduce(
       withQuote(state({ step: 'review', invoice: { ...filled, requested: false } })),
       { type: 'PAY', returnUrl: 'https://shop.example/' },
@@ -123,7 +138,7 @@ describe('factura en la máquina del checkout', () => {
     expect(orderBody(result.effects)).not.toHaveProperty('invoice')
   })
 
-  it('La tienda dejó de ofrecer factura: se recarga la configuración y se vuelve a Datos sin la casilla', () => {
+  it('La tienda dejó de ofrecer factura: se recarga la configuración y se vuelve a Datos sin el selector', () => {
     const failed = reduce(state({ step: 'submitting', invoice: filled }), {
       type: 'ORDER_FAILED',
       error: apiError('validation_failed', { invoice: 'La tienda no ofrece factura.' }),
