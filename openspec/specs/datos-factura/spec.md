@@ -78,45 +78,6 @@ El sistema MUST rechazar con 422 `validation_failed`, con la ruta de cada campo 
 - **WHEN** la tienda no ofrece factura y el pedido trae `invoice`
 - **THEN** la respuesta es 422 `validation_failed` con la clave `invoice` y no se crea el pedido
 
-### Requirement: Factura en el checkout del widget
-
-Cuando la tienda ofrece factura, el paso Datos MUST mostrar la casilla «Necesito factura» y, al marcarla, los campos de razón social, RUT de la empresa, giro, dirección, región y comuna, validados antes de avanzar con el error junto a cada campo. El widget MUST enviar `invoice` solo con la casilla marcada. Cuando la tienda no ofrece factura, MUST NOT mostrar la casilla.
-
-#### Scenario: Tienda sin factura
-
-- **WHEN** `config.invoice.enabled` es `false`
-- **THEN** el paso Datos no muestra «Necesito factura»
-
-#### Scenario: Marcar la casilla
-
-- **WHEN** el comprador marca «Necesito factura»
-- **THEN** aparecen los seis campos, cada uno con su etiqueta
-
-#### Scenario: Campos incompletos
-
-- **WHEN** el comprador marca la casilla, deja el giro vacío, escribe un RUT inválido y pulsa «Continuar»
-- **THEN** no se avanza, «Giro» y «RUT de la empresa» muestran su error y el foco va al primero
-
-#### Scenario: Enviar con factura
-
-- **WHEN** el comprador completa los datos y paga
-- **THEN** `POST /orders` lleva `invoice` con los seis datos
-
-#### Scenario: Desmarcar
-
-- **WHEN** el comprador completa los datos de factura, desmarca la casilla y paga
-- **THEN** `POST /orders` no lleva `invoice`
-
-#### Scenario: Con retiro en tienda
-
-- **WHEN** el comprador eligió retiro y marca «Necesito factura»
-- **THEN** el widget carga la lista de comunas y el selector de comuna de la factura funciona
-
-#### Scenario: No quedan en el navegador
-
-- **WHEN** el comprador cierra la pestaña
-- **THEN** los datos de factura no quedan guardados en `localStorage`
-
 ### Requirement: El comerciante ve los datos de factura
 
 El detalle del pedido en el panel MUST mostrar los datos de factura cuando el pedido los tiene. La lista de pedidos MUST marcar esos pedidos con «Factura» y MUST ofrecer un filtro «Con factura» que se combina con los demás filtros. El correo al comerciante y el cuerpo de `order.paid` MUST incluir los datos; el correo al comprador MUST confirmar a nombre de quién pidió la factura.
@@ -169,3 +130,62 @@ Los datos de factura MUST NOT escribirse en los registros de la aplicación ni e
 
 - **WHEN** un usuario de la organización B abre el detalle de un pedido de A
 - **THEN** la respuesta es 404
+
+### Requirement: Boleta o factura en el checkout del widget
+
+Cuando la tienda ofrece factura, el paso Datos MUST mostrar el grupo «Tipo de documento» con dos opciones excluyentes, «Boleta» y «Factura», con «Boleta» elegida al entrar. Con «Factura» elegida MUST mostrar los campos de razón social, RUT de la empresa, giro, dirección, región y comuna, validados antes de avanzar con el error junto a cada campo. El widget MUST enviar `invoice` solo con «Factura» elegida. Cuando la tienda no ofrece factura, MUST NOT mostrar el grupo.
+
+#### Scenario: Tienda sin factura
+
+- **WHEN** `config.invoice.enabled` es `false`
+- **THEN** el paso Datos no muestra «Tipo de documento», «Boleta» ni «Factura»
+
+#### Scenario: Boleta por defecto
+
+- **WHEN** la tienda ofrece factura y el comprador llega al paso Datos por primera vez
+- **THEN** el grupo «Tipo de documento» tiene «Boleta» elegida y no se ven los campos de factura
+
+#### Scenario: Grupo con nombre
+
+- **WHEN** una tecnología de asistencia llega al selector
+- **THEN** lo encuentra como un grupo llamado «Tipo de documento» con dos botones de opción, «Boleta» y «Factura», de los que uno solo está elegido
+
+#### Scenario: Elegir Factura
+
+- **WHEN** el comprador elige «Factura»
+- **THEN** aparecen los seis campos, cada uno con su etiqueta
+
+#### Scenario: Campos incompletos
+
+- **WHEN** el comprador elige «Factura», deja el giro vacío, escribe un RUT inválido y pulsa «Continuar»
+- **THEN** no se avanza, «Giro» y «RUT de la empresa» muestran su error y el foco va al primero
+
+#### Scenario: Enviar con factura
+
+- **WHEN** el comprador elige «Factura», completa los datos y paga
+- **THEN** `POST /orders` lleva `invoice` con los seis datos
+
+#### Scenario: Enviar con boleta
+
+- **WHEN** el comprador deja «Boleta» elegida y paga
+- **THEN** `POST /orders` no lleva `invoice`
+
+#### Scenario: Volver a Boleta
+
+- **WHEN** el comprador completa los datos de factura, elige «Boleta» y paga
+- **THEN** `POST /orders` no lleva `invoice`
+
+#### Scenario: Volver a Factura conserva lo escrito
+
+- **WHEN** el comprador completa los datos de factura, elige «Boleta» y vuelve a elegir «Factura»
+- **THEN** los seis campos muestran lo que había escrito
+
+#### Scenario: Con retiro en tienda
+
+- **WHEN** el comprador eligió retiro y elige «Factura»
+- **THEN** el widget carga la lista de comunas y el selector de comuna de la factura funciona
+
+#### Scenario: No quedan en el navegador
+
+- **WHEN** el comprador cierra la pestaña
+- **THEN** los datos de factura no quedan guardados en `localStorage`
