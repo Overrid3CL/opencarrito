@@ -62,11 +62,17 @@ Chile (`America/Santiago`); en la base se guardan en UTC.
 ## Datos de factura
 
 La tienda decide si ofrece factura (`stores.invoice_enabled`, Configuración →
-Tienda; apagada por defecto). Con ella encendida, un pedido puede traer
-`invoice` (razón social, RUT, giro y dirección con región y comuna) y se guarda
-en `orders.invoice` con el RUT normalizado y la comuna con su nombre oficial y
-su código. Opencarrito no emite el documento: guarda los datos para que el
-comerciante emita la factura en su sistema.
+Tienda; apagada por defecto). Con ella encendida, el comprador elige en el paso
+Datos del widget, en el grupo «Tipo de documento», entre «Boleta» (elegida al
+entrar) y «Factura». Con «Factura» el pedido trae `invoice` (razón social, RUT,
+giro y dirección con región y comuna) y se guarda en `orders.invoice` con el RUT
+normalizado y la comuna con su nombre en la lista de Opencarrito y su código.
+Opencarrito no emite el documento: guarda los datos para que el comerciante
+emita la factura en su sistema.
+
+Un pedido sin `invoice` (`orders.invoice` nulo, `invoice: null` en el webhook)
+va con boleta: el comprador eligió «Boleta» o la tienda no ofrece factura.
+Opencarrito tampoco emite la boleta.
 
 Los datos de factura no cambian ningún total, no se escriben en los registros
 (`log`), no salen en la respuesta pública del pedido y no se pueden corregir

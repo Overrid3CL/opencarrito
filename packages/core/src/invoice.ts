@@ -3,8 +3,8 @@ import { isRegionCode } from './regions'
 import { normalizeRut } from './rut'
 
 /**
- * Lo que el comprador escribe en «Necesito factura». `requested` es la casilla: los demás
- * campos se conservan al desmarcarla, pero solo viajan con ella marcada.
+ * Lo que el comprador escribe en los datos de factura. `requested` es «Factura» elegida (`false`
+ * es «Boleta»): los demás campos se conservan al elegir «Boleta», pero solo viajan con «Factura».
  */
 export type InvoiceForm = {
   requested: boolean
@@ -26,7 +26,7 @@ export const EMPTY_INVOICE: InvoiceForm = {
   comuna: '',
 }
 
-/** Las mismas reglas que el servidor; las claves son las rutas de `error.fields`. Sin la casilla marcada no hay errores. */
+/** Las mismas reglas que el servidor; las claves son las rutas de `error.fields`. Con «Boleta» elegida no hay errores. */
 export function validateInvoice(invoice: InvoiceForm): Record<string, string> {
   const errors: Record<string, string> = {}
   if (!invoice.requested) return errors
@@ -55,7 +55,7 @@ export function validateInvoice(invoice: InvoiceForm): Record<string, string> {
   return errors
 }
 
-/** El objeto `invoice` de la petición, o `undefined` si la casilla no está marcada. */
+/** El objeto `invoice` de la petición, o `undefined` con «Boleta» elegida. */
 export function invoiceRequest(invoice: InvoiceForm | undefined): InvoiceRequest | undefined {
   if (!invoice?.requested) return undefined
   return {

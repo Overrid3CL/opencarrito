@@ -55,7 +55,7 @@ export type CheckoutState = {
   gatewayId: string | null
   /** Código de cupón aplicado o en prueba (ya normalizado); vacío si no hay. */
   coupon: string
-  /** Lo que el comprador escribió en «Necesito factura». Solo viaja si la tienda la ofrece y la casilla está marcada. */
+  /** Lo que el comprador escribió en los datos de factura. Solo viaja si la tienda la ofrece y eligió «Factura». */
   invoice: InvoiceForm
   /** Por qué el último código no se aplicó. */
   couponNote: string | null
@@ -223,7 +223,7 @@ function enterReview(
   return ok(next, effects)
 }
 
-/** Los datos de factura que viajan: solo si la tienda ofrece factura; con la casilla desmarcada no hay `invoice`. */
+/** Los datos de factura que viajan: solo si la tienda ofrece factura; con «Boleta» elegida no hay `invoice`. */
 function activeInvoice(state: CheckoutState): InvoiceForm | undefined {
   return state.config?.invoice?.enabled ? state.invoice : undefined
 }
@@ -395,7 +395,7 @@ export function reduce(
         )
       }
       if (state.reloadConfigReason === 'invoice_unavailable') {
-        // La tienda dejó de ofrecer factura: se vuelve a Datos sin la casilla y sin los datos de factura.
+        // La tienda dejó de ofrecer factura: se vuelve a Datos sin el selector y sin los datos de factura.
         return beginDetails(
           { ...state, invoice: { ...state.invoice, requested: false } },
           event.config,

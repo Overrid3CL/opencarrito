@@ -14,7 +14,7 @@ type Props = {
   onChange: (invoice: InvoiceForm) => void
 }
 
-/** La casilla «Necesito factura» y, marcada, los seis campos de la empresa. */
+/** El grupo «Tipo de documento» (Boleta o Factura) y, con «Factura», los seis campos de la empresa. */
 export function InvoiceFields({ invoice, fieldErrors, comunaList, onRetryComunas, onChange }: Props) {
   const regionComunas =
     comunaList.status === 'ready'
@@ -35,15 +35,29 @@ export function InvoiceFields({ invoice, fieldErrors, comunaList, onRetryComunas
 
   return (
     <>
-      <label class="oc-radio">
-        <input
-          type="checkbox"
-          name="invoice-requested"
-          checked={invoice.requested}
-          onChange={(event) => set({ requested: (event.target as HTMLInputElement).checked })}
-        />
-        {es.needInvoice}
-      </label>
+      <fieldset class="oc-fieldset">
+        <legend class="oc-label">{es.documentType}</legend>
+        <label class="oc-radio">
+          <input
+            type="radio"
+            name="document-type"
+            value="receipt"
+            checked={!invoice.requested}
+            onChange={() => set({ requested: false })}
+          />
+          {es.receiptOption}
+        </label>
+        <label class="oc-radio">
+          <input
+            type="radio"
+            name="document-type"
+            value="invoice"
+            checked={invoice.requested}
+            onChange={() => set({ requested: true })}
+          />
+          {es.invoiceOption}
+        </label>
+      </fieldset>
 
       {invoice.requested ? (
         <fieldset class="oc-fieldset">

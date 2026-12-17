@@ -94,7 +94,7 @@ describe('checkout-runner', () => {
     expect(runner.getState().step).toBe('details')
   })
 
-  // Escenario «No quedan en localStorage»: los datos de factura solo van a la sesión del checkout.
+  // Escenario «No quedan en el navegador»: los datos de factura solo van a la sesión del checkout.
   it('Los datos de factura se guardan en sessionStorage y no en localStorage', async () => {
     const client: PublicApiClient = {
       getConfig: vi.fn(async () => ok({ ...config, invoice: { enabled: true } })),

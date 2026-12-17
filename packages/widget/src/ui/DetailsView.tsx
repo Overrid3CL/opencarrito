@@ -25,7 +25,7 @@ type Props = {
   comunas: ComunasLoader
   onCustomerChange: (customer: Customer) => void
   onShippingChange: (shipping: Shipping) => void
-  /** Datos de factura; sin `onInvoiceChange` no se ofrece la casilla. */
+  /** Datos de factura; sin `onInvoiceChange` no se ofrece el selector «Tipo de documento». */
   invoice?: InvoiceForm
   onInvoiceChange?: (invoice: InvoiceForm) => void
   onContinue: () => void
@@ -80,7 +80,7 @@ export function DetailsView({
   const showAddress = shipping.method === 'delivery'
   const formRef = useRef<HTMLFormElement>(null)
   const showInvoice = config.invoice?.enabled === true && onInvoiceChange !== undefined
-  // Con retiro la lista se pide al marcar la casilla de factura.
+  // Con retiro la lista se pide al elegir «Factura».
   const { state: comunaList, retry: retryComunas } = useComunas(
     comunas,
     showAddress || (showInvoice && invoice.requested),

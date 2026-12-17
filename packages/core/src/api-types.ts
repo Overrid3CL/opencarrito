@@ -80,7 +80,7 @@ export type CreateOrderRequest = {
   expected_total: Money
   /** Código del cupón tal como lo escribió el comprador, ya normalizado. Se omite sin cupón. */
   coupon?: string
-  /** Solo si el comprador marcó «Necesito factura». */
+  /** Solo si el comprador eligió «Factura»; sin `invoice` el pedido va con boleta. */
   invoice?: InvoiceRequest
 }
 
