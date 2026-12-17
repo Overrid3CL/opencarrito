@@ -39,5 +39,7 @@
 - [x] 4.3 E2E de la tienda de ejemplo.
 - [ ] 4.4 En el PR: tamaño del widget antes y después; capturas del paso
       Datos con «Boleta» y con «Factura».
+      (Los tamaños quedaron en el PR 95; las capturas no se adjuntaron: lo
+      que muestran se comprobó en navegador y está descrito en el PR.)
 - [x] 4.5 `openspec validate f1b-11-boleta-o-factura --strict`.
-- [ ] 4.6 CI en verde.
+- [x] 4.6 CI en verde.
