@@ -1,5 +1,5 @@
 # Frontend: Vite + React + Inertia → static/build/
-FROM oven/bun:1.3.11-slim AS web
+FROM oven/bun:1.4.5-slim AS web
 
 WORKDIR /app/web
 
@@ -38,7 +38,7 @@ RUN CGO_ENABLED=0 go build -o /api ./cmd/api \
 	&& CGO_ENABLED=0 go build -o /platform-admin ./cmd/platform-admin
 
 # Runtime (alpine for HEALTHCHECK wget)
-FROM alpine:3.20
+FROM alpine:3.25
 
 RUN apk add --no-cache ca-certificates wget
 
